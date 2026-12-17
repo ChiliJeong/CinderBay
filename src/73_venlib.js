@@ -33,6 +33,9 @@ const VL={};
 VL.buy=(t,p,d,fn)=>({t,d,p:-p,act(){ price(p,()=>{ const s=fn?fn():''; if(s) UI.toast(s); UI.refresh(); }); }});
 // food and drink: heals hp (100 at most). o: {spice: seconds of faster sprinting, armor: points, d: the description}
 VL.food=(t,p,hp,msg,o={})=>VL.buy(t,p,o.d??(hp>=100?'Full health':hp>0?`+${hp} health`:''),()=>{ PL.hp=min(100,PL.hp+hp); if(o.spice) GAME.spice=max(GAME.spice||0,o.spice); if(o.armor) PL.armor=min(100,PL.armor+o.armor); return msg; });
+// a free sip or snack heals a little, now and then: one clock for the whole island, so the next cooler or kettle (or walking out and back in) doesn't
+// start it again. Gives back what it healed: 0 when you're already well or it's too soon (wait: seconds since the last free heal)
+VL.freeHeal=(hp,wait=40)=>{ const t=GAME.t||0; if(PL.hp>=100||VL._fh!==undefined&&t>=VL._fh&&t-VL._fh<wait) return 0; VL._fh=t; const was=PL.hp; PL.hp=min(100,PL.hp+hp); return PL.hp-was; };
 // a row that does something for nothing, and one that only tells you something (greyed out)
 VL.free=(t,d,fn)=>({t,d,act(){ const s=fn?fn():''; if(s) UI.toast(s); UI.refresh(); }});
 VL.info=(t,d)=>({t,d,off:true});
