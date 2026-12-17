@@ -316,6 +316,14 @@ class Ctx{
     return W; }
   // a 0.2 m grid of where you can stand (inside the walls, clear of colliders, through doorways). o.area [x0,z0,x1,z1] limits it
   // to part of the floor; o.room to one room, the doorways out of it and a strip of any room it opens into
+  // the room under every cell of a walk grid (roomAt for each cell), kept while the rooms stay exactly as they are: a big open
+  // floor asks for its grid again after every piece it fits, and finding the rooms was most of that work
+  cellRooms(X0,Z0,nx,nz,S){ const R=this.rooms,C=this._cr||(this._cr={rk:[],m:new Map()}),q=C.rk; let same=q.length===R.length*5;
+    if(same) for(let i=0;i<R.length;i++){ const r=R[i]; if(q[i*5]!==r||q[i*5+1]!==r.x0||q[i*5+2]!==r.z0||q[i*5+3]!==r.x1||q[i*5+4]!==r.z1){ same=false; break; } }
+    if(!same){ C.rk=[]; for(const r of R) C.rk.push(r,r.x0,r.z0,r.x1,r.z1); C.m.clear(); }
+    const key=X0+','+Z0+','+nx+','+nz; let g=C.m.get(key); if(g) return g; const ix=new Map(R.map((r,i)=>[r,i])); g=new Int16Array(nx*nz);
+    for(let j=0;j<nz;j++) for(let i=0;i<nx;i++){ const r=this.roomAt(X0+(i+.5)*S,Z0+(j+.5)*S); g[j*nx+i]=r?ix.get(r):-1; }
+    C.m.set(key,g); return g; }
   walkGrid(o={}){ const S=.2,pr=.22,A=o.area||[this.x0,this.z0,this.x1,this.z1],X0=A[0],Z0=A[1],nx=max(1,ceil((A[2]-A[0])/S)),nz=max(1,ceil((A[3]-A[1])/S)),ok=new Uint8Array(nx*nz),cols=[],rm=o.room;
     for(const it of this.items){ const F=it.F; if(it.o.nocol) continue; if(o.area&&(it.x<A[0]-3||it.x>A[2]+3||it.z<A[1]-3||it.z>A[3]+3)) continue; const cc=typeof F.col==='function'?F.col(it.o):F.col===false?[]:F.col||[[0,0,(it.o.w??F.w??1)/2,(it.o.d??F.d??.5)/2,it.o.h??F.h??1]]; for(const b of cc){ if(it.y+(b[5]||0)>1.6||it.y+b[4]<.25) continue; const [x,z]=this.at(it,b[0],b[1]); cols.push({x,z,hx:b[2]+pr,hz:b[3]+pr,yaw:it.yaw}); } }
     for(const q of this.solid) cols.push({x:q[0],z:q[1],hx:q[2]+pr,hz:q[3]+pr,yaw:0});
@@ -323,7 +331,7 @@ class Ctx{
     // mark the cells each piece covers (testing only the cells under its bounding box), so big floors with hundreds of pieces stay quick
     const blk=new Uint8Array(nx*nz); for(const b of cols){ const c=abs(cos(b.yaw)),s=abs(sin(b.yaw)),ex=c*b.hx+s*b.hz,ez=s*b.hx+c*b.hz,i0=max(0,floor((b.x-ex-X0)/S-.5)),i1=min(nx-1,ceil((b.x+ex-X0)/S-.5)),j0=max(0,floor((b.z-ez-Z0)/S-.5)),j1=min(nz-1,ceil((b.z+ez-Z0)/S-.5));
       for(let j=j0;j<=j1;j++) for(let i=i0;i<=i1;i++){ const k=j*nx+i; if(!blk[k]&&ptInObb(X0+(i+.5)*S,Z0+(j+.5)*S,b,0)) blk[k]=1; } }
-    for(let j=0;j<nz;j++) for(let i=0;i<nx;i++){ const x=X0+(i+.5)*S,z=Z0+(j+.5)*S; let r=this.roomAt(x,z);
+    const CR=this.cellRooms(X0,Z0,nx,nz,S); for(let j=0;j<nz;j++) for(let i=0;i<nx;i++){ const x=X0+(i+.5)*S,z=Z0+(j+.5)*S,ri=CR[j*nx+i]; let r=ri<0?null:this.rooms[ri];
       // in one-room mode another room counts only as the strip just past an opening into ours
       if(r&&R0&&r!==R0){ const near=x>R0.x0-.3&&x<R0.x1+.3&&z>R0.z0-.3&&z<R0.z1+.3; r=near&&opens.some(k=>k.a===r.id||k.b===r.id)?r:null; if(!r) continue; }
       if(!r){ for(const d of dw) if(d.hor?abs(z-d.L)<.2&&abs(x-d.at)<d.k.w/2-.12:abs(x-d.L)<.2&&abs(z-d.at)<d.k.w/2-.12){ r=1; break; }
@@ -362,8 +370,11 @@ class Ctx{
 const OPT_KINDS=new Set(['plant','bigplant','flowers','lamp','coffeetable','armchair','chair','cafechair','officechair','stool','barstool','bench','crate','barrel','pallet','tyres','luggage','coatrack','aboard','trolley','ivstand','globe','watercooler']);
 // 2D boxes {x,z,hx,hz,yaw} in the building's frame (hx along its own x, hz along its own z)
 function obbCorners(A){ const c=cos(A.yaw),s=sin(A.yaw); return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[A.x+a*A.hx*c+b*A.hz*s,A.z-a*A.hx*s+b*A.hz*c]); }
-function boxHit(A,B,gap=0){ const ax=[[cos(A.yaw),-sin(A.yaw)],[sin(A.yaw),cos(A.yaw)],[cos(B.yaw),-sin(B.yaw)],[sin(B.yaw),cos(B.yaw)]],dx=B.x-A.x,dz=B.z-A.z;
-  for(const [nx,nz] of ax){ const ra=A.hx*abs(nx*cos(A.yaw)-nz*sin(A.yaw))+A.hz*abs(nx*sin(A.yaw)+nz*cos(A.yaw)),rb=B.hx*abs(nx*cos(B.yaw)-nz*sin(B.yaw))+B.hz*abs(nx*sin(B.yaw)+nz*cos(B.yaw)); if(abs(dx*nx+dz*nz)>=ra+rb+gap) return false; } return true; }
+// do two yawed boxes overlap (by more than -gap)? Tested along the four face normals [cA,-sA], [sA,cA], [cB,-sB], [sB,cB]; it runs
+// thousands of times per floor, so each sine and cosine is worked out once and no arrays are built
+function boxHit(A,B,gap=0){ const cA=cos(A.yaw),sA=sin(A.yaw),cB=cos(B.yaw),sB=sin(B.yaw),dx=B.x-A.x,dz=B.z-A.z;
+  for(let k=0;k<4;k++){ const nx=k===0?cA:k===1?sA:k===2?cB:sB,nz=k===0?-sA:k===1?cA:k===2?-sB:cB;
+    const ra=A.hx*abs(nx*cA-nz*sA)+A.hz*abs(nx*sA+nz*cA),rb=B.hx*abs(nx*cB-nz*sB)+B.hz*abs(nx*sB+nz*cB); if(abs(dx*nx+dz*nz)>=ra+rb+gap) return false; } return true; }
 function ptInObb(x,z,A,m=0){ const dx=x-A.x,dz=z-A.z,c=cos(A.yaw),s=sin(A.yaw); return abs(dx*c-dz*s)<A.hx+m&&abs(dx*s+dz*c)<A.hz+m; }
 const titleCase=s=>s.toLowerCase().replace(/(^|[\s(&.-])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\bSt\. /,'St. ');
 
