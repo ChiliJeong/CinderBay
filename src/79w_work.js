@@ -30,12 +30,25 @@ WRK.S={
   arms:(P,q)=>{ poseIdle(P,GAME.t+q.off*20); P.la=P.ra=-.25; P.lf=P.rf=-2.0; P.las=P.ras=-.45; },
   clip:(P,q)=>{ poseIdle(P,GAME.t+q.off*20); P.la=-.7; P.lf=-1.55; P.ra=-.65+.05*sin(GAME.t*5+q.off); P.rf=-1.45; P.hx=.25; },
 };
-// a little something you can have now and then (a cuppa, a drink of water): heals a bit, then not again for a while
-WRK.last={};
-WRK.treat=(key,hp,wait,yes,no)=>()=>{ const t=GAME.t||0; if(WRK.last[key]!==undefined&&t-WRK.last[key]<wait) return no; WRK.last[key]=t; PL.hp=min(100,PL.hp+hp); return yes; };
+// a little something you can have now and then (a cuppa, a drink of water). The healing goes through VL.freeHeal, the one clock for
+// the whole island, so the next kettle along can't be chained; each spot also has its own short "you've only just had one" wait.
+// Returns an act() for c.use / VL.on: a fresh one per spot.
+WRK.treat=(hp,yes,no,wait=20)=>{ let last=-1e9; return ()=>{ const t=GAME.t||0; if(t>=last&&t-last<wait){ UI.say('',pick(no,R),2800); return; } last=t; sfx.click&&sfx.click();
+  const h=VL.freeHeal(hp); if(h>0) UI.toast(`+${h} health`); UI.say('',pick(yes,R),3600); }; };
+WRK.TEA={office:['You make a cup of something brown and hot in a mug that says “World’s Okayest Manager”.','The last clean mug says “I SURVIVED THE 2019 RESTRUCTURE”. You make tea in it anyway.','The milk is labelled “ACCOUNTS — DO NOT”. You use a splash. Accounts will never know.'],
+  shed:['A brew in a mug that has never, in living memory, been washed. It adds body.','Tea, stewed, two sugars and a fleck of something off the floor. Proper shed tea.','The kettle takes as long to boil as a shift takes to end. Worth it, just.'],
+  warehouse:['Tea in a mug from a box of mugs that fell off a lorry. Not this lorry. A different lorry.','The kettle lives on a shelf labelled “KETTLE”, in case it wanders off again.','Strong, sweet, drunk standing up between two forklifts. The proper way.'],
+  factory:['Tea from the urn. It has been stewing since the six o’clock shift and has opinions now.','A brew in a mug with somebody else’s name on it. Everybody here drinks from somebody else’s mug.','The kettle takes as long to boil as a shift takes to end. Worth it, just.'],
+  workshop:['A brew in a mug that has never, in living memory, been washed. It adds body.','Tea with a fine skin of dust on it. They call it seasoning.','Tea and the shipping forecast at the same time: the full service.'],
+  carwash:['The kettle shares a socket with the pressure washer. You can hear them arguing about it.','Tea that tastes very faintly of cherry foam. Everything here does.','Tea, stewed, two sugars and a fleck of something off the floor. Proper shed tea.'],
+  wait:['You’ve only just had one. The kettle hasn’t forgiven you yet.','The kettle is still ticking from the last one. Give it a minute.']};
+WRK.tea=(k='office')=>WRK.treat(6,WRK.TEA[k]||WRK.TEA.shed,WRK.TEA.wait,25);
+WRK.water=()=>WRK.treat(3,['You take a paper cone of water. It tastes faintly of the building.','The cooler glugs like a drain. You drink it standing up, looking thoughtful, the way everyone does at a cooler.'],['The cooler gurgles at you. You’ve had some.'],15);
 // press E at a spot and get one of the lines (or a function's answer)
 WRK.say=(c,x,z,label,lines,o={})=>VL.look(c,x,z,label,lines,o);
 WRK.sayAt=(c,it,label,lines,o={})=>it?VL.lookAt(c,it,label,lines,o):null;
+// the same lines started somewhere else, so two boards on one floor don't open with the same joke
+WRK.rot=(L,k)=>{ const n=L.length,i=((floor(k)%n)+n)%n; return L.slice(i).concat(L.slice(0,i)); };
 WRK.spotNear=(c,x,z,r=1.2)=>{ for(let k=0;k<24;k++){ const a=k*2.4,d=.45+r*(k/24),px=x+cos(a)*d,pz=z+sin(a)*d; if(c.roomAt(px,pz)&&c.canStand(px,pz)) return [px,pz]; } return null; };
 // people in work clothes
 Object.assign(PEDLOOK,{
@@ -83,6 +96,10 @@ WRK.DEPTS=[['open','Accounts'],['open','Claims'],['open','Sales'],['open','Payro
 // the firms above the shops (73l_lobby's directory) and the layout each gets
 WRK.LOBTYPE=['open','open','open','exec','cell','open','call','call','cell','open','studio','training','cell','open','cell','studio','open','studio','call','records'];
 WRK.VANE=[['open','Acquisitions'],['cell','Legal'],['call','Investor Relations'],['open','Treasury'],['cell','Risk'],['records','Records'],['studio','Strategy'],['open','Property'],['training','Board Training'],['cell','Compliance'],['open','Trading'],['it','Systems']];
+// what the people on a department's floor are called
+WRK.ROLE={Accounts:'Accounts clerk',Claims:'Claims handler',Sales:'Sales rep',Payroll:'Payroll clerk',Underwriting:'Underwriter',Lettings:'Lettings agent',Procurement:'Buyer','Freight Bookings':'Booking clerk',
+  'Customer Services':'Call handler',Complaints:'Complaints handler','Debt Recovery':'Debt collector',Telesales:'Telesales agent',Legal:'Solicitor','Human Resources':'HR officer',Compliance:'Compliance officer',Audit:'Auditor',
+  Acquisitions:'Analyst','Investor Relations':'Investor relations officer',Treasury:'Treasury analyst',Risk:'Risk analyst',Property:'Surveyor',Trading:'Trader'};
 WRK.lobFirm=(c,f)=>typeof LOB!=='undefined'&&LOB.firms?LOB.firms[(c.seed+f*7)%LOB.firms.length]:'Holt Temps';
 WRK.firm=c=>c.venue==='vane'?'Vane Holdings':c.U&&c.U.lobby?WRK.lobFirm(c,c.floor):WRK.sp(c,WRK.FIRM[c.district==='The Spires'?'spires':c.district==='Slagside'?'slag':'mill'],1);
 WRK.order=c=>{ const r=mulberry(ihash(c.seed,4242)),L=WRK.DEPTS.slice(); for(let i=L.length-1;i>0;i--){ const j=floor(r()*(i+1)); [L[i],L[j]]=[L[j],L[i]]; } return L; };
@@ -129,8 +146,6 @@ WRK.SAY={
   files:['Box files, labelled by year. One just says “Don’t”.','A folder marked “Minutes”. It is hours thick.','A stack of invoices from a company that no longer exists, for a service nobody remembers.'],
 };
 WRK.vend=VL.menu('Vending machine','Exact change only. It means it.',[VL.food('Crisps',2,6,'Salt and vinegar. Mostly salt.'),VL.food('Chocolate bar',2,8,'Slightly bloomed. Still chocolate.'),VL.food('Cereal bar',2,7,'It claims to be good for you. It is not on oath.'),VL.food('Can of cola',2,4,'Cold, fizzing and very slightly dented.',{spice:15})]);
-WRK.cuppa=WRK.treat('cuppa',6,45,'You make a cup of something brown and hot in a mug that says “World’s Okayest Manager”.','The kettle is still thinking about the last one.');
-WRK.water=WRK.treat('water',3,30,'You take a paper cone of water. It tastes faintly of the building.','The cooler gurgles at you. You’ve had some.');
 
 // the open floor: desks in pods, back to back with a screen between. area [x0,z0,x1,z1]; o: {w,d,m (desks a side), max (pods),
 // people (share of seats taken), cap (most people), who (npc options), pose, ph (screen height), part, desk, chair colours}
@@ -154,8 +169,8 @@ WRK.wallDesk=(c,room,sides,o={},ts)=>{ const it=VL.wall(c,'desk',room,sides,{w:o
   const [x,z]=c.at(it,0,(o.d||.7)/2+.42),ch=c.tryPut('officechair',x,z,it.yaw+PI,{col:o.chair,into:it}); if(!ch){ c.drop(it); return null; } return {desk:it,chair:ch}; };
 // a meeting table with chairs, as central in an area as it fits
 WRK.meet=(c,room,o={})=>{ const r=c.R(room),rw=r.x1-r.x0,rd=r.z1-r.z0,along=rw>=rd,L=(along?rw:rd)-2.0,w=clamp(L,1.2,4.2),d=w>2.6?1.2:w>1.7?1.0:.85,n=w>=3.2?8:w>=2.2?6:4,yaw=along?0:PI/2;
-  for(const ww of [w,w-.6,w-1.2]){ if(ww<1.1) break; const nn=ww>=3.2?n:ww>=2.2?min(n,6):4,hx=ww/2+(nn>4?.62:.15),hz=d/2+.66,cx=(r.x0+r.x1)/2,cz=(r.z0+r.z1)/2;
-    for(const [a,b] of [[0,0],[.3,0],[-.3,0],[0,.3],[0,-.3]]){ const x=cx+(along?a:b),z=cz+(along?b:a); if(c.fitsBox(x,z,hx,hz,yaw)) return c.tableSet(x,z,{w:ww,d,n:nn,yaw,chair:o.chair||'officechair',chairCol:o.chairCol,col:o.col||FM.pale}); } } return null; };
+  for(const ww of [w,w-.6,w-1.2,w-1.8,1.3]){ if(ww<1.1) continue; const nn=ww>=3.2?n:ww>=2.2?min(n,6):4,dd=ww<1.7?min(d,.9):d,hx=ww/2+(nn>4?.62:.15),hz=dd/2+.66,cx=(r.x0+r.x1)/2,cz=(r.z0+r.z1)/2;
+    for(const [a,b] of [[0,0],[.3,0],[-.3,0],[0,.3],[0,-.3],[.6,0],[-.6,0],[0,.45],[0,-.45],[.6,.3],[-.6,.3],[.6,-.3],[-.6,-.3],[.9,0],[-.9,0]]){ const x=cx+(along?a:b),z=cz+(along?b:a); if(c.fitsBox(x,z,hx,hz,yaw)) return c.tableSet(x,z,{w:ww,d:dd,n:nn,yaw,chair:o.chair||'officechair',chairCol:o.chairCol,col:o.col||FM.pale}); } } return null; };
 // a glazed front between a cell and the floor in front of it (the line z=zl from xa to xb), with an open doorway at x=door
 WRK.glass=(c,cell,O,zl,xa,xb,door,frame)=>{ c.open(cell,O,{pass:.9,at:door}); const H=c.H-.02; for(const [a,b] of [[xa+.07,door-.5],[door+.5,xb-.07]]) if(b-a>.3) c.put('wrk_glass',(a+b)/2,zl-.07,0,{w:b-a,h:H,frame}); };
 // a row of cells along z0..zc (back band) from xa to xb, made from a wish list [[kind,min,pref],...]; returns the cells {k,x0,x1,id}
@@ -181,18 +196,18 @@ WRK.fitCell=(c,q,D,S,day)=>{ const id=q.id,r=c.R(id),w=r.x1-r.x0,dd=r.z1-r.z0;
   // the wall away from the doorway is the one to furnish against
   const away=q.za===c.z0?'back':'front',near=away==='back'?'front':'back',k=q.k;
   if(k==='wc'){ VL.wc(c,id); return; }
-  if(k==='kitchen'){ const kit=VL.kitchen(c,id,{small:true,table:false}),u=kit.units; if(u){ const [x,z]=c.at(u,u.o.w/2-.35,0); c.put('coffee',x,z,u.yaw,{y:.92}); VL.on(c,u,'Make a cup of tea',{act(){ UI.say('',WRK.cuppa(),3400); }}); }
+  if(k==='kitchen'){ const kit=VL.kitchen(c,id,{small:true,table:false}),u=kit.units; if(u){ const [x,z]=c.at(u,u.o.w/2-.35,0); c.put('coffee',x,z,u.yaw,{y:.92}); VL.on(c,u,'Make a cup of tea',{act:WRK.tea()}); }
     if(kit.fridge) VL.lookAt(c,kit.fridge,'Look in the fridge',WRK.SAY.fridge);
     const v=VL.wall(c,'vending',id,['left','right',near,away],{col:c.pick([0x2f5d8a,0xc2452a,0x2f6f4b])},[.5,.25,.75]); if(v) VL.on(c,v,'Use the vending machine',{menu:WRK.vend});
     if(dd*w>9){ const t=VL.table(c,id,{round:true,w:.8,n:2,chair:'cafechair',col:FM.white}); if(t&&day&&c.chance(.45)) VL.sitAt(c,t.chairs[0],{role:'Colleague',dress:'wrk_office',lines:['I’m not on a break. I’m between tasks. It’s a big between.','Don’t mind me. I’m hiding from a spreadsheet.','The good mugs went in 2014. We don’t talk about it.','Kettle’s just boiled. That’s the best news I’ve had all week.']}); if(t) VL.seats(c,t,1); }
     const nb=c.hang('noticeboard',id,'left',.5,1.3)||c.hang('noticeboard',id,'right',.5,1.3)||c.hang('noticeboard',id,near,.25,1.3); if(nb) VL.lookAt(c,nb,'Read the notices',WRK.SAY.notices,{d:.5});
     VL.wall(c,'watercooler',id,['left','right',near],{},[.2,.8]); return; }
   if(k==='meeting'){ const t=WRK.meet(c,id,{chairCol:S.chair,col:S.desk}); const sc=c.hang('screenwall',id,'left',.5,1.0,{w:min(1.8,dd-.6),h:1.0,text:1})||c.hang('screenwall',id,'right',.5,1.0,{w:min(1.8,dd-.6),h:1.0,text:1})||c.hang('board',id,away,.5,1.0,{w:min(1.8,w-.6),h:1.0,kind:'white'});
-    if(sc) WRK.sayAt(c,sc,sc.kind==='board'?'Read the whiteboard':'Look at the presentation',sc.kind==='board'?WRK.SAY.board:['Slide 14 of 96: “Where We Are”. A picture of a ship. It is not clear whose.','A pie chart with one slice. The slice is labelled “Other”.','“Synergies (cont.)”','A graph going up and to the right. The axes have no labels. Nobody has asked.'],{d:.6});
+    if(sc) WRK.sayAt(c,sc,sc.kind==='board'?'Read the whiteboard':'Look at the presentation',WRK.rot(sc.kind==='board'?WRK.SAY.board:['Slide 14 of 96: “Where We Are”. A picture of a ship. It is not clear whose.','A pie chart with one slice. The slice is labelled “Other”.','“Synergies (cont.)”','A graph going up and to the right. The axes have no labels. Nobody has asked.'],c.wrkRot=(c.wrkRot||0)+1),{d:.6});
     if(t&&day&&c.chance(.6)){ let n=0; for(const ch of t.chairs){ if(n>=c.ri(2,4)) break; if(c.chance(.65)&&WRK.sitAs(c,ch,0,{role:'Colleague',dress:'wrk_office',lines:WRK.SAY.meeting},c.chance(.5)?WRK.P.listen:WRK.P.write)) n++; }
       if(sc&&n){ const p=WRK.spotNear(c,...VL.front(c,sc,.55),.6); if(p) c.npc({x:p[0],z:p[1],yaw:atan2(r.x0+w/2-p[0],r.z0+dd/2-p[1]),role:'Presenter',dress:'wrk_office',poseFn:WRK.S.point,lines:WRK.SAY.meeting}); } }
     if(t) VL.seats(c,t,.5); VL.corners(c,'plant',id,{},['fl','fr','bl','br']); return; }
-  if(k==='office'||k==='boss'){ const big=k==='boss',dk=VL.wall(c,'desk',id,[away],{w:big?1.7:1.4,d:.8,col:big?FM.walnut:S.desk,pc:1,phone:true,lamp:!day,gap:.95,turn:PI},[.5,.4,.6]);
+  if(k==='office'||k==='boss'){ const big=k==='boss',DO={w:big?1.7:1.4,d:.8,col:big?FM.walnut:S.desk,pc:1,phone:true,lamp:!day,turn:PI},dk=VL.wall(c,'desk',id,[away],{...DO,gap:.95},[.5,.4,.6])||WRK.byWall(c,'desk',id,away,[.5,.4,.6],DO,.95);
     let set=null; if(dk){ const [x,z]=c.at(dk,0,.4+.42),ch=c.tryPut('officechair',x,z,dk.yaw+PI,{col:big?FM.leather:S.chair,into:dk}); if(ch) set={desk:dk,chair:ch}; else c.drop(dk); }
     if(set){ for(const s of [-1,1]){ const [x,z]=c.at(set.desk,s*.38,-(.4+.42)); c.tryPut('chair',x,z,set.desk.yaw,{col:FM.dgrey}); }
       if(day&&c.chance(.75)) WRK.sitAs(c,set.chair,0,{role:big?'Director':'Manager',dress:big?'suit':'wrk_office',lines:big?WRK.SAY.exec:WRK.SAY.manager},c.chance(.4)?WRK.P.phone:WRK.P.type); else VL.seats(c,set,1); }
@@ -201,7 +216,7 @@ WRK.fitCell=(c,q,D,S,day)=>{ const id=q.id,r=c.R(id),w=r.x1-r.x0,dd=r.z1-r.z0;
   if(k==='quiet'){ VL.corners(c,'armchair',id,{col:S.sofa},['bl','br']); VL.corners(c,'lamp',id,{},['br','bl']); VL.corners(c,'bigplant',id,{},['fl','fr']); const s=c.items.filter(it=>it.kind==='armchair'&&c.roomAt(it.x,it.z)===r); VL.seats(c,s,1); return; }
   if(k==='copy'){ const cp=VL.wall(c,'copier',id,[away,'left','right'],{},[.5,.3,.7]); if(cp) VL.lookAt(c,cp,'Use the photocopier',WRK.SAY.copier,{sfx:'beep'}); VL.wall(c,'shelf',id,['left','right'],{w:1.2,d:.45,h:1.8,col:FM.lgrey},[.5,.3,.7]); VL.wall(c,'filing',id,['right','left',away],{},[.2,.8]); c.hang('noticeboard',id,'left',.5,1.3); return; }
   if(k==='server'){ const L=c.along('wrk_server',id,away,{gap:.02,max:6},{}); if(dd>3) c.along('wrk_server',id,'left',{gap:.02,max:3,from:.25},{}); if(L.length) VL.lookAt(c,L[0],'Listen to the servers',WRK.SAY.server,{d:.5}); c.lamp((r.x0+r.x1)/2,(r.z0+r.z1)/2,1.2,{k:.25,col:[.4,.9,.6],r:2.2,room:id}); return; }
-  if(k==='store'||k==='post'){ const sh=VL.store(c,id,{goods:k==='post'?'mixed':'books',max:3,crates:c.ri(1,2)}); if(sh.length) VL.lookAt(c,sh[0],k==='post'?'Look through the post':'Look at the box files',k==='post'?['Parcels for people who left in the spring.','A sack marked “INTERNAL” containing one envelope and a sandwich.','A letter addressed to “The Person In Charge”. Nobody has opened it, for safety.']:WRK.SAY.files,{d:.5}); return; }
+  if(k==='store'||k==='post'){ const sh=VL.store(c,id,{goods:k==='post'?'mixed':'books',max:3,crates:min(w,dd)>=2.7?1:0}); if(sh.length) VL.lookAt(c,sh[0],k==='post'?'Look through the post':'Look at the box files',k==='post'?['Parcels for people who left in the spring.','A sack marked “INTERNAL” containing one envelope and a sandwich.','A letter addressed to “The Person In Charge”. Nobody has opened it, for safety.']:WRK.SAY.files,{d:.5}); return; }
   if(k==='security'){ const set=WRK.wallDesk(c,id,[away,'left','right'],{w:1.4,chair:FM.black,desk:{col:FM.lgrey}}); const sc=c.hang('screenwall',id,away,.5,1.25,{w:min(2,w-.5),h:.85,tint:[.55,.75,.65],s:23,text:0})||c.hang('tvwall',id,'left',.5,1.3,{w:.9});
     if(sc) WRK.sayAt(c,sc,'Watch the cameras',['Twelve screens of empty corridor. One has a moth.','The car park, the bins, the back door, the bins again from another angle.','Somebody on floor three is dancing in the lift. Badly.'],{d:.7});
     if(set&&(c.night||!c.isOpen||c.chance(.5))) WRK.sitAs(c,set.chair,0,{role:'Security',dress:'guard',lines:WRK.SAY.guard},WRK.P.slump); VL.wall(c,'keyrack',id,['left','right'],{},[.5]); return; } };
@@ -217,58 +232,64 @@ WRK.officeFloor=(c,D,S)=>{ const {x0,x1,z0,z1}=c,k=c.core,shut=!c.isOpen,night=c
   if(k){ hall=c.room(k.x0,z0,x1,zc,{name:k.lift?'lift lobby':'stairs',floor:S.hall,wall:S.wall,light:{kind:'panel',col:'neutral',k:1.3*lit,n:[1,1]}}); c.open(hall,O,{pass:1.2}); }
   c.way();
   const B=xb-x0,two=B>=13;
-  const W0=[['wc',1.6,2.1],...(two?[['wc',1.6,2.0]]:[]),['kitchen',2.2,3.2]];
+  const W0=[['wc',1.6,2.1],...(two?[['wc',1.6,2.0]]:[]),...(T==='exec'&&!front?[['boss',2.8,4.2]]:[]),['kitchen',2.2,3.2]];
   const want={open:[['meeting',3.0,4.6],['office',2.6,3.4],['copy',2.0,2.6],['office',2.6,3.4],['meeting',3.0,4.4],['store',2.0,2.6]],call:[['meeting',3.0,4.0],['office',2.6,3.2],['quiet',2.4,3.0],['store',2.0,2.8],['office',2.6,3.2]],
     cell:[['meeting',3.0,4.4],['store',2.0,2.6],['copy',2.0,2.6],['meeting',3.0,4.0]],records:[['office',2.6,3.2],['copy',2.0,2.6],['store',2.0,3.0],['meeting',3.0,4.0]],it:[['server',2.2,3.4],['office',2.6,3.2],['store',2.0,2.8],['server',2.2,3.0]],
-    studio:[['meeting',3.0,4.4],['store',2.0,2.8],['office',2.6,3.2],['copy',2.0,2.6]],training:[['store',2.0,2.6],['meeting',3.0,4.2],['office',2.6,3.0],['quiet',2.4,3.0]],exec:[['store',2.0,2.6],['meeting',3.0,4.4],['copy',2.0,2.6]]}[T]||[];
+    studio:[['meeting',3.0,4.4],['store',2.0,2.8],['office',2.6,3.2],['copy',2.0,2.6]],training:[['store',2.0,2.6],['meeting',3.0,4.2],['office',2.6,3.0],['quiet',2.4,3.0]],exec:front?[['store',2.0,2.6],['meeting',3.0,4.4],['copy',2.0,2.6]]:[['meeting',3.0,4.4],['boss',2.8,3.8],['store',2.0,2.6]]}[T]||[];
   const cells=WRK.mkCells(c,WRK.row(c,x0,xb,[...W0,...want],z0,zc),O,S,lit);
   if(two){ const w=cells.filter(q=>q.k==='wc'); if(w[1]){ VL.dress(c,w[0].id,{name:'ladies'}); VL.dress(c,w[1].id,{name:'gents'}); } }
   let fr=[]; if(front){ const ks=T==='exec'?['boss','meeting','boss','meeting']:['office','office','office','office','office','office','office','office']; const xs=VL.cuts(c,x0,x1,T==='exec'?max(4.6,c.W/3):3.4,'x',2.6);
     for(let i=0;i<xs.length-1;i++){ const kk=T==='exec'&&xs.length===2?'boss':ks[i%ks.length]; fr.push({k:kk,x0:xs[i],x1:xs[i+1],za:zf,zb:z1,min:2.6}); }
     if(T==='exec'&&fr.length>=2&&fr.length<=3){ fr.sort((p,q)=>(q.x1-q.x0)-(p.x1-p.x0)); fr[0].k='meeting'; fr[0].big=true; for(let i=1;i<fr.length;i++) fr[i].k='boss'; fr.sort((p,q)=>p.x0-q.x0); }
     WRK.mkCells(c,fr,O,S,lit); for(const q of fr) if(q.k==='boss'||q.big) VL.dress(c,q.id,{floor:T==='exec'?'oak':S.carpet,name:q.k==='boss'?'director’s office':'boardroom'}); }
+  if(T==='exec') for(const q of cells) if(q.k==='boss'||q.k==='meeting') VL.dress(c,q.id,{name:q.k==='boss'?'director’s office':'boardroom'});
   for(const q of [...cells,...fr]) WRK.fitCell(c,q,D,S,day);
+  if(!cells.some(q=>q.k==='kitchen')) WRK.teaPoint(c,O,['left','right','back']);
   WRK.openFloor(c,O,hall,D,S,{day,shut,night,zc,zf});
   WRK.night(c,O,D,S,{day,shut,night});
 };
 // what is on the open floor, by department
-WRK.openFloor=(c,O,hall,D,S,f)=>{ const K={keep:false},r=c.R(O),T=D.type,ax=[r.x0+.55,r.z0+.75,r.x1-.55,r.z1-.6],aw=ax[2]-ax[0],ad=ax[3]-ax[1],lines=WRK.SAY[T==='open'?'desk':T]||WRK.SAY.desk,who={role:'Clerk',dress:'wrk_office',lines};
+WRK.openFloor=(c,O,hall,D,S,f)=>{ const K={keep:false},r=c.R(O),T=D.type,ax=[r.x0+.55,r.z0+.75,r.x1-.55,r.z1-.6],aw=ax[2]-ax[0],ad=ax[3]-ax[1],lines=WRK.SAY[T==='open'?'desk':T]||WRK.SAY.desk,who={role:WRK.ROLE[D.name]||'Clerk',dress:'wrk_office',lines};
   // the sign for the department, by the way in
-  const sg=WRK.first([.08,.2,.35,.5,.65,.8,.92],t=>c.hang('sign',O,'back',t,1.85,{w:1.4,h:.32,col:S.sign,ink:S.ink}));
-  if(sg) WRK.sayAt(c,sg,'Read the sign',[D.lob||D.name===D.firm?`${D.firm}. Visitors by appointment. Appointments by appointment.`:`${D.firm} — ${D.name}. Please wait to be noticed.`],{d:.6});
   let main=null;
-  if(T==='open'||T==='cell'||T==='exec'&&r.z1-r.z0>4){ const ex=T==='exec'; if(!ex) main=WRK.pods(c,ax,{part:S.part,desk:S.desk,chair:S.chair,who,max:T==='cell'?4:10,cap:T==='cell'?6:12,people:.6});
-    else { const pa=WRK.wallDesk(c,O,['left','right'],{w:1.5,col:FM.walnut,chair:FM.leather,phone:true,keep:false},[.5,.3,.7]); if(pa&&f.day) WRK.sitAs(c,pa.chair,0,{role:'Personal assistant',dress:'suit',lines:['The directors are in conference. The conference is lunch.','Do you have an appointment? Nobody has an appointment. That’s rather the point of me.','I can fit you in a week on Thursday. Not this Thursday. A theoretical one.','Tea? Coffee? A sense of perspective? We’re out of that one.']},WRK.P.type);
-      const so=VL.wall(c,'sofa',O,['front','left','right'],{n:3,col:S.sofa,keep:false},[.5,.3,.7]); if(so){ const [x,z]=c.at(so,0,1.0); c.tryPut('coffeetable',x,z,so.yaw,{w:1.1,into:so,mag:1}); VL.seats(c,so,1); if(f.day&&c.chance(.5)) VL.sitAt(c,so,{role:'Visitor',lines:WRK.SAY.visitor},1); }
-      VL.rug(c,O,{w:min(4,aw-1),d:min(2.4,ad-1),col:0x6a2a28}); VL.corners(c,'bigplant',O,K,['fl','fr','bl']); c.hang('picture',O,'left',.5,1.4,{w:1.1,h:.7}); c.hang('picture',O,'right',.5,1.4,{w:1.1,h:.7}); }
-  } else if(T==='call'){ main=WRK.pods(c,ax,{w:1.2,m:aw>=10?4:aw>=5?3:2,ph:1.35,part:S.part,desk:FM.lgrey,chair:S.chair,who:{...who,role:'Call handler',lines:WRK.SAY.call,fn:WRK.P.phone},max:9,cap:13,people:.75,phone:1});
-    const wb=WRK.first(['left','right'],s=>c.hang('screenwall',O,s,.5,1.55,{w:2.0,h:.9,text:1,tint:[.4,.9,.6],s:31}))||WRK.first([.3,.5,.7],t=>c.hang('screenwall',O,'back',t,1.6,{w:1.6,h:.8,text:1,tint:[.4,.9,.6],s:31}));
+  if(T==='open'||T==='cell'||T==='exec'&&r.z1-r.z0>4){ const ex=T==='exec'; if(!ex) main=WRK.pods(c,ax,{part:S.part,desk:S.desk,chair:S.chair,who,max:T==='cell'?4:10,cap:T==='cell'?6:12,people:f.day?.6:0});
+    else { const PO={w:1.5,col:FM.walnut,chair:FM.leather,phone:true,keep:false},pa=WRK.wallDesk(c,O,['left','right'],PO,[.5,.3,.7])||WRK.first([['left',.5],['right',.5],['back',.3],['back',.7],['front',.3]],([s,t])=>WRK.deskAt(c,O,s,t,PO)); if(pa&&f.day) WRK.sitAs(c,pa.chair,0,{role:'Personal assistant',dress:'suit',lines:WRK.PA},WRK.P.type);
+      const so=WRK.wallAny(c,'sofa',O,['front','left','right'],{n:3,col:S.sofa,keep:false},[.5,.3,.7]); if(so){ const [x,z]=c.at(so,0,1.0),ct=c.tryPut('coffeetable',x,z,so.yaw,{w:1.1,into:so,mag:1}); if(ct) WRK.mags(c,ct,D); VL.seats(c,so,1); if(f.day&&c.chance(.5)) VL.sitAt(c,so,{role:'Visitor',lines:WRK.SAY.visitor},1); }
+      VL.rug(c,O,{w:min(4,aw-1),d:min(2.4,ad-1),col:0x6a2a28}); VL.corners(c,'bigplant',O,K,['fl','fr','bl']);
+      c.hang('picture',O,'right',.5,1.4,{w:1.1,h:.7}); }
+  } else if(T==='call'){ main=WRK.pods(c,ax,{w:1.2,m:aw>=10?4:aw>=5?3:2,ph:1.35,part:S.part,desk:FM.lgrey,chair:S.chair,who:{...who,role:WRK.ROLE[D.name]||'Call handler',lines:WRK.SAY.call,fn:WRK.P.phone},max:9,cap:13,people:f.day?.75:0,phone:1});
+    const wb=WRK.first(['left','right'],s=>c.hang('screenwall',O,s,.5,1.55,{w:2.0,h:.9,text:1,tint:[.4,.9,.6],s:31}))||WRK.first([.3,.5,.7],t=>c.hang('screenwall',O,'back',t,1.6,{w:1.6,h:.8,text:1,tint:[.4,.9,.6],s:31}))
+      ||WRK.first(['back','left','right','front'],s=>{ const it=WRK.byWall(c,'tvunit',O,s,[.5,.3,.7],{col:FM.dgrey},.05); if(!it) return null; const [x,z]=VL.front(c,it,1.0); if(c.canStand(x,z)) return it; c.drop(it); return null; });
     if(wb) VL.look(c,...VL.front(c,wb,1.0),'Read the wallboard',[()=>`Calls waiting: ${3+floor(R()*30)}. Longest wait: ${floor(R()*50)} minutes. A smiley face that has been switched off.`,()=>`Calls answered today: ${200+floor(R()*400)}. Calls about the volcano: ${floor(R()*60)}. Calls about a goat: 1.`,'“Average handling time” is in red. Somebody has drawn a sad face on the red.']);
     if(f.day){ const p=VL.spot(c,O); if(p) c.npc({x:p[0],z:p[1],yaw:c.rr(-PI,PI),role:'Team leader',dress:'wrk_office',poseFn:WRK.S.clip,lines:['Keep them under four minutes. Unless they’re nice. Then also under four minutes.','We’re a family here. A family with targets.','I used to be on the phones. Now I’m on the phones about the phones.','Lunch is staggered. So is morale.']}); }
-  } else if(T==='records'||T==='it'){ const it=T==='it',rw=it?.62:1.8,rd=it?1.0:.62;
-    // rows of shelving (or racks) across the floor, a desk at the end for whoever keeps them
+  } else if(T==='records'||T==='it'){ const it=T==='it',rw=it?.62:1.8,rd=it?1.0:.62,staff={role:it?'Technician':'Archivist',dress:'wrk_office',lines:WRK.SAY[T]};
+    // whoever keeps them first: desks by the side walls (or, where the walls are glass, back to back at the near end)
+    const ds=[]; for(const s of ['left','right']){ const set=WRK.wallDesk(c,O,[s],{w:1.4,col:S.desk,chair:S.chair,phone:true,keep:false},[.5,.3,.7,.15,.85]); if(set) ds.push(set); }
+    if(!ds.length) ds.push(...WRK.island(c,[ax[0],ax[1],ax[0]+min(aw,3.6),ax[3]],2,{col:S.desk,chair:S.chair,part:S.part}));
+    if(f.day) for(const set of ds) WRK.sitAs(c,set.chair,0,staff,WRK.P.type); VL.seats(c,ds,.5);
+    // then rows of shelving (or racks) across the rest of the floor
     const zs=[]; for(let z=ax[1]+.7;z<ax[3]-.5;z+=rd+1.25) zs.push(z); let n=0,first=null;
     const run=it?6:3,x0r=ax[0]+(aw>8?2.8:.9);
     for(const z of zs){ let x=x0r,i=0; while(x+rw/2<ax[2]-.75&&n<(it?30:24)){ const p=it?c.tryPut('wrk_server',x,z,(zs.indexOf(z)%2?0:PI),{}):c.tryPut('shelf',x,z,0,{w:1.8,d:.62,h:2.1,double:true,goods:c.chance(.6)?'books':'mixed',col:FM.steel}); if(p){ n++; if(!first) first=p; } x+=rw+(it?.02:.04); if(++i%run===0) x+=1.3; } }
     if(first) VL.lookAt(c,first,it?'Listen to the servers':'Look along the shelves',it?WRK.SAY.server:WRK.SAY.files,{d:.5});
-    for(const s of ['left','right']){ const set=WRK.wallDesk(c,O,[s],{w:1.4,col:S.desk,chair:S.chair,phone:true,keep:false},[.5,.3,.7,.15,.85]); if(set&&f.day) WRK.sitAs(c,set.chair,0,{role:it?'Technician':'Archivist',dress:'wrk_office',lines:WRK.SAY[T]},WRK.P.type); }
     const tr=VL.spot(c,O); if(tr) c.tryPut('trolley',tr[0],tr[1],c.rr(-.5,.5),{kind:'post'});
+    if(f.day&&!ds.length){ const p=VL.spot(c,O); if(p) c.npc({x:p[0],z:p[1],yaw:c.rr(-PI,PI),...staff,poseFn:WRK.S.clip}); }
     if(it) c.lamp((r.x0+r.x1)/2,(r.z0+r.z1)/2,1.4,{k:.3,col:[.4,.9,.6],r:4,room:O});
   } else if(T==='studio'){ const sets=[],big=ad>13&&aw>12,nz=max(1,floor(((big?min(ad*.5,10):ad)-.4)/2.4)),nx=max(1,min(big?10:7,floor((aw-.4)/1.75))),rows=min(nz,max(1,ceil((big?28:16)/nx))),lay=big||nz>rows;
     for(let j=0;j<rows;j++){ const z=ax[1]+1.2+j*2.4; for(let i=0;i<nx;i++){ const x=ax[0]+(aw-(nx-1)*1.75)/2+i*1.75; const p=c.tryPut('wrk_drafting',x,z,PI,{}); if(p) sets.push(p); } }
     if(lay){ const zt=ax[1]+1.2+rows*2.4+.4,t=c.tryPut('table',(ax[0]+ax[2])/2,zt,0,{w:2.6,d:1.2,col:FM.pale}); if(t){ c.build(m=>{ for(let k=0;k<3;k++) m.box(t.x-.8+k*.8,.77,t.z+(k%2?.15:-.2),.3,.004,.42,FM.paper,(k-1)*.12,16); });
       VL.lookAt(c,t,'Look at the plans',['A site plan for a car park, with the volcano marked “existing feature”.','Three versions of the same staircase. In one of them it goes nowhere. It is the one they chose.','A drawing of the harbour with a pier that has been rubbed out and drawn back in four times.'],{d:.5});
       if(f.day){ for(const s of [-1,1]){ const p=WRK.spotNear(c,...c.at(t,s*.8,1.0),.4); if(p) c.npc({x:p[0],z:p[1],yaw:t.yaw+PI,role:s<0?'Architect':'Engineer',dress:s<0?'suit':'wrk_office',poseFn:WRK.S.bench,lines:WRK.SAY.studio}); } } } }
-    let n=min(8,round(sets.length*.6*c.busy)); for(const p of sets){ if(n<=0) break; if(c.chance(.7)&&WRK.sitAs(c,p,0,{role:'Draughtsman',dress:'wrk_office',lines:WRK.SAY.studio},WRK.P.write)) n--; }
+    let n=f.day?min(8,round(sets.length*.6*c.busy)):0; for(const p of sets){ if(n<=0) break; if(c.chance(.7)&&WRK.sitAs(c,p,0,{role:'Draughtsman',dress:'wrk_office',lines:WRK.SAY.studio},WRK.P.write)) n--; }
     // a big floor: the rest of it is desks for the people who turn the drawings into letters
-    if(big){ const zp=ax[1]+1.2+rows*2.4+2.2; if(ax[3]-zp>3.5) main=WRK.pods(c,[ax[0],zp,ax[2],ax[3]],{part:S.part,desk:S.desk,chair:S.chair,who,max:8,cap:10,people:.55}); }
+    if(big){ const zp=ax[1]+1.2+rows*2.4+2.2; if(ax[3]-zp>3.5) main=WRK.pods(c,[ax[0],zp,ax[2],ax[3]],{part:S.part,desk:S.desk,chair:S.chair,who,max:8,cap:10,people:f.day?.55:0}); }
     VL.seats(c,sets,.3); if(sets[0]) VL.lookAt(c,sets[0],'Look at the drawings',['A harbour wall, drawn very carefully, with a note: “sea to be confirmed”.','Elevation of a car park. Someone has added a dragon on the roof in pencil.','A plan of this floor. You are, apparently, a filing cabinet.'],{d:.9});
     for(const s of ['left','right']) VL.wall(c,'wrk_planchest',O,[s],K,[.5,.3,.7]); for(const s of ['left','right']) c.hang('board',O,s,.5,1.1,{w:min(2.4,(r.z1-r.z0)*.5),h:1.0,kind:'cork'});
   } else if(T==='training'){ const scr=c.tryPut('wrk_screen',r.x0+.75,(r.z0+r.z1)/2,PI/2,{})||c.tryPut('wrk_screen',r.x0+.75,(r.z0+r.z1)/2+1,PI/2,{}); const rows=[];
     if(scr){ const lec=c.tryPut('lectern',r.x0+1.7,scr.z+1.55,-PI/2,{})||c.tryPut('lectern',r.x0+1.7,scr.z-1.55,-PI/2,{}); WRK.sayAt(c,scr,'Watch the slides',['“Module 3: Lifting Correctly”. A man in a photograph lifts a box incorrectly, for contrast.','“Any Questions?” There is one, in very small type: “Why?”','A slide that just says “Fire”. Then, after a pause: “Exits”.'],{d:1.2});
       if(f.day&&lec){ const p=WRK.spotNear(c,...c.at(lec,0,.6),.5); if(p) c.npc({x:p[0],z:p[1],yaw:PI/2,role:'Trainer',dress:'suit',poseFn:WRK.S.point,lines:WRK.SAY.training}); } }
     for(let x=r.x0+2.8;x<r.x1-1.0;x+=2.0) for(let z=ax[1]+.9;z<ax[3]-.7;z+=1.9){ if(rows.length>=16) break; if(!c.fitsBox(x+.3,z,.66,.88,0)) continue; const t=c.put('table',x,z,PI/2,{w:1.6,d:.6,col:S.desk}); const ch=[]; for(const s of [-1,1]){ const p=c.put('officechair',x+.62,z+s*.4,-PI/2,{col:S.chair}); ch.push(p); } rows.push({table:t,chairs:ch}); }
-    let n=min(12,round(rows.length*2*.55*c.busy)); for(const s of rows) for(const ch of s.chairs){ if(n<=0) break; if(c.chance(.6)&&WRK.sitAs(c,ch,0,{role:'Trainee',dress:'wrk_office',lines:['I’m only here for the certificate. And the biscuits. Mostly the biscuits.','We’ve done this course before. It’s the same course. We’ve changed.','Is there a test? There’s always a test. The test is staying awake.','I put my hand up an hour ago. Nobody’s noticed. I’m committed now.']},c.chance(.5)?WRK.P.listen:WRK.P.write)) n--; }
+    let n=f.day?min(12,round(rows.length*2*.55*c.busy)):0; for(const s of rows) for(const ch of s.chairs){ if(n<=0) break; if(c.chance(.6)&&WRK.sitAs(c,ch,0,{role:'Trainee',dress:'wrk_office',lines:['I’m only here for the certificate. And the biscuits. Mostly the biscuits.','We’ve done this course before. It’s the same course. We’ve changed.','Is there a test? There’s always a test. The test is staying awake.','I put my hand up an hour ago. Nobody’s noticed. I’m committed now.']},c.chance(.5)?WRK.P.listen:WRK.P.write)) n--; }
     VL.seats(c,rows,.3); VL.wall(c,'wrk_flipchart',O,['right'],K,[.3,.7]);
   }
   // around the edges: filing, the printer, plants, a board, a clock
@@ -276,9 +297,12 @@ WRK.openFloor=(c,O,hall,D,S,f)=>{ const K={keep:false},r=c.R(O),T=D.type,ax=[r.x
     const cp=VL.wall(c,'copier',O,['right','left','back'],K,[.5,.3,.7]); if(cp) VL.lookAt(c,cp,'Use the photocopier',WRK.SAY.copier,{sfx:'beep'});
     const bd=WRK.first([['left',.5],['right',.5],['left',.3],['right',.7]],([s,t])=>c.hang('board',O,s,t,1.0,{w:1.8,h:1.0,kind:'white'})); if(bd) VL.lookAt(c,bd,'Read the whiteboard',WRK.SAY.board,{d:.6}); }
   if(main&&main.free&&main.free.length){ let k=0; for(const [x,z] of main.free){ if(k++>3) break; if(k%2){ const so=c.tryPut('sofa',x,z-.45,0,{n:2,col:S.sofa}); if(so){ c.tryPut('coffeetable',x,z+.45,0,{w:.9,into:so,mag:1}); VL.seats(c,so,1); } } else { c.tryPut('bigplant',x-.6,z,0,{}); c.tryPut('bigplant',x+.6,z,0,{}); } } }
-  VL.wall(c,'watercooler',O,['left','right'],K,[.08,.92]); const wc=c.items.find(it=>it.kind==='watercooler'&&c.roomAt(it.x,it.z)===r); if(wc) VL.on(c,wc,'Have a drink of water',{act(){ UI.say('',WRK.water(),3200); }});
+  VL.wall(c,'watercooler',O,['left','right'],K,[.08,.92]); const wc=c.items.find(it=>it.kind==='watercooler'&&c.roomAt(it.x,it.z)===r); if(wc) VL.on(c,wc,'Have a drink of water',{act:WRK.water()});
   VL.corners(c,'bigplant',O,K,['fl','fr']); VL.corners(c,'plant',O,K,['lb','rb','lf','rf']); c.hang('clock',O,'left',.5,2.05)||c.hang('clock',O,'right',.5,2.05);
   if(hall){ VL.corners(c,'plant',hall,{},['lb','fl']); }
+  // the firm's sign (and on the directors' floor the founder's portrait) go up last, where nothing stands in front of them
+  WRK.hangIn(c,[...[.08,.2,.35,.5,.65,.8,.92].map(t=>[O,'back',t]),[hall,'left',.5],[hall,'left',.25],[hall,'left',.88],[O,'left',.12],[O,'right',.12],[O,'left',.5],[O,'right',.5]],'sign',1.85,{w:1.4,h:.32,col:S.sign,ink:S.ink},'Read the sign',[D.lob||D.name===D.firm?`${D.firm}. Visitors by appointment. Appointments by appointment.`:`${D.firm} — ${D.name}. Please wait to be noticed.`],.6);
+  if(T==='exec') WRK.hangIn(c,[[O,'left',.5],[O,'right',.5],[O,'left',.3],[O,'right',.7],[hall,'left',.5],[hall,'left',.88],[O,'back',.3],[O,'back',.7],[O,'left',.7],[O,'right',.3]],'picture',1.4,{w:1.1,h:.75},'Look at the portrait',WRK.PORTRAIT,.7);
 };
 // after hours: the cleaner, the one who never goes home, the guard on his round
 WRK.night=(c,O,D,S,f)=>{ if(f.day) return; const r=c.R(O),dark=!c.isOpen; if(!dark&&c.busy>.2) return; const h=c.hour,clean=(c.seed+c.floor)%3!==0;
@@ -286,21 +310,91 @@ WRK.night=(c,O,D,S,f)=>{ if(f.day) return; const r=c.R(O),dark=!c.isOpen; if(!da
   const chairs=c.items.filter(it=>it.kind==='officechair'&&!(it.taken&&it.taken.size)&&c.roomAt(it.x,it.z)===r);
   if(chairs.length&&(!clean||(c.seed+c.floor)%2===0)){ const ch=chairs[floor(c.rng()*chairs.length)]; const p=WRK.sitAs(c,ch,0,{role:'Late worker',dress:'wrk_office',lines:WRK.SAY.late},WRK.P.type); if(p){ const [x,z]=c.at(ch,0,.75); c.lamp(x,z,1.05,{k:.45,col:'warm',r:2.6,room:O}); } }
   else if(!clean){ const p=VL.spot(c,O); if(p) c.npc({x:p[0],z:p[1],yaw:c.rr(-PI,PI),role:'Security',dress:'guard',pose:'stand',lines:WRK.SAY.guard}); } };
-// a floor too shallow or too narrow for a row of rooms: one room with a WC carved from a corner, desks along the walls
-WRK.smallFloor=(c,D,S)=>{ const {x0,x1,z0,z1}=c,k=c.core,shut=!c.isOpen,night=c.night,day=c.isOpen&&c.busy>.2,lit=shut?(night?.45:.7):1,xa=k?k.x0:x1;
-  const ww=clamp((xa-x0)*.42,1.45,1.8),cv=VL.carve(c,'bl',ww,2.0,{name:'office',floor:S.carpet,wall:S.wall,light:WRK.L(x0,z0,xa,z1,{dim:lit})},WRK.cellOpts('wc',S,lit),[x0,z0,xa,z1]);
-  c.link(cv.nook,cv.beside,{door:true,w:.75,at:z0+1.0}); let hall=null;
-  if(k){ hall=c.room(k.x0,z0,x1,z1,{name:k.lift?'lift lobby':'stairs',floor:S.hall,wall:S.wall,light:{kind:'panel',col:'neutral',k:1.3*lit,n:[1,max(1,round(c.D/3.5))]}}); c.open(hall,cv.rest,{pass:1.1}); c.open(hall,cv.beside,{pass:0}); }
-  c.way(); VL.wc(c,cv.nook); const O=cv.rest,r=c.R(O);
-  const sg=WRK.first([.3,.5,.7],t=>c.hang('sign',cv.beside,'back',t,1.85,{w:1.2,h:.3,col:S.sign,ink:S.ink})); if(sg) WRK.sayAt(c,sg,'Read the sign',[`${D.firm}${D.lob||D.name===D.firm?'':' — '+D.name}. Small, but perfectly formed. Well. Formed.`],{d:.6});
-  const sets=[]; for(const s of ['front','left','right','back']) for(const t of [.2,.5,.8]){ if(sets.length>=6) break; const set=WRK.wallDesk(c,O,[s],{w:1.3,col:S.desk,chair:S.chair,phone:c.chance(.4)},[t]); if(set) sets.push(set); }
-  if(c.R(O).z1-c.R(O).z0>3.6&&(r.x1-r.x0)>3.6) WRK.meet(c,O,{chairCol:S.chair,col:S.desk});
-  let n=min(5,round(sets.length*.7*c.busy)); for(const s of sets){ if(n<=0) break; if(WRK.sitAs(c,s.chair,0,{role:'Clerk',dress:'wrk_office',lines:WRK.SAY[D.type]||WRK.SAY.desk},c.chance(.3)?WRK.P.phone:WRK.P.type)) n--; }
-  VL.seats(c,sets,.5); VL.wall(c,'filing',O,['left','right','back'],{},[.15,.85]);
-  const cp=VL.wall(c,'copier',hall??O,['front','left'],{},[.5,.3,.7])||VL.wall(c,'copier',O,['left','right','front'],{},[.5,.3,.7]); if(cp) VL.lookAt(c,cp,'Use the photocopier',WRK.SAY.copier,{sfx:'beep'});
-  const kt=VL.wall(c,'kitchen',cv.beside,['back','left'],{w:min(1.6,c.R(cv.beside).x1-c.R(cv.beside).x0-.6),sink:true,upper:false},[.5,.3,.7]); if(kt){ const [x,z]=c.at(kt,kt.o.w/2-.3,0); c.put('coffee',x,z,kt.yaw,{y:.92}); VL.on(c,kt,'Make a cup of tea',{act(){ UI.say('',WRK.cuppa(),3400); }}); }
-  const bd=WRK.first(['left','right','back'],s=>c.hang('board',O,s,.5,1.0,{w:1.4,h:.9,kind:'white'})); if(bd) VL.lookAt(c,bd,'Read the whiteboard',WRK.SAY.board,{d:.6});
-  VL.corners(c,'plant',O,{},['fr','fl']); WRK.night(c,O,D,S,{day,shut,night}); };
+// a desk and its chair against a wall: fit first; on a wall of glass, where fit says no, straight up against the glass
+WRK.deskAt=(c,room,side,t,o={})=>{ const w=o.w||1.3,P={w,d:.7,col:o.col,pc:1,phone:o.phone,lamp:o.lamp},dk=c.fit('desk',room,side,t,{...P,keep:o.keep})||WRK.byWall(c,'desk',room,side,[t],P,.04); if(!dk) return null;
+  const [x,z]=c.at(dk,0,.35+.42),ch=c.tryPut('officechair',x,z,dk.yaw+PI,{col:o.chair,into:dk}); if(!ch){ c.drop(dk); return null; } return {desk:dk,chair:ch}; };
+// two desks back to back standing free, a screen between them, somewhere in an area: for floors whose walls are glass or taken
+WRK.island=(c,area,n=2,o={})=>{ const out=[],[ax0,az0,ax1,az1]=area,w=o.w||1.4,d=.7;
+  for(let z=az0+1.62;z<=az1-1.62+1e-6&&out.length<n;z+=3.5) for(let x=ax0+w/2+.1;x<=ax1-w/2-.1+1e-6&&out.length<n;x+=.5){ if(!c.fitsBox(x,z,w/2+.08,1.62,0)) continue;
+    for(const s of [-1,1]) if(out.length<n) out.push(c.deskSet(x,z+s*(d/2+.02),s<0?PI:0,{w,d,col:o.col,chairCol:o.chair,pc:1,phone:c.chance(.4),lamp:false})); c.put('partition',x,z,0,{w,h:1.1,col:o.part}); x+=w; } return out; };
+// hang a thing on the first of several walls [room,side,t] that a person can stand before, and give it something to read
+WRK.hangIn=(c,tries,kind,y,o,label,lines,d=.5)=>{ for(const [q,s,t] of tries){ if(q==null) continue; const it=c.hang(kind,q,s,t,y,o); if(!it) continue; const [x,z]=VL.front(c,it,d); if(!c.canStand(x,z)){ c.drop(it); continue; } if(label) VL.lookAt(c,it,label,lines,{d}); return it; } return null; };
+WRK.PORTRAIT=['A portrait of the founder in oils, looking out over the bay as if he owned it. For a while, he did.','The founder again, younger, standing beside a ship. The ship looks more sure of itself than he does.','The past chairmen in gilt frames, each with the same moustache, handed down like the job.'];
+// VL.wall, else straight up against the wall: in the glass towers every outside wall is window and fit says no to all of it
+WRK.wallAny=(c,kind,room,sides,o={},ts=[.5,.3,.7,.15,.85])=>room==null?null:VL.wall(c,kind,room,sides,o,ts)||WRK.first(sides,s=>WRK.byWall(c,kind,room,s,ts,o,.04));
+// a kitchenette on a wall of the office, where there was no room for a kitchen: the units and the kettle
+WRK.teaPoint=(c,room,sides=['left','right','back','front'])=>{ let u=null; for(const w of [1.8,1.2]){ u=VL.wall(c,'kitchen',room,sides,{w,sink:true,upper:false},[.12,.88,.3,.7,.5]); if(u) break; }
+  if(!u) for(const s of sides){ u=WRK.byWall(c,'kitchen',room,s,[.15,.85,.5],{w:1.2,sink:true,upper:false},.02); if(u) break; }
+  if(!u) return null; const [x,z]=c.at(u,u.o.w/2-.3,0); c.put('coffee',x,z,u.yaw,{y:.92}); VL.on(c,u,'Make a cup of tea',{act:WRK.tea()}); return u; };
+WRK.FLIP=['“WHAT IS A RISK?” in big letters, and underneath, smaller: “this course”.','A drawing of a fire exit. It is easily the best thing on the flip chart.','A column headed “PARKING LOT”, for questions nobody will ever come back to.'];
+WRK.PA=['The directors are in conference. The conference is lunch.','Do you have an appointment? Nobody has an appointment. That’s rather the point of me.','I can fit you in a week on Thursday. Not this Thursday. A theoretical one.','Tea? Coffee? A sense of perspective? We’re out of that one.'];
+// a floor too shallow or too narrow for the full row of rooms: a band across the back (the stair or lift hall, the WC, a
+// kitchen and, when it is deep and wide enough, an office and a meeting room) and one office across the whole front
+WRK.smallFloor=(c,D,S)=>{ const {x0,x1,z0,z1}=c,k=c.core,shut=!c.isOpen,night=c.night,day=c.isOpen&&c.busy>.2,lit=shut?(night?.45:.7):1,T=D.type,DD=z1-z0,ex=T==='exec';
+  const xa=k?k.x0:x1,kd=k?k.z1-z0:0,bd=max(kd,min(DD-2.8,clamp(DD*.34,2.0,3.4))),zb=z0+bd,BW=xa-x0,deep=bd>=2.9;
+  const OO={name:ex?'reception':'office',floor:ex?'oak':T==='records'||T==='it'?'lino':S.carpet,wall:S.wall,light:WRK.L(x0,zb,x1,z1,{dim:lit,col:ex?'warm':'cool',kind:ex?'pendant':'panel'})},
+    HO={name:k&&k.lift?'lift lobby':'stairs',floor:S.hall,wall:S.wall,light:{kind:'panel',col:'neutral',k:1.3*lit,n:[1,1]}};
+  // the band along the back, worked out first so that a long floor knows what it still lacks for a glazed room across the front
+  const dk=deep?({exec:[['boss',2.8,3.8]],cell:[['office',2.6,3.4]],open:[['office',2.6,3.2]],call:[['office',2.6,3.0]],it:[['server',1.9,2.6]]}[T]||[]):[],
+    row=BW>=1.5?WRK.row(c,x0,xa,[['wc',1.5,1.9],...(ex?dk:[]),['kitchen',1.8,2.6],...(ex?[]:dk),...(deep?[['meeting',3.0,4.2]]:[]),['store',2.0,2.4]],z0,zb):[],inRow=kk=>row.some(q=>q.k===kk),
+    fk=z1-zb>=9.5&&x1-x0>=2.8?(ex?(inRow('boss')?null:'boss'):!inRow('meeting')?'meeting':!inRow('office')&&T!=='records'&&T!=='it'?'office':null):null,zf=fk?z1-clamp((z1-zb)*.3,3.0,4.0):z1;
+  let O,O2=null,hall=null,cells=[];
+  if(BW>=1.5){ O=c.room(x0,zb,x1,zf,OO); if(k){ hall=c.room(xa,z0,x1,zb,HO); c.open(hall,O,{pass:1.1}); } cells=WRK.mkCells(c,row,O,S,lit); }
+  else { // too narrow for a WC beside the stairs: the hall takes the back and the WC comes out of the office's back corner
+    if(k) hall=c.room(x0,z0,x1,zb,HO); const ww=min(1.6,(x1-x0)*.5),cv=VL.carve(c,'bl',ww,1.9,OO,WRK.cellOpts('wc',S,lit),[x0,zb,x1,zf]);
+    O=cv.rest; O2=cv.beside; c.link(cv.nook,O2,{door:true,w:.7,at:zb+.95}); if(hall!==null) c.open(hall,O2,{pass:.9}); cells=[{k:'wc',id:cv.nook,x0,x1:x0+ww,za:zb,zb:zb+1.9}]; }
+  // the glazed room across the front: the director's office, or the meeting room or the manager's office the band had no width for
+  if(fk){ const q=WRK.mkCells(c,[{k:fk,x0,x1,za:zf,zb:z1}],O,S,lit)[0]; if(fk==='boss') VL.dress(c,q.id,{name:'director’s office'}); cells.push(q); }
+  c.way(); for(const q of cells) WRK.fitCell(c,q,D,S,day);
+  const r=c.R(O),rw=r.x1-r.x0,rd=r.z1-r.z0,has=kk=>cells.some(q=>q.k===kk),lines=WRK.SAY[T==='open'?'desk':T]||WRK.SAY.desk,wide=rw>=rd;
+  const who={role:{records:'Archivist',it:'Technician',studio:'Draughtsman'}[T]||WRK.ROLE[D.name]||(T==='call'?'Call handler':'Clerk'),dress:'wrk_office',lines};
+  // what the department does, before the desks take the walls
+  if(T==='records'){ const sh=[]; for(const s of wide?['back','left','right']:['left','right']) if(sh.length<4) sh.push(...c.along('shelf',O,s,{gap:.05,max:4-sh.length},{w:1.2,d:.45,h:min(2.1,c.H-.3),goods:c.chance(.5)?'books':'mixed',col:FM.steel}));
+    if(!sh.length) for(let x=r.x0+1.3;x<r.x1-1.2&&sh.length<3;x+=2.3){ const p=c.tryPut('shelf',x,r.z0+rd*.4,PI/2,{w:1.8,d:.62,h:2.1,double:true,goods:'books',col:FM.steel}); if(p) sh.push(p); }
+    if(sh[0]) VL.lookAt(c,sh[0],'Look along the shelves',WRK.SAY.files,{d:.5}); }
+  else if(T==='it'&&!has('server')){ const L=WRK.first(['left','right','back'],s=>{ const a=c.along('wrk_server',O,s,{gap:.02,max:3},{}); return a.length?a:null; });
+    if(L){ VL.lookAt(c,L[0],'Listen to the servers',WRK.SAY.server,{d:.5}); c.lamp(L[0].x,L[0].z,1.2,{k:.25,col:[.4,.9,.6],r:2.2,room:O}); } }
+  else if(T==='studio'){ const dt=[]; for(let x=r.x0+.9;x<r.x1-.8&&dt.length<2;x+=.35){ const p=c.tryPut('wrk_drafting',x,r.z1-1.0,PI,{}); if(p){ dt.push(p); x+=1.4; } }
+    if(dt[0]){ VL.lookAt(c,dt[0],'Look at the drawings',['A harbour wall, drawn very carefully, with a note: “sea to be confirmed”.','Elevation of a car park. Someone has added a dragon on the roof in pencil.','A plan of this floor. You are, apparently, a filing cabinet.'],{d:.9});
+      if(day) WRK.sitAs(c,dt[0],0,{role:'Draughtsman',dress:'wrk_office',lines:WRK.SAY.studio},WRK.P.write); VL.seats(c,dt,.5); }
+    WRK.wallAny(c,'wrk_planchest',O,['left','right','back'],{},[.5,.3,.7]); }
+  // a training room: one long table, the flip chart and whoever is being trained
+  let tr=null; if(T==='training'){ const L=(wide?rw:rd)-2.4,w=clamp(L,1.2,3.0); tr=VL.table(c,O,{w,d:1.0,n:w>=2.2?6:4,yaw:wide?0:PI/2,chair:'officechair',chairCol:S.chair,col:S.desk});
+    const fl=VL.wall(c,'wrk_flipchart',O,wide?['left','right','front']:['front','back','left'],{},[.5,.3,.7]); if(fl) WRK.sayAt(c,fl,'Read the flip chart',WRK.FLIP,{d:.5});
+    if(tr&&day){ let n=c.ri(2,4); for(const ch of tr.chairs){ if(n<=0) break; if(WRK.sitAs(c,ch,0,{role:'Trainee',dress:'wrk_office',lines:['I’m only here for the certificate. And the biscuits. Mostly the biscuits.','Is there a test? There’s always a test. The test is staying awake.']},c.chance(.5)?WRK.P.listen:WRK.P.write)) n--; }
+      const p=fl&&WRK.spotNear(c,...VL.front(c,fl,.5),.5); if(p) c.npc({x:p[0],z:p[1],yaw:atan2(tr.table.x-p[0],tr.table.z-p[1]),role:'Trainer',dress:'suit',poseFn:WRK.S.point,lines:WRK.SAY.training}); }
+    if(tr) VL.seats(c,tr,.5); }
+  // the kettle, if there was no room for a kitchen, before the desks take the walls
+  if(!has('kitchen')) WRK.teaPoint(c,O2??O,O2!==null?['right','front','back']:wide?['left','right','back']:['back','left','right'])||(O2!==null&&WRK.teaPoint(c,O,['left','right','back']));
+  // the desks: against the long walls first, then wherever there is wall, then standing free; the directors' floor has only its assistant
+  const sets=[],want=ex?(has('boss')?1:2):T==='training'?1:clamp(round(rw*rd/5.5),2,7);
+  for(const s of wide?['front','back','left','right']:['left','right','front','back']){ const L=s==='back'||s==='front'?rw:rd,ts=L>6.5?[.15,.38,.62,.85]:L>4.2?[.25,.75,.5]:[.5,.3,.7];
+    for(const t of ts){ if(sets.length>=want) break; const big=ex&&sets.length===1,set=WRK.deskAt(c,O,s,t,{w:big?1.6:1.3,col:ex?FM.walnut:S.desk,chair:ex?FM.leather:S.chair,phone:ex||c.chance(.4)}); if(set) sets.push(set); } }
+  if(sets.length<min(2,want)&&rw>=3.2&&rd>=3.4) sets.push(...WRK.island(c,[r.x0+.3,r.z0+.3,r.x1-.3,r.z1-.3],2,{col:S.desk,chair:S.chair,part:S.part}));
+  let n=ex?(c.chance(.75)?2:1):min(5,round(sets.length*.7*c.busy)),sat=0;
+  for(const [i,s] of sets.entries()){ if(n<=0||!day) break; const q=ex?(i===0?{role:'Personal assistant',dress:'suit',lines:WRK.PA}:{role:'Director',dress:'suit',lines:WRK.SAY.exec}):who; if(WRK.sitAs(c,s.chair,0,q,T==='call'||c.chance(.25)?WRK.P.phone:WRK.P.type)){ n--; sat++; } }
+  VL.seats(c,sets,.5);
+  if(day&&!sat&&!tr){ const p=VL.spot(c,O); if(p) c.npc({x:p[0],z:p[1],yaw:c.rr(-PI,PI),...(ex?{role:'Personal assistant',dress:'suit',lines:WRK.PA}:who),poseFn:WRK.S.clip}); }
+  // somewhere to wait on the directors' floor; a table by the window on the others, if there is floor for one
+  if(ex){ const so=WRK.wallAny(c,'sofa',O,['left','right','front','back'],{n:2,col:S.sofa},[.5,.3,.7]); if(so){ const [x,z]=c.at(so,0,1.0),ct=c.tryPut('coffeetable',x,z,so.yaw,{w:.9,into:so,mag:1}); VL.seats(c,so,1); if(ct) WRK.mags(c,ct,D); if(day&&c.chance(.5)) VL.sitAt(c,so,{role:'Visitor',lines:WRK.SAY.visitor},1); }
+    VL.corners(c,'bigplant',O,{},['fr','fl','bl'])||WRK.wallAny(c,'bigplant',O,['front'],{},[.06,.94]); }
+  else if(!tr&&!has('meeting')&&rw>=4.4&&rd>=4.2) VL.table(c,O,{area:[r.x0+.5,r.z0+rd*.45,r.x1-.5,r.z1-.4],w:1.4,d:.9,n:4,chair:'officechair',chairCol:S.chair,col:S.desk});
+  // the printer, the cabinets, the board, the cooler, the plants
+  const cp=VL.wall(c,'copier',hall!==null&&O2===null?hall:O,['front','left'],{},[.5,.3,.7])||WRK.wallAny(c,'copier',O,['left','right','back'],{},[.5,.3,.7,.15,.85]); if(cp) VL.lookAt(c,cp,'Use the photocopier',WRK.SAY.copier,{sfx:'beep'});
+  WRK.wallAny(c,'filing',O,['left','right','back'],{},[.15,.85]); if(!ex) WRK.wallAny(c,'filing',O,['right','left','back'],{},[.85,.15,.5]);
+  const bd2=WRK.first(['left','right','back'],s=>c.hang('board',O,s,.5,1.0,{w:1.4,h:.9,kind:ex?'cork':'white'})); if(bd2) VL.lookAt(c,bd2,ex?'Read the notices':'Read the whiteboard',ex?WRK.SAY.notices:WRK.SAY.board,{d:.6});
+  const wc=WRK.wallAny(c,'watercooler',O,['left','right','back'],{},[.08,.92,.5]); if(wc) VL.on(c,wc,'Have a drink of water',{act:WRK.water()});
+  VL.corners(c,'plant',O,{},['fr','fl'])||WRK.wallAny(c,'plant',O,['front'],{},[.06,.94]); c.hang('clock',O,'left',.5,2.05)||c.hang('clock',O,'right',.5,2.05)||(hall!==null&&c.hang('clock',hall,'left',.5,2.05));
+  // last, where nothing will stand in front of them: the firm's sign, the call centre's wallboard, the founder's portrait
+  WRK.hangIn(c,[[O2,'left',.5],[O,'back',.5],[O,'back',.25],[O,'back',.75],[hall,'left',.5],[hall,'left',.25],[hall,'left',.88],[O,'left',.15],[O,'right',.15],[O,'left',.5],[O,'back',.1],[O,'back',.9],[O,'front',.5]],'sign',1.85,{w:1.2,h:.3,col:S.sign,ink:S.ink},'Read the sign',[`${D.firm}${D.lob||D.name===D.firm?'':' — '+D.name}. Small, but perfectly formed. Well. Formed.`],.6);
+  if(T==='call'){ const wb=WRK.hangIn(c,[[O,'left',.5],[O,'right',.5],[O,'back',.5],[O,'left',.3],[O,'back',.25],[O,'back',.75],[hall,'left',.5],[O,'back',.1],[O,'back',.9],[O,'front',.5]],'screenwall',1.6,{w:1.4,h:.7,text:1,tint:[.4,.9,.6],s:31},null,null,1.0)
+      ||WRK.first(['back','left','right','front'],s=>{ const it=WRK.byWall(c,'tvunit',O,s,[.5,.3,.7],{col:FM.dgrey},.05); if(!it) return null; const [x,z]=VL.front(c,it,1.0); if(c.canStand(x,z)) return it; c.drop(it); return null; });
+    if(wb) VL.look(c,...VL.front(c,wb,1.0),'Read the wallboard',[()=>`Calls waiting: ${3+floor(R()*30)}. Longest wait: ${floor(R()*50)} minutes. A smiley face that has been switched off.`,'“Average handling time” is in red. Somebody has drawn a sad face on the red.']); }
+  if(ex) WRK.hangIn(c,[[O,'left',.5],[O,'right',.5],[O,'back',.5],[O,'left',.3],[O,'right',.7],[hall,'left',.5],[hall,'left',.88],[O,'back',.25],[O,'back',.75]],'picture',1.4,{w:.9,h:.7},'Look at the portrait',WRK.PORTRAIT,.7);
+  WRK.night(c,O,D,S,{day,shut,night}); };
+// the magazines on a coffee table, by the trade of the firm upstairs
+WRK.MAG=['A copy of “Insurance Monthly”. The cover story is “Volcanoes: Act of God, or Act of Negligence?”','A trade magazine about freight, open at a centrefold of a container ship.','“Office Furniture Today”, which has not been today for some years.','The company newsletter. Page one: a photograph of the directors holding a large cheque, looking surprised by it.'];
+WRK.mags=(c,ct,D)=>VL.lookAt(c,ct,'Leaf through a magazine',WRK.MAG,{d:.4});
 
 // the ground floor: the lobby with the reception desk, the company's name on the wall, somewhere to wait, the lifts
 WRK.reception=(c,D,S)=>{ const {x0,x1,z0,z1}=c,k=c.core,shut=!c.isOpen,night=c.night,day=c.isOpen&&c.busy>.2,lit=shut?(night?.5:.75):1,dl=c.doors.length?c.doors[0].lx:c.cx;
@@ -323,17 +417,19 @@ WRK.reception=(c,D,S)=>{ const {x0,x1,z0,z1}=c,k=c.core,shut=!c.isOpen,night=c.n
     { const [bx,bz]=c.at(desk,0,-(desk.o.d??.8)/2-.4); if(!c.canStand(bx,bz)){ c.drop(desk); desk=null; continue; } }
     const role=day?'Receptionist':'Night guard'; staff=VL.behind(c,desk,{role,dress:day?(S.posh?'suit':'wrk_office'):'guard',menu:day?VL.menu('Reception',D.firm,[VL.free('Sign in','A badge with someone else’s name on it',()=>'You are now “Visitor 7”. Visitor 6 never came back.'),VL.free('Ask who works here','',()=>`${D.firm}. All of it. All the floors. It feels like more on a Monday.`),VL.free('Ask for the toilets','',()=>'Through there. Or upstairs. Or hold on, honestly; it’s what everyone else does.'),VL.info('Leave a message','She is already writing “Someone called”')]):null,lines:day?null:WRK.SAY.guard,label:day?'Talk to the receptionist':undefined});
     if(staff) break; c.drop(desk); desk=null; }
-  if(desk){ VL.on(c,desk,'Ring the bell',{act(){ sfx.ping?.(); UI.say(staff?staff.role:'',day?'Yes, hello, I can see you. I’m looking right at you.':'The bell rings. The building listens, and decides not to answer.',3000); },d:.5});
-    const sg=VL.above(c,desk,'sign',1.75,{w:min(2.6,lw*.5),h:.45,col:S.sign,ink:S.ink,glow:S.posh?[1,.92,.75]:null})||WRK.first([.5,.3,.7],t=>c.hang('sign',lobby,'back',t,1.85,{w:2.0,h:.4,col:S.sign,ink:S.ink}));
+  if(desk){ let bi=-1; const BL=day&&staff?['Yes, hello, I can see you. I’m looking right at you.','One moment. (It is several moments.)','She finishes her sentence, then her paragraph, then looks up as if you had only just arrived.']:['The bell rings. The building listens, and decides not to answer.','Ding. Somewhere upstairs a hoover stops, thinks about it, and starts again.'];
+    VL.on(c,desk,'Ring the bell',{act(){ sfx.ping?.(); bi=(bi+1)%BL.length; UI.say(day&&staff?staff.role:'',BL[bi],3000); },d:.5});
+    const sg=VL.above(c,desk,'sign',1.75,{w:min(2.6,lw*.5),h:.45,col:S.sign,ink:S.ink,glow:S.posh?[1,.92,.75]:null})||WRK.first([['back',.5],['back',.3],['back',.7],['left',.5],['right',.5],['left',.3],['right',.7],['back',.15],['back',.85]],([s,t])=>c.hang('sign',lobby,s,t,1.85,{w:1.8,h:.4,col:S.sign,ink:S.ink}));
     if(sg) WRK.sayAt(c,sg,'Read the sign',[`${D.firm.toUpperCase()}. In brushed steel letters that somebody polishes every morning, apparently out of love.`],{d:1.2}); }
   // somewhere to wait
-  const so=VL.wall(c,'sofa',lobby,['left','front','right'],{n:lw>8?3:2,col:S.sofa,keep:false},[.5,.3,.7,.2,.8]); if(so){ const [x,z]=c.at(so,0,1.0); c.tryPut('coffeetable',x,z,so.yaw,{w:.9,into:so,mag:1}); if(day&&c.chance(.7)) VL.sitAt(c,so,{role:'Visitor',dress:c.chance(.5)?'suit':undefined,lines:WRK.SAY.visitor},0); VL.seats(c,so,1);
+  const so=VL.wall(c,'sofa',lobby,['left','front','right'],{n:lw>8?3:2,col:S.sofa,keep:false},[.5,.3,.7,.2,.8]); if(so){ const [x,z]=c.at(so,0,1.0),ct=c.tryPut('coffeetable',x,z,so.yaw,{w:.9,into:so,mag:1}); if(ct) WRK.mags(c,ct,D); if(day&&c.chance(.7)) VL.sitAt(c,so,{role:'Visitor',dress:c.chance(.5)?'suit':undefined,lines:WRK.SAY.visitor},0); VL.seats(c,so,1);
     for(const s of [1,-1]){ const [ax,az]=c.at(so,s*((so.o.n||3)*.31+.72),.9); if(c.tryPut('armchair',ax,az,so.yaw-s*1.25,{col:S.sofa})) break; } }
   VL.corners(c,'bigplant',lobby,{keep:false},['fl','fr','bl','br']); VL.corners(c,'plant',lobby,{keep:false},['lf','rf']);
-  const v=VL.wall(c,S.posh?'watercooler':'vending',lobby,['left','right'],{col:0x2f5d8a,keep:false},[.3,.7,.5]); if(v&&v.kind==='vending') VL.on(c,v,'Use the vending machine',{menu:WRK.vend}); else if(v) VL.on(c,v,'Have a drink of water',{act(){ UI.say('',WRK.water(),3200); }});
+  const v=VL.wall(c,S.posh?'watercooler':'vending',lobby,['left','right'],{col:0x2f5d8a,keep:false},[.3,.7,.5])||VL.wall(c,S.posh?'watercooler':'vending',lobby,['back','front','left','right'],{col:0x2f5d8a,keep:false},[.15,.85,.3,.7,.1,.9])||VL.wall(c,'watercooler',lobby,['back','left','right','front'],{keep:false},[.1,.9,.25,.75,.5]); if(v&&v.kind==='vending') VL.on(c,v,'Use the vending machine',{menu:WRK.vend}); else if(v) VL.on(c,v,'Have a drink of water',{act:WRK.water()});
   // the directory of floors by the lifts
   const hangOK=(room,s,t)=>{ const b=c.hang('board',room,s,t,1.05,{w:.8,h:1.0,kind:'black'}); if(!b) return null; const [x,z]=VL.front(c,b,.6); if(c.canStand(x,z)) return b; c.drop(b); return null; };
-  const dirRoom=hall??lobby,dr=WRK.first([['left',.5],['left',.75],['front',.2],['back',.5]],([s,t])=>hangOK(dirRoom,s,t))||WRK.first([['right',.15],['right',.85],['left',.3],['left',.7]],([s,t])=>hangOK(lobby,s,t));
+  const dirRoom=hall??lobby,dr=WRK.first([['left',.5],['left',.75],['front',.2],['back',.5]],([s,t])=>hangOK(dirRoom,s,t))||WRK.first([['right',.15],['right',.85],['left',.3],['left',.7],['back',.2],['back',.8],['back',.4],['back',.6],['right',.5],['left',.5],['front',.12],['front',.88]],([s,t])=>hangOK(lobby,s,t))
+    ||WRK.first([[.25,.35],[.75,.35],[.5,.25],[.3,.55],[.7,.55]],([fx,fz])=>{ const it=c.tryPut('aboard',r.x0+lw*fx,r.z0+ld*fz,0,{}); if(!it) return null; const [x,z]=VL.front(c,it,.5); if(c.canStand(x,z)) return it; c.drop(it); return null; });
   if(dr) VL.on(c,dr,'Read the directory',{d:.6,menu:VL.menu('Directory',D.firm,()=>Array.from({length:c.floors},(_,i)=>{ const d=WRK.dept(c,i); return VL.info(i===0?'Ground floor':`Floor ${i+1}`,i===0?'Reception':d.type==='exec'?'The Directors (by appointment)':d.name); }))});
   c.put('rug',dl,z1-1.05,0,{w:1.8,d:1.2,col:0x3a3633,inner:1.1});
   // people: someone dropping off a parcel, people crossing to the lifts, a guard by the lifts in a tall building, a cleaner at night
@@ -346,7 +442,9 @@ WRK.reception=(c,D,S)=>{ const {x0,x1,z0,z1}=c,k=c.core,shut=!c.isOpen,night=c.n
 
 VEN.office={name:'Offices',door:'the offices',ex:.82,hours:VL.open(7.5,19),busy:VL.busy.office,
   floorName:(i,c)=>{ if(c.U&&c.U.lobby||c.venue==='vane') return ''; if(i===0) return 'reception'; const d=WRK.dept(c,i); return d.type==='exec'?'the directors’ floor':`the ${d.name} floor`; },
-  build(c){ const D=WRK.dept(c),S=WRK.scheme(c); if(D.type==='lobby') WRK.reception(c,D,S); else WRK.officeFloor(c,D,S); }};
+  build(c){ // Vane's tower borrows these floors but keeps no hours of its own (it would be full all night): office hours, a little longer
+    if(c.venue==='vane'){ c.isOpen=VL.open(7,21)(c.hour); c.busy=c.isOpen?max(.3,VL.busy.office(c.hour)):.05; }
+    const D=WRK.dept(c),S=WRK.scheme(c); if(D.type==='lobby') WRK.reception(c,D,S); else WRK.officeFloor(c,D,S); }};
 
 // ================================================================ sheds: warehouses, factories, workshops
 // Slagside, mostly: brick, high windows, a roller door to the street, concrete floors and strip lights.
@@ -423,11 +521,18 @@ WRK.T={
   appr:['I’ve been sent for a long weight. I’ve been waiting an hour.','Second year. I’m allowed to sweep AND hold things now.','Boss says I’ve got good hands. Says it about the broom, mostly.','I made a stool. It wobbles. Boss says that’s character.',
     'Tea’s my job. Tea’s the most important job. That’s what they tell me.','I’ve still got all my fingers. Ask me again in a year.'],
   client:['I’ve brought a chair leg. The rest of the chair is at home, sulking.','They said Thursday. They didn’t say which Thursday.','I want a gate. Something that says “go away”, but politely.','My grandfather’s table. Three legs left. I’m very sentimental about the fourth.'],
+  plan:['The plan says Tuesday. The machine says Thursday. The machine has never lost an argument.','I plan the week on Monday and re-plan it every hour after that.','Raw materials in on the ferry, finished goods out on the ferry, and in between, me, worrying.'],
+  buyer:['I buy everything we use and some things we don’t. The things we don’t are the bargains.','The supplier on the mainland says “next week”. He has said it every week since the spring.','Cheap, quick or good. Pick two. Then the ferry picks one for you.'],
+  sales:['Every order is urgent. The urgent ones are very urgent. I have a stamp for each.','We ship to the mainland, the islands and one man in Ashfall who orders a single crate a month and will not say why.','The customer is always right. The customer is also on hold.'],
+  quote:['Timber’s up, steel’s up, patience is down. It all goes on the quote.','A quote is a promise with a little room in it. I leave the room for the volcano.','Materials, labour, and a line called “sundries”. Sundries is where the biscuits go.'],
+  svc:['I write down what you say the noise is. Then I write down what the noise is. They are never the same noise.','Booked in: a service, a clutch and “that thing it does on hills”. Every car on this island does a thing on hills.','The estimate is a guess with a stamp on it. The stamp is the expensive part.'],
   books:['Invoices in, invoices out. The money goes somewhere in the middle.','I do the books, the wages and the tea money. The tea money is the hardest.','Every job’s “cash, mate”. I write “cash, mate” in the ledger. It’s a long ledger.','The boss prices by squinting. I price by sighing. Between us we nearly make a living.'],
   late:['Just finishing this. I’ve been “just finishing this” since six.','Nobody to bother me but the radio. The radio doesn’t ask when it’ll be ready.','Shut, technically. The work isn’t.','One more coat and I’ll go home. That was three coats ago.'],
 };
 WRK.SAFETY=['“Hard hats beyond this point.” The point has moved twice this year.','“Report all accidents.” Underneath, in pen: “and near misses, Gary”.','“Days since the last accident: 4.” The 4 is written over a 3, over a 2, over a 51.','“Ear protection must be worn.” Someone has drawn a little ear on it, looking pleased.','“Fire exit. Keep clear.” A pallet of toilet roll is keeping it company.'];
+WRK.WHITE=['The whiteboard: a sum rubbed out and done again four times. The answer is still circled in red.','“TARGETS”, in capitals, and a graph going up. Beside it a little drawing of the volcano, going up faster.','Holidays: a grid of names and crosses. August is solid crosses. Somebody is going to be disappointed.','“WHO OWES THE TEA FUND”, and a list of names. Every name has been rubbed out and written back in.'];
 WRK.BOARD=['The board: lorries in, lorries out, “WHERE IS THE MAINLAND LOAD???” underlined three times.','A rota. Somebody has swapped every Sunday to “Dennis”. Dennis has not been told.','The board: “STOCKTAKE FRIDAY”. Under it, smaller: “sorry”.','A map of the island with pins in it. Most of the pins are in the sea.'];
+WRK.CALV={warehouse:'A calendar from a pallet company: twelve months of pallets, each one lit like a film star.',factory:'A calendar of the firm’s own products, one a month. March is the good month.',workshop:'A calendar from the merchant down the road. Every month is a different lorry, parked very proudly.'};
 WRK.CAL=['A calendar from a tyre company, three years out of date. Nobody has turned the page since a very good August.','The calendar has a photograph of the volcano at sunset and every Friday circled.','This month: a lighthouse. Underneath, someone has written “holiday?” and then crossed it out.'];
 WRK.dented=VL.menu('Damaged stock','Dented, torn, mislabelled. Priced to go before anybody counts it.',[VL.food('Dented tin of peaches',2,10,'You open it with a pallet nail. Syrup everywhere. Worth it.'),VL.food('Crushed box of biscuits',3,14,'Mostly crumbs. Excellent crumbs.'),
   VL.food('Tin with no label',1,8,'It was custard. You’re fairly sure it was meant to be custard.'),...VL.goods([['A roll of parcel tape',2,'Sticks to everything except parcels'],['Hi-vis vest, one careful owner',6,'You feel instantly authorised']])]);
@@ -477,8 +582,14 @@ WRK.bulk=(c,A,o={})=>{ const [ax0,az0,ax1,az1]=A,out=[]; if(ax1-ax0<1.3||az1-az0
 // hang a thing where a person can walk up to it, and give it something to read
 WRK.hangUse=(c,kind,room,tries,y,o,label,lines,uo={})=>{ for(const [s,t] of tries){ const it=c.hang(kind,room,s,t,y,o); if(!it) continue; const [x,z]=VL.front(c,it,.5); if(!c.canStand(x,z)){ c.drop(it); continue; } if(label) VL.lookAt(c,it,label,lines,{d:.5,...uo}); return it; } return null; };
 // safety signs on bare wall, and something to read on one of them
-WRK.signs=(c,room,n,kinds=['warn','ppe','fire','aid'])=>{ let k=0,read=null; for(const [s,t] of [['back',.3],['left',.45],['right',.55],['back',.7],['left',.2],['right',.8],['front',.12],['front',.88],['back',.5]]){ if(k>=n) break;
-  const it=c.hang('wrk_safety',room,s,t,1.5,{k:kinds[k%kinds.length]}); if(!it) continue; k++; if(!read){ const [x,z]=VL.front(c,it,.5); if(c.canStand(x,z)){ read=it; VL.lookAt(c,it,'Read the safety sign',WRK.SAFETY,{d:.5}); } } } return read; };
+WRK.SAFETY_K={warn:['“Caution: moving machinery.” The picture is of a hand having a very bad day.','“Days since the last accident: 4.” The 4 is written over a 3, over a 2, over a 51.','“Report all accidents.” Underneath, in pen: “and near misses, Gary”.'],
+  ppe:['“Hard hats beyond this point.” The point has moved twice this year.','“Eye protection must be worn.” Somebody has drawn glasses on the man in the picture, and a moustache, to be safe.','“Safety boots in this area.” A pair of slippers sits under it in open defiance.'],
+  ear:['“Ear protection must be worn.” Someone has drawn a little ear on it, looking pleased.','“Hearing protection zone.” Underneath, in pen: “WHAT?”','“Noise hazard.” The radio on the bench has never read it.'],
+  fire:['“Fire exit. Keep clear.” A pallet of toilet roll is keeping it company.','“Assembly point: the car park.” The car park is also where everybody goes to smoke.','“Fire door. Keep shut.” It is wedged open with the fire extinguisher.'],
+  aid:['“First aider on this shift:” and a gap where the name should be. The gap has been there since March.','“First aid: see the supervisor.” The supervisor says see the box. The box says tell Sandra.'],
+  chem:['“Corrosive. Wear gloves.” The gloves hang on a hook, inside out, as if they had tried to leave.','“Store acids away from alkalis.” They are on the same shelf, not speaking.','“Danger: wheel acid.” Underneath, in pen: “not for drinking, LEE”.']};
+WRK.signs=(c,room,n,kinds=['warn','ppe','fire','aid'],lines)=>{ let k=0,read=null; for(const [s,t] of [['back',.3],['left',.45],['right',.55],['back',.7],['left',.2],['right',.8],['front',.12],['front',.88],['back',.5]]){ if(k>=n) break;
+  const kd=kinds[k%kinds.length],it=c.hang('wrk_safety',room,s,t,1.5,{k:kd}); if(!it) continue; k++; if(!read){ const [x,z]=VL.front(c,it,.5); if(c.canStand(x,z)){ read=it; VL.lookAt(c,it,'Read the safety sign',lines||WRK.SAFETY_K[kd]||WRK.SAFETY,{d:.5}); } } } return read; };
 // yellow lines painted on the floor: strips [x0,z0,x1,z1]
 WRK.paint=(c,L,col=0xe8c02a)=>{ if(L.length) c.build(m=>{ const Y=fc(col); for(const [a,b,p,q] of L) m.box((a+p)/2,.003,(b+q)/2,max(.03,(p-a)/2),.003,max(.03,(q-b)/2),Y,0,16); }); };
 // the night watchman: at a desk if there is one, else on his feet with a torch
@@ -491,28 +602,30 @@ WRK.S.saw=(P,q)=>{ poseIdle(P,GAME.t+q.off*20); const u=.5+.5*sin(GAME.t*.9+q.of
 WRK.sparks=(c,x,z,y=.95,o={})=>{ let next=0; c.animate(t=>{ if(t<next) return; const r=(t*7.31)%1; next=t+(o.gap||.22)+r*.55; const [X,Y,Z]=c.wp(x,z,y); fx.sparks(X,Y,Z,o.n||5); if(!o.grind&&r<.6) flash(X,Y+.15,Z,2.6,[2.2,2.6,4],.1); }); };
 WRK.CLOCK=['You put a card in the clock. It isn’t your card. The clock doesn’t mind; it bangs a time on it anyway.','The clock says 06:00. It has said 06:00 for a week. Overtime is going to be a conversation.','Cards in the left rack: in. Cards in the right rack: out. One card has been in since 1997.'];
 WRK.NOTICE=['The notices: a raffle, a lost glove, “WHO HAS TAKEN THE GOOD MUG”.','A notice: “Please wash up your own cup. This means YOU.” The YOU has been underlined until the paper tore.','“Christmas do: the Anchor, the 19th. Bring a bottle. Bring two.”','A postcard from somebody who retired to the mainland. It says “It rains here too”.'];
-WRK.aid=WRK.treat('aid',15,120,'You find a plaster, some antiseptic and a note that says “TELL SANDRA”. You feel patched.','The first aid box is empty apart from a note: “SANDRA KNOWS”.');
+// the first aid box heals properly, so it is bought: an honesty tin for the plasters
+WRK.aidMenu=VL.menu('First aid box','A green box on the wall, a tin for the plaster money and a note: “TELL SANDRA”.',[VL.food('Patch yourself up',4,20,'Plasters, antiseptic and a bandage wound round twice. You put $4 in the tin. Sandra will be told.'),VL.info('Read the note','“If you use the last of anything, TELL SANDRA.” Underneath, in another hand: “Sandra knows.”')]);
 // the small rooms of a shed: a break room or canteen, the locker room, a WC, a store, an office
 WRK.shedCell=(c,q,T,o={})=>{ const id=q.id,r=c.R(id),w=r.x1-r.x0,dd=r.z1-r.z0,area=w*dd,day=T.day;
   if(q.k==='wc'){ VL.wc(c,id); return; }
-  if(q.k==='store'||q.k==='parts'||q.k==='chem'){ VL.store(c,id,{max:3,goods:q.k==='chem'?'jars':q.k==='parts'?'tools':undefined,crates:c.ri(1,2)}); if(q.k==='chem') WRK.signs(c,id,1,['warn']); return; }
+  if(q.k==='store'||q.k==='parts'||q.k==='chem'){ VL.store(c,id,{max:3,goods:q.k==='chem'?'jars':q.k==='parts'?'tools':undefined,crates:min(w,dd)>=2.7?c.ri(1,2):0}); if(q.k==='chem') WRK.signs(c,id,1,['warn'],WRK.SAFETY_K.chem); return; }
   if(q.k==='lockers'){ for(const s of ['back','left','right','front']) c.along('lockers',id,s,{gap:.04,max:2},{n:3,col:0x5d7a8a}); const b=VL.mid(c,'bench',id,w>=dd?0:PI/2,{w:clamp(max(w,dd)-1.8,.9,1.6)}); if(b) VL.seats(c,[b],1);
     WRK.hangUse(c,'wrk_timeclock',id,[['front',.3],['front',.7],['left',.5],['right',.5],['back',.5],['back',.2]],1.0,{},'Clock in',WRK.CLOCK);
-    if(day&&c.chance(.6)){ const p=VL.spot(c,id); if(p) c.npc({role:o.worker||'Line worker',dress:o.dress||'wrk_overall',lines:WRK.T.line,x:p[0],z:p[1],yaw:c.rr(-PI,PI)}); } return; }
-  if(q.k==='aid'){ const bed=VL.wall(c,'exam',id,['back','left','right'],{},[.5,.3,.7]); const cab=VL.wall(c,'cabinet',id,['left','right','front','back'],{w:.8,goods:'jars'}); if(cab) VL.on(c,cab,'Use the first aid kit',{act:()=>UI.say('',WRK.aid(),3600)}); WRK.signs(c,id,1,['aid']); return; }
+    if(day&&c.chance(.6)){ const p=VL.spot(c,id); if(p) c.npc({role:o.locker||'Line worker',dress:o.lockerDress||o.dress||'wrk_overall',lines:o.lockerLines||WRK.T.line,x:p[0],z:p[1],yaw:c.rr(-PI,PI)}); } return; }
+  if(q.k==='aid'){ const bed=VL.wall(c,'exam',id,['back','left','right'],{},[.5,.3,.7]); const cab=VL.wall(c,'cabinet',id,['left','right','front','back'],{w:.8,goods:'jars'}); if(cab) VL.on(c,cab,'Open the first aid box',{menu:WRK.aidMenu}); WRK.signs(c,id,1,['aid']); return; }
   if(q.k==='break'||q.k==='canteen'||q.k==='staff'){ const big=area>=14,K=VL.kitchen(c,id,{small:!big,table:false}),cant=q.k==='canteen';
-    if(K.units) VL.on(c,K.units,cant?'Buy something hot':'Make a cup of tea',cant?{menu:WRK.canteen}:{act:()=>UI.say('',WRK.cuppa(),3400)});
+    if(K.units) VL.on(c,K.units,cant?'Buy something hot':'Make a cup of tea',cant?{menu:WRK.canteen}:{act:WRK.tea(c.venue)});
     if(cant&&K.units&&day){ const [x,z]=VL.front(c,K.units,.45); if(c.canStand(x,z)) c.npc({role:'Canteen cook',dress:'cook',lines:WRK.T.canteen,menu:WRK.canteen,x,z,yaw:K.units.yaw+PI,pose:'work'}); }
     const sets=[]; for(let i=0;i<(area>24?2:1);i++){ const t=VL.table(c,id,{w:area>16?1.6:1.0,d:.8,n:area>16?6:area>8?4:2,chair:'dining',col:FM.pale}); if(t) sets.push(t); else break; }
     const vm=WRK.first([['right',.5],['left',.5],['front',.25],['front',.75],['back',.85]],([s,t])=>c.fit('vending',id,s,t,{col:c.pick([0xc2452a,0x2f5d8a,0x3a6a4a])})); if(vm) VL.on(c,vm,'Use the vending machine',{menu:WRK.vend});
     WRK.hangUse(c,'noticeboard',id,[['back',.5],['left',.5],['right',.5],['front',.5],['back',.25]],1.2,{w:.9},'Read the notices',WRK.NOTICE);
     let n=day?VL.count(c,cant?4:2):0; for(const s of sets) for(const ch of s.chairs||[]){ if(n<=0) break; if(WRK.sitAs(c,ch,0,{role:o.worker||'Worker on a break',dress:o.dress||'wrk_hivis',lines:WRK.T.breaks},c.chance(.5)?WRK.P.read:WRK.P.listen)) n--; }
     VL.seats(c,sets,.5); return; }
-  if(q.k==='dispatch'||q.k==='office'||q.k==='manager'){ const boss=q.k==='manager',sets=[]; for(let i=0;i<(boss?1:area>14?3:2);i++){ const s=WRK.wallDesk(c,id,['back','left','right','front'],{w:boss?1.5:1.3,col:boss?FM.walnut:FM.pale,phone:true}); if(s) sets.push(s); else break; }
+  if(q.k==='dispatch'||q.k==='office'||q.k==='manager'){ const boss=q.k==='manager',sets=[]; for(let i=0;i<(boss?1:area>34?4:area>14?3:2);i++){ const s=WRK.wallDesk(c,id,['back','left','right','front'],{w:boss?1.5:1.3,col:boss?FM.walnut:FM.pale,phone:true}); if(s) sets.push(s); else break; }
     c.fit('filing',id,'front',.2)||c.fit('filing',id,'left',.2)||c.fit('filing',id,'right',.8);
-    WRK.hangUse(c,'board',id,[['back',.5],['left',.5],['right',.5],['front',.6]],1.0,{w:min(1.6,w-1),kind:'white'},q.k==='dispatch'?'Read the dispatch board':'Read the whiteboard',WRK.BOARD);
+    WRK.hangUse(c,'board',id,[['back',.5],['left',.5],['right',.5],['front',.6]],1.0,{w:min(1.6,w-1),kind:'white'},q.k==='dispatch'?'Read the dispatch board':'Read the whiteboard',WRK.rot(q.k==='dispatch'?WRK.BOARD:WRK.WHITE,c.wrkRot=(c.wrkRot||0)+1));
     const who={role:boss?o.boss||'Manager':q.k==='dispatch'?'Dispatcher':o.clerk||'Clerk',dress:boss?'suit':'wrk_office',lines:boss?o.bossLines||WRK.T.boss:q.k==='dispatch'?WRK.T.dispatch:o.clerkLines||WRK.T.dispatch,menu:boss?o.menu:undefined};
-    let n=day?(boss?1:max(1,VL.count(c,sets.length))):0; for(const s of sets){ if(n<=0) break; if(WRK.sitAs(c,s.chair,0,who,c.chance(.4)?WRK.P.phone:WRK.P.type)) n--; }
+    let n=day?(boss?1:min(o.clerkMax??9,max(1,VL.count(c,sets.length)))):0,j=0; for(const s of sets){ if(n<=0) break; const L=!boss&&q.k!=='dispatch'&&o.clerks&&j>0?o.clerks[(j-1)%o.clerks.length]:null; if(WRK.sitAs(c,s.chair,0,L?{...who,role:L[0],lines:L[1]}:who,c.chance(.4)?WRK.P.phone:WRK.P.type)){ n--; j++; } }
+    if(!boss&&area>26){ VL.wall(c,'copier',id,['front','left','right'],{keep:false}); WRK.first([['front',.85],['left',.8],['right',.2]],([sd,t])=>c.fit('watercooler',id,sd,t,{keep:false})); }
     if(T.shut&&!boss&&sets[0]&&(c.seed+c.floor)%3===0){ const s=sets[0]; WRK.sitAs(c,s.chair,0,{role:'Clerk working late',dress:'wrk_office',lines:WRK.T.late},WRK.P.slump); const [x,z]=c.at(s.desk,0,0); c.lamp(x,z,1.0,{k:.8,col:'warm',r:2.6}); }
     VL.seats(c,sets,.5); VL.decor(c,id,{n:1,hang:['clock','picture'],plantP:.4}); return; }
 };
@@ -524,8 +637,8 @@ WRK.booth=(c,B,P,o={})=>{ const out={}; if(B==null) return out; const r=c.R(B),T
   if(!set) set=WRK.wallDesk(c,B,['front','back',inSide],{w:1.2,d:.65,col:FM.wood,phone:true,desk:{papers:true,mug:true,pc:0}});
   out.set=set; c.fit('filing',B,'back',.82)||c.fit('filing',B,'back',.18)||c.fit('filing',B,inSide,.35);
   const kt=WRK.first([['back',.45],['back',.6],['front',.3],[inSide,.6],['front',.7]],([s,t])=>c.fit('table',B,s,t,{w:.7,d:.45,col:FM.pale}));
-  if(kt){ c.build(m=>{ const [x,z]=c.at(kt,-.15,0),[a,b]=c.at(kt,.16,.05); m.cyl(x,.76,z,.08,.07,.2,10,FM.chrome); m.cyl(a,.76,b,.045,.045,.1,8,FM.white); }); VL.on(c,kt,'Make a cup of tea',{act:()=>UI.say('',WRK.cuppa(),3400)}); }
-  WRK.hangUse(c,'wrk_calendar',B,[['back',.3],['back',.7],[inSide,.5],['front',.75],['front',.25]],1.35,{},'Look at the calendar',WRK.CAL);
+  if(kt){ c.build(m=>{ const [x,z]=c.at(kt,-.15,0),[a,b]=c.at(kt,.16,.05); m.cyl(x,.76,z,.08,.07,.2,10,FM.chrome); m.cyl(a,.76,b,.045,.045,.1,8,FM.white); }); if(!o.noTea) VL.on(c,kt,'Make a cup of tea',{act:WRK.tea(c.venue)}); }
+  WRK.hangUse(c,'wrk_calendar',B,[['back',.3],['back',.7],[inSide,.5],['front',.75],['front',.25]],1.35,{},'Look at the calendar',WRK.CALV[c.venue]?[WRK.CALV[c.venue],...WRK.CAL.slice(1)]:WRK.CAL);
   const ch=set&&set.chair; if(ch){ if(T.day&&o.role) out.boss=WRK.sitAs(c,ch,0,{role:o.role,dress:o.dress||'wrk_hivis',lines:o.lines,menu:o.menu},o.fn||WRK.P.write);
     else if(T.shut){ out.watch=WRK.sitAs(c,ch,0,{role:'Night watchman',dress:'guard',lines:WRK.T.watch},WRK.P.read); const [x,z]=c.at(set.desk,0,0); c.lamp(x,z,1.0,{k:.75,col:'warm',r:2.6}); }
     if(!out.boss&&!out.watch) VL.seats(c,[ch],1,'Sit at the desk'); }
@@ -539,11 +652,14 @@ WRK.whGround=c=>{ const {x0,x1,z0,z1}=c,T=WRK.tod(c),d=c.doors[0],dl=d?d.lx:(x0+
   // the racking runs back from the loading area; the loading area inside the roller door stays clear, with pallets waiting either side
   const racks=WRK.racks(c,[r.x0+1.2,r.z0+.45,r.x1-1.1,lz-.35],{max:36});
   if(racks.length) VL.lookAt(c,c.pick(racks),'Look at the stock',WRK.STOCK,{d:.5});
-  const xr=racks.reduce((m,it)=>max(m,it.x),-1e9),k=c.core; if(racks.length&&r.x1-xr>5) WRK.bulk(c,[xr+2.3,r.z0+(k&&k.x0<r.x1&&k.x0>xr?k.z1-r.z0+1.4:.6),r.x1-1.3,lz-.6]);
+  // the forklift waits at the edge of the loading area with its forks to the racks, before the pallets take the floor
+  let fl=null; for(const z of [lz+.6,lz+1.0,lz+.3,lz+1.4]){ for(const x of [lx1+.9,lx0-.9,lx1+2.3,lx0-2.3,lx1+3.7,lx0-3.7]){ fl=c.tryPut('wrk_forklift',x,z,PI); if(fl) break; } if(fl) break; }
+  if(!fl) for(const [x,y] of [[lx1+2.0,PI/2],[lx0-2.0,-PI/2],[lx1+3.4,PI/2],[lx0-3.4,-PI/2]]){ fl=c.tryPut('wrk_forklift',x,z1-1.0,y); if(fl) break; }
+  if(!fl) for(let z=lz-.2;z>r.z0+1.4&&!fl;z-=.7) for(let x=r.x1-1.0;x>r.x0+1.0&&!fl;x-=.7) for(const y of [PI,PI/2]){ fl=c.tryPut('wrk_forklift',x,z,y); if(fl) break; }
+  const xr=racks.reduce((m,it)=>max(m,it.x),-1e9),k=c.core; if(racks.length&&r.x1-xr>3.4) WRK.bulk(c,[xr+2.06,r.z0+(k&&k.x0<r.x1&&k.x0>xr?k.z1-r.z0+1.4:.6),r.x1-.35,lz-.6]);
   for(const [a,b] of [[r.x0+.3,lx0-.15],[lx1+.15,r.x1-.3]]) if(b-a>=1.35) WRK.pallets(c,[a,z1-2.4,b,z1-.12],{max:4,p:.85});
   if(P.S!=null){ const s=c.R(P.S); WRK.pallets(c,[s.x0+.3,s.z0+.4,s.x1-.3,s.z1-.4],{max:4,p:.7}); }
   WRK.paint(c,[[lx0,lz,lx0+.06,z1-.3],[lx1-.06,lz,lx1,z1-.3],[lx0,lz,lx1,lz+.06]]);
-  let fl=null; for(const [x,z] of [[lx1+.9,lz+.1],[lx0-.9,lz+.1],[lx1+2.3,lz+.1],[lx0-2.3,lz+.1],[(r.x0+r.x1)/2,lz-.6]]){ fl=c.tryPut('wrk_forklift',x,z,PI); if(fl) break; }
   WRK.first([[lx1+.6,z1-3.2,0],[lx0-.6,z1-3.2,0],[lx1+.6,lz-.2,PI/2]],([x,z,y])=>c.tryPut('wrk_pallettruck',x,z,y));
   // the office: the foreman sells off the damaged stock
   const bo=WRK.booth(c,P.B,P,{role:'Foreman',dress:'wrk_hivis',lines:[...WRK.T.foreman,`${firm}. If we haven’t got it, it’s on the ferry. If it’s on the ferry, it’s in the sea.`],menu:WRK.dented});
@@ -559,13 +675,16 @@ WRK.whGround=c=>{ const {x0,x1,z0,z1}=c,T=WRK.tod(c),d=c.doors[0],dl=d?d.lx:(x0+
 // an upper floor of a shed: one big room in front, a band of small rooms along the back (want: [[kind,min,preferred],...]),
 // the stairs on a landing at the band's right end. Returns {S, cells}; the small rooms are furnished, the big one is the caller's
 WRK.upper=(c,want,name,T,co={})=>{ const {x0,x1,z0,z1}=c,k=c.core,lit=T.lit,D=z1-z0,bd=max(k?k.z1-z0:0,clamp(D*.3,3.6,4.6)),bx1=k?k.x0:x1;
-  const cells=D-bd>=5?WRK.row(c,x0,bx1,want,z0,z0+bd):[],SO={name,floor:co.floor||'concrete',wall:co.wall||'brick'},LO={kind:co.kind||'tube',col:co.col||'cool',k:1.45*lit,sp:co.sp||4.4};
+  // a long back wall gets more little rooms rather than one office thirty metres long
+  const W=[...want]; let sp=W.reduce((a,w)=>a+w[2],0); for(const e of co.extra||[['store',2.4,4.0]]){ if(bx1-x0-sp<3.2) break; W.push(e); sp+=e[2]; }
+  const cells=D-bd>=5?WRK.row(c,x0,bx1,W,z0,z0+bd):[],SO={name,floor:co.floor||'concrete',wall:co.wall||'brick'},LO={kind:co.kind||'tube',col:co.col||'cool',k:1.45*lit,sp:co.sp||4.4};
   let S; if(cells.length){ S=c.room(x0,z0+bd,x1,z1,{...SO,light:WRK.L(x0,z0+bd,x1,z1,LO)}); if(k){ const land=c.room(k.x0,z0,x1,z0+bd,{name:'landing',floor:'concrete',wall:co.wall||'brick',light:{kind:'bulb',col:'neutral',k:1.15*max(lit,.6),n:[1,1]}}); c.open(land,S,{pass:1.2,at:(k.x0+x1)/2}); } }
   else S=c.room(x0,z0,x1,z1,{...SO,light:WRK.L(x0,z0,x1,z1,LO)});
   for(const q of cells){ q.id=WRK.cellRoom(c,q,lit); c.link(q.id,S,{door:true,at:(q.x0+q.x1)/2,w:.9}); }
   if(k) c.way(); for(const q of cells) WRK.shedCell(c,q,T,co.cell||{}); return {S,cells}; };
 // upstairs in a warehouse: stores in front; along the back the dispatch office, the break room and a WC (lower floors: the break room, a store, a WC)
-WRK.whUpper=c=>{ const T=WRK.tod(c),top=c.floor===c.top,U=WRK.upper(c,top?[['dispatch',3.2,6.5],['break',3.0,4.6],['wc',1.6,1.9]]:[['break',3.0,4.6],['wc',1.6,1.9],['store',2.4,4.2]],top?'stores':'mezzanine stores',T),S=U.S,r=c.R(S);
+WRK.whUpper=c=>{ const T=WRK.tod(c),top=c.floor===c.top,U=WRK.upper(c,top?[['dispatch',3.2,6.5],['break',3.0,4.6],['wc',1.6,1.9]]:[['break',3.0,4.6],['wc',1.6,1.9],['store',2.4,4.2]],top?'stores':'mezzanine stores',T,
+    {extra:top?[['lockers',2.4,3.4],['office',3.0,4.4],['store',2.4,4.2]]:[['lockers',2.4,3.4],['store',2.4,4.2],['store',2.4,4.2]],cell:{locker:'Picker',lockerDress:'wrk_hivis',lockerLines:WRK.T.picker,clerk:'Stock clerk',clerkLines:WRK.T.dispatch}}),S=U.S,r=c.R(S);
   const racks=WRK.racks(c,[r.x0+1.1,r.z0+(U.cells.length?1.0:.45),r.x1-1.0,r.z1-1.6],{h:min(2.6,c.H-.6),max:20});
   if(racks.length) VL.lookAt(c,c.pick(racks),'Look at the stock',WRK.STOCK,{d:.5});
   const pb=WRK.packing(c,S,T); WRK.pallets(c,[r.x0+.4,r.z1-2.3,r.x1-.4,r.z1-.15],{max:5,p:.5}); WRK.signs(c,S,2,['warn','fire']);
@@ -631,10 +750,10 @@ WRK.facGround=c=>{ const {x0,x1,z0,z1}=c,T=WRK.tod(c),P=WRK.prod(c),D=z1-z0,k=c.
   else if(!bo.watch) WRK.watchman(c,M); };
 // upstairs in a factory: packing (the floors between) or the offices (the top of a tall one)
 WRK.facUpper=c=>{ const T=WRK.tod(c),P=WRK.prod(c),office=c.floor===c.top&&c.floors>=3;
-  if(office){ const U=WRK.upper(c,[['manager',3.0,4.4],['office',3.0,4.4],['wc',1.6,1.9]],'general office',T,{floor:'greycarpet',wall:'cream',kind:'panel',col:'neutral',sp:3.4,cell:{boss:'Works manager',bossLines:[...WRK.T.boss,P.line]}}),r=c.R(U.S);
-    const pods=WRK.pods(c,[r.x0+.6,r.z0+1.2,r.x1-.6,r.z1-.9],{max:4,people:.6,cap:8,who:{role:'Clerk',lines:WRK.T.dispatch}}); WRK.hangUse(c,'board',U.S,[['left',.5],['right',.5],['front',.3],['front',.7]],1.0,{w:1.6,kind:'cork'},'Read the noticeboard',WRK.NOTICE);
+  if(office){ const U=WRK.upper(c,[['manager',3.0,4.4],['office',3.0,4.4],['wc',1.6,1.9]],'general office',T,{floor:'greycarpet',wall:'cream',kind:'panel',col:'neutral',sp:3.4,extra:[['office',3.0,4.4],['store',2.4,3.6]],cell:{boss:'Works manager',bossLines:[...WRK.T.boss,P.line]}}),r=c.R(U.S);
+    const pods=WRK.pods(c,[r.x0+.6,r.z0+1.2,r.x1-.6,r.z1-.9],{max:clamp(round((r.x1-r.x0)*(r.z1-r.z0)/45),4,6),people:T.day?.6:0,cap:10,who:()=>{ const [role,lines]=c.pick([['Clerk',WRK.T.dispatch],['Production planner',WRK.T.plan],['Buyer',WRK.T.buyer],['Wages clerk',WRK.T.books],['Sales clerk',WRK.T.sales]]); return {role,lines}; }}); for(const [x,z] of pods.free.slice(0,1)) if(c.fitsBox(x,z,1.75,1.45,0)){ const t=c.tableSet(x,z,{w:2.2,d:1.0,n:6,yaw:0,chair:'officechair',col:FM.pale}); if(t&&t.table){ VL.seats(c,t,.5); VL.lookAt(c,t.table,'Look at the order book',['The order book, open at next month. Next month is mostly blank and slightly frightening.','Samples of the product in a neat row, each one labelled “SAMPLE — DO NOT EAT”, including the ones that are not food.','A price list with every price crossed out and written in again, a little higher.'],{d:.7}); } } WRK.hangUse(c,'board',U.S,[['left',.5],['right',.5],['front',.3],['front',.7]],1.0,{w:1.6,kind:'cork'},'Read the noticeboard',WRK.NOTICE);
     VL.wall(c,'copier',U.S,['left','right','front'],{keep:false}); VL.decor(c,U.S,{n:2,hang:['picture','clock'],plantP:.7}); if(T.shut&&(c.seed%2)===0) WRK.watchman(c,U.S); return; }
-  const U=WRK.upper(c,[['break',3.0,4.6],['wc',1.6,1.9],['store',2.4,4]],'packing floor',T,{cell:{dress:'wrk_overall'}}),S=U.S,r=c.R(S);
+  const up=c.floor===1&&c.D<13.5,U=WRK.upper(c,up?[['canteen',3.4,6.0],['lockers',2.4,3.4],['wc',1.6,1.9],['aid',2.2,2.6]]:[['break',3.0,4.6],['wc',1.6,1.9],['store',2.4,4]],'packing floor',T,{extra:up?[['store',2.4,4.0]]:[['lockers',2.4,3.4],['aid',2.2,2.6],['store',2.4,4.0]],cell:{dress:'wrk_overall'}}),S=U.S,r=c.R(S);
   // packing tables in rows across the floor, a packer at each by day, cartons and pallets
   // on a big floor the packing takes the back and the front is goods-out: pallets waiting, the wrapper, a pallet truck
   const DD=r.z1-r.z0,big=DD>=11&&r.x1-r.x0>=12,zEnd=big?r.z0+DD*.56:r.z1-2.0,cand=[],tabs=[];
@@ -658,19 +777,23 @@ VEN.factory={name:'Factory',door:'the factory',ex:.85,hours:VL.open(6,22),busy:h
 
 // ---------------------------------------------------------------- the workshop: a joiner's or a metalworker's
 WRK.SHED.workshop=[['Kettle & Sons Joinery','wood'],['Slag Iron Fabrications','metal'],['Bay Sheet Metal','metal'],['Driftwood Cabinet Makers','wood'],['Hobb Welding & Repair','metal'],['Salt Street Joinery','wood'],['Ashfall Forge','metal'],['Pumice Lane Furniture','wood']];
-WRK.WS={wood:{who:'Joiner',lines:WRK.T.joiner,stock:'wrk_timber',dress:'apron',board:['The commissions board: “Bookcase (tall, but not too tall)”, “Coffin, no rush”, “Boat seat — URGENT”.','A drawing of a staircase with “why is it spiral??” written across it in a different hand.','Pinned up: a photograph of a chair, and underneath, “LIKE THIS BUT LESS”.'],
+WRK.WS={wood:{who:'Joiner',lines:WRK.T.joiner,stock:'wrk_timber',dress:'apron',stockLines:['Oak, ash and one plank of something nobody can name, being kept for a special occasion.','Boards stacked to season, each with a pencilled date. Some of the dates are in the last century.','A length of mahogany off a wrecked ship, with a note: “NOBODY TOUCHES THIS. — DAD”.'],board:['The commissions board: “Bookcase (tall, but not too tall)”, “Coffin, no rush”, “Boat seat — URGENT”.','A drawing of a staircase with “why is it spiral??” written across it in a different hand.','Pinned up: a photograph of a chair, and underneath, “LIKE THIS BUT LESS”.'],
     work:['A drawer front, half dovetailed, the pencil lines still on it.','A chair with three legs and a lot of clamps, waiting for the fourth.','Shavings curled like ribbons. It smells of pine and of somebody’s whole afternoon.'],
     menu:()=>VL.goods([['A hand-turned bowl',12,'Smells of oak and patience'],['A chopping board',8,'Already has a knife mark. Character'],['A carved key fob',3,'A little fish. Or a big tadpole']])},
-  metal:{who:'Metalworker',lines:WRK.T.smith,stock:'wrk_steel',dress:'wrk_welder',board:['The jobs board: “Railings, 40 m”, “Gate (dragon on it?)”, “Anchor — straighten”.','A sketch of a weathervane shaped like a fish shaped like a weathervane.','Pinned up: an invoice marked “PAID” in a hand that does not sound convinced.'],
+  metal:{who:'Metalworker',lines:WRK.T.smith,stock:'wrk_steel',dress:'wrk_welder',stockLines:['Box section, flat bar, angle iron and one length of brass rod, kept for best.','Steel offcuts sorted by length, then sorted again by somebody else, by colour.','Lengths of rusty bar with a chalked “GATE?” on them. The question mark is doing a lot of work.'],board:['The jobs board: “Railings, 40 m”, “Gate (dragon on it?)”, “Anchor — straighten”.','A sketch of a weathervane shaped like a fish shaped like a weathervane.','Pinned up: an invoice marked “PAID” in a hand that does not sound convinced.'],
     work:['A gate hinge, still blue at the weld. Don’t touch it. No, really.','Railings laid out in chalk on the bench, a fish on every fourth upright.','A ship’s cleat, ground smooth. You can see your face in it, slightly cross.'],
     menu:()=>VL.goods([['A key cut',3,'It almost fits. You’ll make it fit'],['A boot scraper shaped like a gull',10,'Rude, heavy, perfect'],['Your knife sharpened',4,'You could shave a peach with it']])}};
 WRK.RADIO=['The radio: the shipping forecast. “Cinder: south-westerly five or six, occasionally ash.”','The radio: somebody phoning in about the gulls. The presenter agrees with them at length.','The radio: a brass band. The whole shed seems to approve.','The radio: the football. Cinder Bay are losing, bravely.'];
 WRK.wsGround=c=>{ const {x0,x1,z0,z1}=c,T=WRK.tod(c),k=c.core,f=WRK.sp(c,WRK.SHED.workshop,7),K=WRK.WS[f[1]],firm=c.U&&c.U.name?c.name:f[0],metal=f[1]==='metal',W=x1-x0;
   const S=WRK.shed(c,{booth:W>=13,hall:'workshop',lit:T.lit,boothName:'office',bw:3.0,bh:2.8,wall:metal?'brick':'wood'}),M=S.M,r=c.R(M);
-  // benches along the walls with the tools hung above them, the stock on a rack
+  // the stock on its rack first, while the walls are free: on a wall, else up against the glass, else standing free in the shop
+  const stock=WRK.first([['back',.3],['back',.7],['left',.75],['right',.25],['left',.25],['right',.75]],([s,t])=>c.fit(K.stock,M,s,t,{keep:false}))
+    ||WRK.first(['back','left','right'],s=>WRK.byWall(c,K.stock,M,s,[.3,.7,.5,.15,.85],{},.05))
+    ||WRK.first([[.25,.4],[.75,.4],[.5,.3],[.25,.6],[.75,.6]],([fx,fz])=>c.tryPut(K.stock,r.x0+(r.x1-r.x0)*fx,r.z0+(r.z1-r.z0)*fz,fx<.5?PI/2:-PI/2,{}));
+  if(stock) VL.lookAt(c,stock,metal?'Look at the steel':'Look at the timber',K.stockLines,{d:.5});
+  // benches along the walls with the tools hung above them
   const benches=[]; for(const sd of ['left','right','back']) for(const t of [.5,.2,.8,.35,.65,.1,.9]){ if(benches.filter(b=>b._sd===sd).length>=(sd==='back'?1:2)) break; const it=c.fit('workbench',M,sd,t,{w:2.0,keep:false}); if(it){ it._sd=sd; benches.push(it); VL.above(c,it,'toolwall',1.05,{w:1.8}); } }
   if(S.S!=null) for(const it of c.along('workbench',S.S,S.side==='l'?'left':'right',{gap:.5,max:1,pad:.4},{w:1.8})){ benches.push(it); VL.above(c,it,'toolwall',1.05,{w:1.6}); }
-  const stock=WRK.first([['back',.3],['back',.7],['left',.75],['right',.25],['left',.25],['right',.75]],([s,t])=>c.fit(K.stock,M,s,t,{keep:false}));
   // the machines down the middle, facing the aisles
   const mid=(r.x0+r.x1)/2,free=(r.x1-r.x0)-2*1.5,machines=[]; const list=metal?[['wrk_lathe',{col:0x4a6a5a}],['machine',{col:0x3f5d7a}],['wrk_compressor',{}],['machine',{col:0x6a4a3a}],['wrk_lathe',{col:0x5a5a6a}],['wrk_toolchest',{}]]:[['wrk_saw',{}],['wrk_lathe',{col:0x7a5a3a}],['machine',{col:0x4a6a4a}],['wrk_saw',{}],['machine',{col:0x7a6a4a}],['wrk_toolchest',{col:0x2f5d8a}]];
   if(free>=2.4){ let z=r.z0+(k&&k.x0<mid+1.2?k.z1-r.z0+1.4:1.8)+.9,i=0; while(z+.9<=z1-2.6&&i<list.length){ const [kind,o]=list[i],yw=i%2?-PI/2:PI/2,it=c.tryPut(kind,mid,z,yw,{...o}); if(it){ machines.push(it); i++; z+=(FURN[kind].w||1.4)+1.3; } else z+=.4; } }
@@ -683,7 +806,7 @@ WRK.wsGround=c=>{ const {x0,x1,z0,z1}=c,T=WRK.tod(c),k=c.core,f=WRK.sp(c,WRK.SHE
   // the tea corner: the kettle and the radio on a table, two stools
   const tea=WRK.first([['bl'],['br'],['fl'],['fr']],([w])=>VL.corner(c,'table',M,w,{w:.9,d:.55,col:FM.pale}));
   if(tea){ c.build(m=>{ const [x,z]=c.at(tea,-.2,0),[a,b]=c.at(tea,.2,0),[p,q]=c.at(tea,0,.12); m.cyl(x,.76,z,.08,.07,.2,10,FM.chrome); m.box(a,.76,b,.15,.14,.07,fc(0x6a2a22),tea.yaw); m.cyl(p,.76,q,.045,.045,.1,8,FM.white); });
-    VL.on(c,tea,'Make a brew',{act:()=>UI.say('',WRK.cuppa(),3400)}); const [sx,sz]=c.at(tea,.62,.35); c.tryPut('stool',sx,sz,0,{}); const rad=c.at(tea,-.62,.4); c.use(rad[0],rad[1],{label:'Turn the radio on',act:(()=>{ let i=-1; return ()=>{ i=(i+1)%WRK.RADIO.length; sfx.click&&sfx.click(); UI.say('',WRK.RADIO[i],3600); }; })()}); }
+    VL.on(c,tea,'Make a brew',{act:WRK.tea('workshop')}); const [sx,sz]=c.at(tea,.62,.35); c.tryPut('stool',sx,sz,0,{}); const rad=c.at(tea,-.62,.4); c.use(rad[0],rad[1],{label:'Turn the radio on',act:(()=>{ let i=-1; return ()=>{ i=(i+1)%WRK.RADIO.length; sfx.click&&sfx.click(); UI.say('',WRK.RADIO[i],3600); }; })()}); }
   WRK.hangUse(c,'board',M,[['back',.5],['front',.3],['front',.7],['left',.5],['right',.5]],1.1,{w:1.3,kind:'cork'},metal?'Read the jobs board':'Read the commissions board',K.board);
   WRK.signs(c,M,2,metal?['ppe','warn']:['ear','warn']); if(metal) for(const s of ['left','right','back']){ if(c.fit('curtain',M,s,.92,{w:1.6,h:1.9,col:0x8a2a22,keep:false})) break; }
   if(benches.length) VL.lookAt(c,benches[0],'Look at the work on the bench',K.work,{d:.5});
@@ -697,14 +820,24 @@ WRK.wsGround=c=>{ const {x0,x1,z0,z1}=c,T=WRK.tod(c),k=c.core,f=WRK.sp(c,WRK.SHE
     if(c.chance(.4*c.busy)){ const q=VL.spot(c,M); if(q) c.npc({role:'Customer',dress:'old',lines:WRK.T.client,x:q[0],z:q[1],yaw:c.rr(-PI,PI)}); }
     if(!metal&&machines[0]&&machines[0].kind==='wrk_saw'){ const sw=machines[0]; let next=0; c.animate(t=>{ if(t<next) return; next=t+.8+((t*3.7)%1); const [X,Y,Z]=c.wp(sw.x,sw.z,1.0); fx.puff(X,Y,Z,.12,.85,.75,1.2,.4,0,0); }); } }
   else if(T.shut&&c.seed%2===0&&benches[0]){ atBench(benches[0],{role:'The boss, working late',dress:K.dress,lines:WRK.T.late,poseFn:WRK.S.bench}); const [x,z]=c.at(benches[0],0,0); c.lamp(x,z,1.5,{k:.9,col:'warm',r:3}); }
-  const bo=WRK.booth(c,S.B,S,{}); };
+  const bo=WRK.booth(c,S.B,S,{noTea:!!tea}); };
 // upstairs in a workshop: the stock and the drawings
-WRK.wsUpper=c=>{ const T=WRK.tod(c),f=WRK.sp(c,WRK.SHED.workshop,7),K=WRK.WS[f[1]],U=WRK.upper(c,[['office',3.0,4.4],['wc',1.6,1.9]],'store',T,{cell:{clerk:'Bookkeeper',clerkLines:WRK.T.books}}),S=U.S,r=c.R(S);
-  for(const s of ['left','right','front']) c.along(K.stock,S,s,{gap:.3,max:2,pad:.3},{});
-  const racks=WRK.racks(c,[r.x0+1.4,r.z0+1.2,r.x1-1.4,r.z1-1.4],{h:min(2.4,c.H-.6),max:8});
+WRK.wsUpper=c=>{ const T=WRK.tod(c),f=WRK.sp(c,WRK.SHED.workshop,7),K=WRK.WS[f[1]],U=WRK.upper(c,[['office',3.0,4.4],['wc',1.6,1.9]],'store',T,{extra:[['store',2.4,4.0],['store',2.4,4.0]],cell:{clerk:'Bookkeeper',clerkLines:WRK.T.books,clerks:[['Estimator',WRK.T.quote]],clerkMax:2}}),S=U.S,r=c.R(S);
+  // the plan chest first, while there is wall for it (else in the office), then the stock along the walls and racks down the middle
+  const off=U.cells.find(q=>q.k==='office'&&q.id!=null),pc=WRK.first([['back',.5],['left',.5],['right',.5],['back',.25],['back',.75],['left',.25],['right',.75],['front',.3],['front',.7]],([s,t])=>c.fit('wrk_planchest',S,s,t,{keep:false}))||(off?VL.wall(c,'wrk_planchest',off.id,['left','right','front','back'],{},[.5,.3,.7,.15,.85]):null);
+  if(pc) VL.lookAt(c,pc,'Look through the drawings',K.board,{d:.5});
+  for(const s of ['left','right','front']) c.along(K.stock,S,s,{gap:.3,max:2,pad:.3},{keep:false});
+  // a wide floor: racks down the left, and on the right the finished work waiting to go out, with the finishing bench
+  const RW=r.x1-r.x0,wide=RW>=12,metal=f[1]==='metal',xs=wide?r.x0+RW*.55:r.x1-1.4;
+  const racks=WRK.racks(c,[r.x0+1.4,r.z0+1.2,xs,r.z1-1.4],{h:min(2.4,c.H-.6),max:wide?clamp(round(RW*.6),12,18):8});
   if(racks.length) VL.lookAt(c,racks[0],'Look at the stock',['Offcuts, odds and ends, a box marked “USEFUL” and another marked “ALSO USEFUL”.','Spare parts for machines nobody has owned since the war.','Things that might come in handy, kept for thirty years in case they do.'],{d:.5});
-  const pc=WRK.first([['back',.5],['left',.5],['right',.5]],([s,t])=>c.fit('wrk_planchest',S,s,t,{})); if(pc) VL.lookAt(c,pc,'Look through the drawings',K.board,{d:.5});
-  if(T.day&&c.chance(.5)){ const p=VL.spot(c,S); if(p) c.npc({role:'Apprentice',dress:f[1]==='metal'?'wrk_overall':'apron',lines:WRK.T.appr,x:p[0],z:p[1],yaw:c.rr(-PI,PI),pose:'stand',poseFn:WRK.S.carry}); } };
+  let fb=null; if(wide){ const A=[xs+.9,r.z0+1.4,r.x1-1.5,r.z1-1.6],done=[];
+    fb=WRK.first([[.5,.3],[.3,.3],[.7,.3],[.5,.55]],([fx,fz])=>c.tryPut('workbench',A[0]+(A[2]-A[0])*fx,A[1]+(A[3]-A[1])*fz,0,{w:2.0}));
+    if(fb) c.build(m=>{ const [x,z]=c.at(fb,0,0); if(metal) m.box(x,.92,z,.9,.05,.3,FM.iron); else { m.box(x-.2,.92,z,.7,.06,.35,fc(0xa0703a,'PLANK')); m.box(x+.6,.92,z+.1,.1,.2,.1,fc(0x6a4a2a)); } });
+    const kinds=metal?[['pallet',{h:1.1,wrap:true}],['pallet',{h:.8,wrap:true}],['crate',{}],['pallet',{h:1.3,wrap:true}],['crate',{}]]:[['dresser',{}],['wardrobe',{}],['table',{w:1.6,d:.9,col:0x8a5a32}],['dresser',{col:0xc9a46a}],['chair',{col:0x8a5a32}]];
+    let x=A[0]+.6,z=A[3]-.8; for(const [kd,o] of kinds){ const w=(o.w||FURN[kd].w||1)+.4; if(x+w>A[2]){ x=A[0]+.6; z-=1.8; if(z<A[1]+2.6) break; } const it=c.tryPut(kd,x+w/2,z,0,{...o}); if(it) done.push(it); x+=w; }
+    if(done.length) VL.lookAt(c,done[0],'Look at the finished work',metal?['A pair of gates wrapped in sacking, labelled “HARBOUR MASTER — DO NOT SCRATCH”. Somebody has scratched it.','Railings in bundles of ten, a fish welded to every one. Somebody counted the fish twice.','A spiral staircase in kit form, numbered in chalk. Step fourteen is missing. Step fourteen is always missing.']:['A dresser with a ticket tied to the knob: “PAID. MRS ORR. AT LAST.”','A wardrobe waiting for its doors, and a pair of doors waiting for a different wardrobe.','A dining table under a dust sheet, four legs sticking out like a ghost that has given up.'],{d:.6}); }
+  if(T.day&&(fb||c.chance(.5))){ const [bx,bz]=fb?VL.front(c,fb,.42):[0,0],at=fb&&c.canStand(bx,bz),p=at?[bx,bz]:VL.spot(c,S); if(p) c.npc({role:'Apprentice',dress:metal?'wrk_overall':'apron',lines:WRK.T.appr,x:p[0],z:p[1],yaw:at?fb.yaw+PI:c.rr(-PI,PI),pose:'stand',poseFn:at?(metal?WRK.S.hammer:WRK.S.bench):WRK.S.carry}); } };
 VEN.workshop={name:'Workshop',door:'the workshop',ex:.85,hours:VL.open(7.5,18),busy:h=>h>=8&&h<17?.85:h>=7.5&&h<18?.4:.05,
   floorName:(i,c)=>i===0?'the workshop':'the store and office',
   build(c){ if(c.floor===0) WRK.wsGround(c); else WRK.wsUpper(c); }};
@@ -725,8 +858,14 @@ Object.assign(WRK.T,{
     'Licence? On this island? You need a rod and a good excuse.','Best bait’s patience. We don’t stock it.','Hooks, weights, line, flask. That’s fishing. The fish are optional.'],
   gunsmith:['Guns at the back, bait at the front. It’s the natural order.','Everything in the cabinets is locked. So am I, mostly.','Clean it after every use. You wouldn’t believe what salt air does to a barrel.','I sell for sport. What you do with it is between you and the tide.','Ear defenders upstairs. Use them. I’ve got a cousin who says “what?” for a living.','Don’t point it at the shop. The shop’s been through enough.'],
   angler:['Caught a conger this long. Well, this long. It was getting away.','I’m here for one float. I’ve been here an hour.','Best fishing’s at dawn. I come here at dawn to talk about it.','My wife thinks I’m at work. Work thinks I’m at the dentist.'],
+  club:['Ten rounds every Thursday. My wife thinks it’s bridge.','I aim for the middle. The middle moves.','My father shot here. He was terrible too. It runs in the family.','The paper never fights back. That’s what I like about it.'],
+  gappr:['I’ve been sent for a tin of tartan paint. Twice.','I’m allowed to do tyres now. Not the important tyres.','Boss says one day I’ll strip an engine. Today I’m stripping the floor.','There’s a bolt in my pocket I can’t account for. I’m keeping quiet about it.'],
+  sappr:['I clean the barrels. That’s the whole job. They are very clean barrels.','I’m not allowed to touch the cabinets. I’m allowed to look at them, respectfully.','Third year. I can strip a shotgun blindfold. Nobody has ever asked me to.','Oil, rag, rod, repeat. He says it builds character. Mine’s mostly oil.'],
+  valet:['I hoover out the insides. You would not believe what lives under a car seat.','Found a set of false teeth in a glovebox once. Still unclaimed.','Leather, vinyl and dog hair. Mostly dog hair.'],
+  cwwait:['They said ten minutes. The brushes are doing my car very slowly, like they mean it.','I only washed it because it’s going to rain. That’s how you make it rain.','You can watch it through the window. I am watching it. It is oddly calming.'],
   range:['Ears on, eyes on, muzzle down the range. Then we can be friends.','Nobody has shot the ceiling this week. I’m very proud of everyone.','Take your time. The paper isn’t going anywhere. That’s the point of paper.','Eight out of ten’s good. Ten out of ten and I’ll want to know where you learned.'],
 });
+WRK.CWMAGS=['A car magazine with a twelve-page feature on wax. Somebody has underlined the good bits.','A loyalty card: “TEN WASHES, ONE FREE”. Nobody on the island has ever got to ten.','A puzzle book with every word search done and every crossword given up at seven across.'];
 WRK.MAGS=['A motoring magazine from 1994: “The Corvo: The Car Of The Future?” It was not.','A caravan magazine with the crossword done in three different hands.','A tyre catalogue, much thumbed at the calendar page, where the calendar girl is a tyre.','The Cinder Bay Gazette: “ASH CLOUD: FERRIES DELAYED”. It could be any year.'];
 WRK.CARS=['A Corvo up on the lift with its exhaust hanging off like a loose tooth.','The underneath of a car is mostly rust held together by optimism.','A note on the windscreen: “BRAKES — DO NOT TEST ON THE HILL”.','Somebody’s pride and joy, with a dent the exact shape of a bollard.'];
 WRK.TOOLS=['Spanners in size order, all except the ten, which is never there.','A painted outline for every tool. The big hammer’s outline is empty and somebody has written “WHO” in it.','Sockets, ratchets, a torque wrench and a fork. Nobody asks about the fork.'];
@@ -777,9 +916,9 @@ WRK.garGround=c=>{ const {x0,x1,z0,z1}=c,T=WRK.tod(c),k=c.core,d=c.doors[0],dl=d
   // the mechanics: one under the car on the lift, one at the other car or the bench
   if(T.day){ const up=bays.find(b=>b.up); if(up&&c.canStand(up.lift.x+.3,up.lift.z+.3)) c.npc({role:'Mechanic',dress:'mechanic',lines:WRK.T.mech,x:up.lift.x+.3,z:up.lift.z+.3,yaw:PI,pose:'stand',poseFn:WRK.S.up});
     const lo=bays.find(b=>!b.up&&b.car); if(lo){ const [x,z]=c.at(lo.car,0,2.55); if(c.canStand(x,z)) c.npc({role:'Mechanic',dress:'mechanic',lines:WRK.T.mech,x,z,yaw:PI,pose:'stand',poseFn:WRK.S.bench}); }
-    if(c.busy>.5){ const p=VL.spot(c,M); if(p) c.npc({role:'Apprentice mechanic',dress:'mechanic',lines:WRK.T.appr,x:p[0],z:p[1],yaw:c.rr(-PI,PI),pose:'stand',poseFn:WRK.S.carry}); } }
+    if(c.busy>.5){ const p=VL.spot(c,M); if(p) c.npc({role:'Apprentice mechanic',dress:'mechanic',lines:WRK.T.gappr,x:p[0],z:p[1],yaw:c.rr(-PI,PI),pose:'stand',poseFn:WRK.S.carry}); } }
   else if(T.shut&&c.seed%2===0){ const up=bays.find(b=>b.up); if(up&&c.canStand(up.lift.x-.3,up.lift.z-.3)){ c.npc({role:'Mechanic, working late',dress:'mechanic',lines:WRK.T.late,x:up.lift.x-.3,z:up.lift.z-.3,yaw:0,pose:'stand',poseFn:WRK.S.up}); c.lamp(up.lift.x,up.lift.z,1.2,{k:1,col:'neutral',r:3}); } } };
-WRK.garUpper=c=>{ const T=WRK.tod(c),U=WRK.upper(c,[['office',3.2,5.0],['wc',1.6,1.9]],'parts store',T,{cell:{clerk:'Bookkeeper',clerkLines:WRK.T.books}}),S=U.S,r=c.R(S);
+WRK.garUpper=c=>{ const T=WRK.tod(c),U=WRK.upper(c,[['office',3.2,5.0],['wc',1.6,1.9]],'parts store',T,{extra:[['parts',2.4,4.0],['store',2.4,3.6]],cell:{clerk:'Bookkeeper',clerkLines:WRK.T.books,clerks:[['Service adviser',WRK.T.svc]],clerkMax:2}}),S=U.S,r=c.R(S);
   const racks=WRK.racks(c,[r.x0+1.2,r.z0+(U.cells.length?1.0:.5),r.x1-1.1,r.z1-1.4],{h:min(2.4,c.H-.6),max:10}); if(racks.length) VL.lookAt(c,racks[0],'Look at the parts',['Boxes of filters, gaskets, bulbs and fuses, each labelled in a different hand.','A whole shelf of exhaust pipes, like a church organ for cars.','Brake pads for every car on the island, and one for a car that has never been on the island.'],{d:.5});
   for(const [s,t] of [['front',.2],['front',.8],['left',.85],['right',.2]]) c.fit('tyres',S,s,t,{n:5,keep:false});
   if(T.day){ const p=VL.spot(c,S); if(p) c.npc({role:'Parts man',dress:'mechanic',lines:WRK.T.parts,x:p[0],z:p[1],yaw:c.rr(-PI,PI),pose:'stand',poseFn:WRK.S.clip}); } };
@@ -811,21 +950,21 @@ WRK.cwBuild=c=>{ const {x0,x1,z0,z1}=c,T=WRK.tod(c),d=c.doors[0],dl=d?d.lx:(x0+x
   if(ct) VL.on(c,ct,'Look at the price board',{act:()=>UI.say('','WASH $25 · drive in from the street · stay in your car · windows UP. Underneath, smaller: “we mean it about the windows”.',4400)});
   const vm=WRK.first([['left',.8],['left',.3],['front',.3],['back',.9]],([s,t])=>c.fit('vending',kio,s,t,{col:0x2f6a73,keep:false})); if(vm) VL.on(c,vm,'Use the vending machine',{menu:WRK.vend});
   const ws=WRK.first([['front',.45],['left',.55],['front',.7]],([s,t])=>c.fit('waiting',kio,s,t,{n:3,col:FM.teal,keep:false}))||WRK.byWall(c,'waiting',kio,'front',[.55,.4,.7],{n:3,col:FM.teal},.12)||WRK.byWall(c,'waiting',kio,'left',[.5,.3],{n:3,col:FM.teal},.12);
-  if(ws){ VL.seats(c,[ws],1); if(T.day&&c.busy>.4) WRK.sitAs(c,ws,1,{role:'Customer',lines:WRK.T.waiting},WRK.P.read);
-    const tb=c.tryPut('coffeetable',...c.at(ws,0,.75),ws.yaw,{w:.9,d:.45,mag:true,into:ws}); if(tb) VL.on(c,tb,'Read an old magazine',{act:(()=>{ let i=-1; return ()=>{ i=(i+1)%WRK.MAGS.length; UI.say('',WRK.MAGS[i],4200); }; })()}); }
+  if(ws){ VL.seats(c,[ws],1); if(T.day&&c.busy>.4) WRK.sitAs(c,ws,1,{role:'Customer',lines:WRK.T.cwwait},WRK.P.read);
+    const tb=c.tryPut('coffeetable',...c.at(ws,0,.75),ws.yaw,{w:.9,d:.45,mag:true,into:ws}); if(tb) VL.on(c,tb,'Read an old magazine',{act:(()=>{ let i=-1; return ()=>{ i=(i+1)%WRK.CWMAGS.length; UI.say('',WRK.CWMAGS[i],4200); }; })()}); }
   const dp=WRK.first([['left',.3],['left',.7],['back',.15],['back',.85]],([s,t])=>c.fit('display',kio,s,t,{w:1.2,goods:'jars',keep:false}))||WRK.byWall(c,'display',kio,'left',[.35,.65],{w:1.2,goods:'jars'},.1);
   if(dp) VL.lookAt(c,dp,'Look at the car care shelf',['Air fresheners shaped like pine trees, strawberries and, for some reason, a lighthouse.','Tyre shine, dash polish, a sponge the size of a loaf.','“NEW CAR SMELL”: smells of a car that has never been near the sea. Nobody on this island has smelt one.'],{d:.5});
   const cm=WRK.first([['back',.88],['back',.12],['left',.15],['left',.85]],([s,t])=>c.fit('table',kio,s,t,{w:.7,d:.5,col:FM.pale,keep:false})); if(cm){ c.put('coffee',...c.at(cm,0,0),cm.yaw,{y:.76}); VL.on(c,cm,'Get a coffee from the machine',{menu:VL.menu('Coffee machine','It hums. It has views about the coffee.',()=>[VL.food('Coffee',2,5,'Hot, brown and not unlike coffee.'),VL.food('Hot chocolate',2,6,'Mostly hot. A little chocolate.')])}); }
   WRK.hangUse(c,'sign',kio,[['back',.5],['back',.3]],c.H-.55,{w:1.6,h:.4,col:0x2f5d8a,ink:0xf2efe6},''); WRK.hangUse(c,'clock',kio,[['back',.75],['left',.5],['back',.2]],2.1,{},'');
   // the chemical store: tanks, drums, shelves of bottles
   WRK.first([['back',.3],['back',.7],['left',.5]],([s,t])=>c.fit('tankdrum',pl,s,t,{col:0xd86a9a,keep:false})); for(const [s,t] of [['back',.8],['left',.2],['left',.8]]) c.fit('barrel',pl,s,t,{col:c.pick([0x2f5d8a,0xd9a62e,0x3a6a4a]),keep:false});
-  const sh=WRK.first([['right',.25],['left',.45],['front',.3]],([s,t])=>c.fit('shelf',pl,s,t,{w:1.4,goods:'jars',col:FM.steel,keep:false})); if(sh) VL.lookAt(c,sh,'Read the labels',WRK.CHEM,{d:.5}); WRK.signs(c,pl,1,['warn']);
+  const sh=WRK.first([['right',.25],['left',.45],['front',.3]],([s,t])=>c.fit('shelf',pl,s,t,{w:1.4,goods:'jars',col:FM.steel,keep:false})); if(sh) VL.lookAt(c,sh,'Read the labels',WRK.CHEM,{d:.5}); WRK.signs(c,pl,1,['warn'],WRK.SAFETY_K.chem);
   // the staff room and the valeting store
   if(st!=null){ const sq={id:st,k:'staff'}; WRK.shedCell(c,sq,T,{worker:'Car washer on a break',dress:'wrk_overall'}); c.fit('lockers',st,'right',.7,{n:2,keep:false})||WRK.scan(c,'lockers',st,'back',{n:2},1); }
   if(vb!=null){ const sh=WRK.scan(c,'shelf',vb,'left',{w:1.0,goods:'folded',h:1.8},1)[0]||WRK.byWall(c,'shelf',vb,'right',[.2,.8],{w:1.0,goods:'folded',h:1.8},.08);
     if(sh) VL.lookAt(c,sh,'Look at the valeting kit',['Stacks of yellow cloths, folded with more care than anything else in the building.','Hoover bags, wax, and a box marked “THINGS FOUND IN CARS”: a sock, a ferry ticket, a single false tooth.','A bucket of sponges and a sign: “THE GOOD SPONGE IS MINE — MO”.'],{d:.5});
     const tr=WRK.byWall(c,'trolley',vb,'right',[.55,.75,.35],{kind:'clean'},.15); WRK.byWall(c,'barrel',vb,'back',[.2,.8],{col:0xd9a62e},.08);
-    if(T.day&&tr&&c.chance(.5)){ const [x,z]=VL.front(c,tr,.5); if(c.canStand(x,z)) c.npc({role:'Valeter',dress:'wrk_overall',lines:WRK.T.washer,x,z,yaw:tr.yaw+PI,pose:'work'}); } }
+    if(T.day&&tr&&c.chance(.5)){ const [x,z]=VL.front(c,tr,.5); if(c.canStand(x,z)) c.npc({role:'Valeter',dress:'wrk_overall',lines:WRK.T.valet,x,z,yaw:tr.yaw+PI,pose:'work'}); } }
   // the washer with the jet hose by the car; at night the owner counting the takings, some nights
   if(T.day&&car){ const [x,z]=c.at(car,1.45,.4); if(c.canStand(x,z)) c.npc({role:'Car washer',dress:'wrk_overall',lines:WRK.T.washer,x,z,yaw:car.yaw-PI/2,pose:'stand',poseFn:WRK.S.mop}); }
   else if(T.shut&&ct&&c.seed%2===0){ const [x,z]=c.at(ct,0,-.7); if(c.canStand(x,z)){ c.npc({role:'The owner, counting the takings',dress:'clerk',lines:['Twenty-five, fifty… and a button. Who pays for a car wash with a button?','Shut. Unless it’s an emergency. No car wash is an emergency.','I count it twice. It comes out different twice.','The brushes cost more than the building. Don’t tell the brushes.'],x,z,yaw:ct.yaw,pose:'work'}); const [a,b]=c.at(ct,0,0); c.lamp(a,b,1.2,{k:.8,col:'warm',r:2.6}); } }
@@ -898,18 +1037,20 @@ WRK.gsUpper=c=>{ const {x0,x1,z0,z1}=c,T=WRK.tod(c),k=c.core,lit=T.lit,sw=k?x1-k
   for(let i=0;i<nl;i++){ const x=r.x0+lw*(i+.5); c.tryPut('wrk_target',x,r.z0+.7,0,{}); if(i>0) c.tryPut('partition',r.x0+lw*i,fz-.62,PI/2,{w:1.2,h:1.6,col:0x5a5f62});
     const b=c.tryPut('counter',x,fz-.24,0,{w:lw-.4,d:.42,h:.95,col:0x5a5f62,top:FM.dark}); if(b) lanes.push(b); }
   WRK.paint(c,[[r.x0+.1,fz,r.x1-.1,fz+.06]],0xc2452a);
+  // the backstop: rubber sheet over the back wall, windows and all, and a bank of sand at its foot
+  c.build(m=>{ const cx=(r.x0+r.x1)/2,hx=(r.x1-r.x0)/2-.02; m.box(cx,0,r.z0+.06,hx,c.H-.04,.05,fc(0x34302c)); m.box(cx,0,r.z0+.2,hx,.26,.09,fc(0xa8906a)); });
   const shoot=()=>price(10,()=>{ const n=5+floor(R()*6); UI.say('Range officer',n>=9?`${n} out of ten. The paper looks worried.`:n>=7?`${n} out of ten. Respectable. The paper agrees.`:`${n} out of ten. The paper will recover.`,3600); });
   if(lanes.length) VL.on(c,lanes[0],T.shut?'Look down the range':'Shoot a few rounds · $10',T.shut?{act:()=>UI.say('','The range is shut. The targets hang at the far end, full of holes, like a row of very patient witnesses.',3800)}:{act:shoot});
   if(lanes.length>1) VL.lookAt(c,lanes[lanes.length-1],'Look at the targets',['Paper targets at the far end, most of the holes in the black, some in the ceiling tile above.','A target with a single hole dead centre and a note: “FLUKE. — DAVE”.','The backstop is sand and rubber and a great deal of lead.'],{d:.5});
   const wb_=WRK.byWall(c,'bench',rg_,'front',[.3,.55,.75],{w:1.6},.08); if(wb_) VL.seats(c,[wb_],1);
   WRK.hangUse(c,'wrk_safety',rg_,[['left',.12],['front',.85],['front',.15],['right',.88]],1.5,{k:'ear'},'Read the range rules',WRK.T.range);
   if(T.day){ const p=VL.spot(c,rg_,[r.x0+.6,fz+.9,r.x1-.6,z1-.6]); if(p) c.npc({role:'Range officer',dress:'wrk_tackle',lines:WRK.T.range,x:p[0],z:p[1],yaw:PI,pose:'stand',poseFn:WRK.S.arms});
-    if(c.busy>.4) for(const b of lanes.slice(1).filter((_,i)=>i%2===0).slice(0,2)){ const [x,z]=WRK.first([.6,.75,.9],d=>{ const p=c.at(b,0,d); return c.canStand(p[0],p[1])?p:null; })||[]; if(x!=null) c.npc({role:'Club member',dress:'old',lines:WRK.T.angler,x,z,yaw:PI,pose:'stand',poseFn:(P,q)=>{ poseIdle(P,GAME.t+q.off*20); P.ra=P.la=-1.45; P.rf=P.lf=-.2; P.las=.2; P.hx=.1; }}); } }
+    if(c.busy>.4) for(const b of lanes.slice(1).filter((_,i)=>i%2===0).slice(0,2)){ const [x,z]=WRK.first([.6,.75,.9],d=>{ const p=c.at(b,0,d); return c.canStand(p[0],p[1])?p:null; })||[]; if(x!=null) c.npc({role:'Club member',dress:'old',lines:WRK.T.club,x,z,yaw:PI,pose:'stand',poseFn:(P,q)=>{ poseIdle(P,GAME.t+q.off*20); P.ra=P.la=-1.45; P.rf=P.lf=-.2; P.las=.2; P.hx=.1; }}); } }
   // the cleaning workshop: a bench with a gun in pieces, a cabinet, shelves of boxes
   const wb=WRK.first([['left',.62],['right',.5],['front',.5],['left',.3]],([s,t])=>c.fit('workbench',ws,s,t,{w:1.6,keep:false})); if(wb){ VL.above(c,wb,'toolwall',1.05,{w:1.4}); VL.lookAt(c,wb,'Look at the bench',['A shotgun stripped down on a cloth, every part laid out in order like a surgeon’s tray.','Oil, rods, brushes and a smell you will remember for a week.','A rifle in the vice with a tag on it: “STOCK CRACKED — HIS FAULT”.'],{d:.5}); }
   const gc=WRK.scan(c,'wrk_guncab',ws,'right',{w:.9},1)[0]||WRK.scan(c,'wrk_guncab',ws,'front',{w:.9},1)[0]; if(gc) VL.lookAt(c,gc,'Look at the guns waiting for repair',['Guns with brown tags: “TRIGGER”, “SIGHTS”, “DROPPED IN HARBOUR”.','A shotgun so old it might have been fired at Napoleon. It might have hit him.','Locked. The tag on the key says “DON’T”.'],{d:.55});
   WRK.scan(c,'shelf',ws,'front',{w:1.0,goods:'boxes',h:1.9},1);
-  if(T.day&&wb&&c.chance(.65)){ const [x,z]=VL.front(c,wb,.42); if(c.canStand(x,z)) c.npc({role:'Apprentice gunsmith',dress:'wrk_tackle',lines:WRK.T.appr,x,z,yaw:wb.yaw+PI,pose:'stand',poseFn:WRK.S.bench}); } };
+  if(T.day&&wb&&c.chance(.65)){ const [x,z]=VL.front(c,wb,.42); if(c.canStand(x,z)) c.npc({role:'Apprentice gunsmith',dress:'wrk_tackle',lines:WRK.T.sappr,x,z,yaw:wb.yaw+PI,pose:'stand',poseFn:WRK.S.bench}); } };
 VEN.gunshop={name:'Bait & Tackle',door:'Bait & Tackle',ex:.85,hours:VL.open(7,18),busy:h=>h>=7&&h<10?.8:h>=10&&h<17?.55:h>=17&&h<18?.35:.05,
   floorName:(i,c)=>i===0?'the shop':'the range',
   build(c){ if(c.floor===0) WRK.gsGround(c); else WRK.gsUpper(c); }};
