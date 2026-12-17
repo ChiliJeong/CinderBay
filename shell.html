@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cinder Bay</title>
+<meta name="claude:search" content="Cinder Bay is an original open-world driving and crime game set on a volcanic harbor island, played in 3D in the browser. You walk, drive and sail around the whole city, take nine story jobs from a tow-yard boss, a noodle cook and a pirate-radio DJ, and dodge the harbor wardens. There are time trials, cab shifts, shops, hidden glass floats, five made-up radio stations, weather and a day and night cycle.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Big+Shoulders+Stencil:opsz,wght@10..72,700..900&display=swap">
+<style>
+/*CSS*/
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="Cinder Bay"></canvas>
+
+<div id="hud">
+  <div id="job"><h3 id="jobn"></h3><p id="jobt"></p><div id="clock"></div><div id="meter"><i></i><span></span></div></div>
+  <div id="tip"></div>
+  <div id="flags" role="img" aria-label="How badly the wardens want you">
+    <div class="row5">
+      <svg viewBox="0 0 30 34"><path class="pole" d="M4 2v31"/><path class="cloth" d="M5 3l22 8-22 8z"/></svg>
+      <svg viewBox="0 0 30 34"><path class="pole" d="M4 2v31"/><path class="cloth" d="M5 3l22 8-22 8z"/></svg>
+      <svg viewBox="0 0 30 34"><path class="pole" d="M4 2v31"/><path class="cloth" d="M5 3l22 8-22 8z"/></svg>
+      <svg viewBox="0 0 30 34"><path class="pole" d="M4 2v31"/><path class="cloth" d="M5 3h22v17H5z"/><path class="hole" d="M12 8h8v7h-8z"/></svg>
+      <svg viewBox="0 0 30 34"><path class="pole" d="M4 2v31"/><path class="cloth" d="M5 3h22v17H5z"/><path class="hole" d="M12 8h8v7h-8z"/></svg>
+    </div>
+    <div id="hide"><i></i><span id="hidet">Out of sight</span></div>
+  </div>
+  <div id="purse"><div id="cash">$0</div><div id="tod"></div><div id="gain"></div></div>
+  <div id="feed" aria-live="polite"></div>
+  <canvas id="mini" aria-hidden="true"></canvas>
+  <div id="place"></div>
+  <div id="dash">
+    <div id="arm"><b id="armn"></b> <span id="arma"></span></div>
+    <div id="ride"><div id="vname"></div><div id="tune"></div><div class="dial"><b id="speed">0</b> <span id="unit">km/h</span></div></div>
+  </div>
+  <div id="cross"><i></i><i></i><i></i><i></i></div><div id="hitm"></div>
+  <div id="big"><b id="bigt"></b><span id="bigs"></span></div>
+  <div id="grab"><i></i><span>They’ve got you. Keep moving!</span></div>
+  <div id="low">
+    <div id="line"><b></b><span></span></div>
+    <div id="asks"><button type="button" id="ask" tabindex="-1"><kbd>E</kbd><span></span></button><button type="button" id="ask2" tabindex="-1"><kbd>F</kbd><span></span></button></div>
+  </div>
+  <div id="barks" aria-hidden="true"></div>
+</div>
+
+<div id="touch">
+  <div id="stick"><i></i></div>
+  <button type="button" data-t="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  <button type="button" data-t="map" aria-label="Map"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg></button>
+  <button type="button" data-t="car" aria-label="Get in or out"><svg viewBox="0 0 24 24"><path d="M3 16v-4l3-5h10l3 5 2 1v3M3 16h18M6 12h12"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg></button>
+  <button type="button" data-t="fire" aria-label="Punch or fire"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></svg></button>
+  <button type="button" data-t="aim" aria-label="Aim"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/></svg></button>
+  <button type="button" data-t="jump" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+  <button type="button" data-t="wep" aria-label="Change weapon"><svg viewBox="0 0 24 24"><path d="M4 8a8 8 0 0114-2M20 16a8 8 0 01-14 2M18 2v4h-4M6 22v-4h4"/></svg></button>
+  <button type="button" data-t="gas" aria-label="Accelerate"><svg viewBox="0 0 24 24"><path d="M6 15l6-7 6 7M6 20l6-7 6 7"/></svg></button>
+  <button type="button" data-t="brake" aria-label="Brake and reverse"><svg viewBox="0 0 24 24"><path d="M6 9l6 7 6-7"/></svg></button>
+  <button type="button" data-t="hb" aria-label="Handbrake"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v5M12 16v.5"/></svg></button>
+  <button type="button" data-t="horn" aria-label="Horn"><svg viewBox="0 0 24 24"><path d="M3 10v4h4l7 4V6l-7 4zM17 9c1.500 2 1.500 4 0 6"/></svg></button>
+  <button type="button" data-t="radio" aria-label="Next station"><svg viewBox="0 0 24 24"><path d="M4 9h16v10H4zM7 9l9-5M9 14h.5M14 14h3"/></svg></button>
+</div>
+
+<main id="title" hidden>
+  <h1><span>Cinder</span> <span>Bay</span></h1>
+  <p>Arrive by ferry. Leave in somebody else’s car.</p>
+  <nav id="tmenu" aria-label="Main menu"></nav>
+  <claude-share></claude-share>
+</main>
+
+<div id="panel" role="dialog" aria-label="Menu" hidden></div>
+
+<div id="map" role="dialog" aria-label="Map of the island" hidden>
+  <canvas id="mapc"></canvas>
+  <div id="mapbar"><button type="button" id="mapout" aria-label="Zoom out">−</button><button type="button" id="mapin" aria-label="Zoom in">+</button><button type="button" id="mapx">Close</button></div>
+  <aside id="mapside"><h2>Harbor chart</h2><p class="how">Click anywhere to set a waypoint.</p><div id="maplist"></div></aside>
+</div>
+
+<div id="boot"><h1><span>Cinder</span> <span>Bay</span></h1><div id="bar"><i></i></div><p id="bootmsg" role="status">Raising the island</p></div>
+<script>
+addEventListener('error',function(e){var b=document.getElementById('bootmsg');if(b&&!b.parentNode.classList.contains('dead')){b.parentNode.classList.add('dead');b.textContent='Something broke while loading: '+(e.message||'unknown error')+'. Reloading the page may help.';}});
+</script>
+<script>
+(()=>{
+'use strict';
+/*JS*/
+})();
+</script>
+</body>
+</html>
