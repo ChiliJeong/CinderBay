@@ -35,12 +35,21 @@ export function duplicateFunctions(root) {
   return Object.entries(at).filter(([, fs]) => fs.length > 1);
 }
 
+// The files are joined into one script, so a top-level const, let or class declared in two files is an error that stops
+// the whole game (each file still parses on its own). Parses the joined script once to catch that.
+export function joinedErrors(root) {
+  const src = join(root, 'src'); let js = '';
+  for (const f of readdirSync(src).filter(n => n.endsWith('.js')).sort()) js += readFileSync(join(src, f), 'utf8') + '\n';
+  try { new vm.Script(js, { filename: 'joined' }); return []; } catch (e) { return [`the joined script does not parse: ${e.message}`]; }
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const root = dirname(fileURLToPath(import.meta.url));
-  const bad = syntaxErrors(root), dup = duplicateFunctions(root);
+  const bad = syntaxErrors(root), dup = duplicateFunctions(root), joined = bad.length ? [] : joinedErrors(root);
   for (const e of bad) console.error(e);
   for (const [name, fs] of dup) console.error(`function ${name} is declared more than once: ${fs.join(', ')}`);
-  if (bad.length || dup.length) process.exit(1);
+  for (const e of joined) console.error(e);
+  if (bad.length || dup.length || joined.length) process.exit(1);
   const out = join(root, 'index.html');
   writeFileSync(out, getCinderHtml(root), 'utf8');
   console.log(`built ${out} (${(statSync(out).size / 1024).toFixed(0)} KB)`);

@@ -72,7 +72,7 @@ VL.sitAt=(c,set,o={},i=0)=>{ const ch=set&&(set.chair||set); if(!ch||!ch.seats||
 // a shut door in a wall that you can knock on (other flats, offices, staff only...). The answers come through it.
 // o: {kind, col, num, w, label ('Knock'), lines, who}. Returns the door, or null when the wall has no room for one
 VL.door=(c,room,side,t,o={})=>{ const it=c.hang('walldoor',room,side,t,0,{kind:o.kind,col:o.col,num:o.num,w:o.w}); if(!it) return null; const w=o.w||(o.kind==='double'?1.6:.92),[x,z]=c.at(it,0,.5); c.occ.push({x,z,hx:w/2,hz:.45,yaw:it.yaw,it});
-  const L=o.lines||VL.SAY.door; let i=floor(R()*L.length); c.use(x,z,{label:o.label||'Knock',r:1.1,act(){ sfx.thump(); i=(i+1)%L.length; const s=typeof L[i]==='function'?L[i]():L[i]; if(s) UI.say(o.who??'',s,3400); }}); return it; };
+  const L=o.lines||VL.SAY.door; let i=floor(R()*L.length); c.use(x,z,{label:o.label||'Knock',r:1.1,act(){ sfx.thump(undefined,0,0,.25); i=(i+1)%L.length; const s=typeof L[i]==='function'?L[i]():L[i]; if(s) UI.say(o.who??'',s,3400); }}); return it; };
 
 // ---------------------------------------------------------------- putting things where they go
 // which wall a piece placed by against()/fit() stands against, and how far along it (t) a point is
@@ -190,7 +190,7 @@ VL.bath=(c,room,o={})=>{ const r=c.R(room),big=min(r.x1-r.x0,r.z1-r.z0)>=1.9&&ma
   const P={toilet:[8,()=>VL.wall(c,'toilet',room,['back','right','left','front'],{},[.5,.3,.7,.15,.85])],basin:[4,()=>VL.wall(c,'basin',room,['left','right','front','back'],{},[.5,.3,.7,.15,.85])],
     tub:[3,()=>(tubs&&VL.corners(c,'bath',room,{keep:true},['bl','br','fl','fr','lb','rb']))||VL.corners(c,'shower',room,{keep:true},['bl','br','fl','fr'])]};
   const g=VL.fixtures(c,P,[['tub','toilet','basin'],['toilet','tub','basin'],['toilet','basin','tub']]),tub=g.tub||null,t=g.toilet||null,b=g.basin||null; if(b) VL.above(c,b,'mirror',1.15,{w:.5,h:.6});
-  VL.wall(c,'radiator',room,['left','right','back','front'],{w:.5},[.5,.3,.7]); VL.lookAt(c,b||tub||t,b?'Wash your face':'Look around',VL.SAY.bath); return {tub,toilet:t,basin:b}; };
+  VL.wall(c,'radiator',room,['left','right','back','front'],{w:.5},[.5,.3,.7]); if(o.use!==false) VL.lookAt(c,b||tub||t,typeof o.use==='string'?o.use:b?'Wash your face':'Look around',o.lines||VL.SAY.bath); return {tub,toilet:t,basin:b}; };
 // a bedroom: a bed with its head to a wall and a nightstand each side, a wardrobe, maybe a dresser, a rug, a picture,
 // and at night (sometimes) someone asleep. o: {single, sleeper: chance (0..1), who: ctx.npc options for them, kid}
 VL.bedroom=(c,room,o={})=>{ const r=c.R(room),narrow=min(r.x1-r.x0,r.z1-r.z0)<2.7,w=o.single||o.kid||narrow?.95:1.5,bed=VL.wall(c,'bed',room,['back','left','right','front'],{w},[.5,.4,.6,.3,.7,.2,.8]);
