@@ -107,9 +107,11 @@ function groundAt(x,z,yr=1e9){
     if(rd>best){ const y=edgeY(e,s); if(e.br&&y>yr+1.6) continue; best=rd; by=y; bm=edgeM; be=e; bs=s; bw=w; if(rd===4&&!e.br) break; } }
   G.e=be; G.s=bs; G.w=bw;
   if(best){ best=best>2?2:1; G.y=by+(best===1?CURB:0); G.kind=best; const q=1/sqrt(1+bm*bm); G.nx=-bm*be.dx*q; G.ny=q; G.nz=-bm*be.dz*q; if(!be.br) { plats(x,z,yr); return G; } }
-  else { G.y=hmAt(x,z); G.nx=TN[0]; G.ny=TN[1]; G.nz=TN[2]; G.kind=0; const r2=x*x+z*z; if(r2>68600&&r2<422600){ const r=sqrt(r2),d=degOf(x,z); for(const q of SLABS) if(r>=q.r0&&r<=q.r1&&inDeg(d,q.d0,q.d1)&&q.y<yr+1.6){ G.y=q.y; G.nx=G.nz=0; G.ny=1; G.kind=3; } } }
+  else { G.y=hmIn(x,z); G.nx=TN[0]; G.ny=TN[1]; G.nz=TN[2]; G.kind=0; const r2=x*x+z*z; if(r2>68600&&r2<422600){ const r=sqrt(r2),d=degOf(x,z); for(const q of SLABS) if(r>=q.r0&&r<=q.r1&&inDeg(d,q.d0,q.d1)&&q.y<yr+1.6){ G.y=q.y; G.nx=G.nz=0; G.ny=1; G.kind=3; } } }
   plats(x,z,yr); return G;
 }
+// the hill under a building you are standing inside is not there: the room has its own floor
+function hmIn(x,z){ return INT.on&&inRoom(x,z)?-60:hmAt(x,z); }
 function plats(x,z,yr){ const l=PLAT.at(x,z); if(l) for(let i=0;i<l.length;i++){ const p=l[i],dx=x-p.x,dz=z-p.z,lx=dx*p.c-dz*p.s,lz=dx*p.s+dz*p.c; if(abs(lx)>p.hx||abs(lz)>p.hz) continue; const m=(p.y1-p.y0)/(2*p.hz),y=p.y0+m*(lz+p.hz); if(y>G.y&&y<yr+(p.step||.75)){ G.y=y; const q=1/sqrt(1+m*m); G.nx=-m*p.s*q; G.ny=q; G.nz=-m*p.c*q; G.kind=4; G.e=null; } } }
 function addPlat(x,z,hx,hz,yaw,y0,y1=y0,step){ const p={x,z,hx,hz,c:cos(yaw),s:sin(yaw),yaw,y0,y1,step}; const r=len2(hx,hz); PLAT.add(p,x-r,z-r,x+r,z+r); return p; }
 
@@ -120,13 +122,13 @@ function addCirc(x,z,r,y0,y1,prop){ const o={x,z,r,y0,y1,prop}; COL.add(o,x-r,z-
 // nearest hit along a ray (dir normalised in 3D); returns distance
 const RAY={t:0,o:null,nx:0,ny:0,nz:0};
 function rayStatic(ox,oy,oz,dx,dy,dz,maxT){
-  const h=len2(dx,dz); RAY.o=null; RAY.t=maxT; if(h>1e-4){ const ux=dx/h,uz=dz/h,L=maxT*h,st=12; let best=maxT; COL.stamp++; const seen=COL.stamp;
+  const h=len2(dx,dz),sk=INT.on&&INT.bc&&inObb(ox,oz,INT.bc,.2)?INT.bc:null; RAY.o=null; RAY.t=maxT; if(h>1e-4){ const ux=dx/h,uz=dz/h,L=maxT*h,st=12; let best=maxT; COL.stamp++; const seen=COL.stamp;
     for(let d=0;d<=L+st;d+=st){ const px=ox+ux*min(d,L),pz=oz+uz*min(d,L); if(d*1>best*h+st*2) break;
-      for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){ const l=COL.at(px+a*8,pz+b*8); if(!l) continue; for(const o of l){ if(o._gs===seen) continue; o._gs=seen; if(o.gone) continue; let t;
+      for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){ const l=COL.at(px+a*8,pz+b*8); if(!l) continue; for(const o of l){ if(o._gs===seen) continue; o._gs=seen; if(o.gone||o===sk) continue; let t;
         if(o.r!==undefined){ const ex=o.x-ox,ez=o.z-oz,k=ex*ux+ez*uz,q=ex*ex+ez*ez-k*k; if(q>o.r*o.r||k<0) continue; t=k-sqrt(o.r*o.r-q); } else { t=rayObb(ox,oz,ux,uz,o.x,o.z,o.hx,o.hz,o.c,o.s); if(t<0) continue; }
         const T=t/h; if(T<0||T>=best) continue; const y=oy+dy*T; if(y<o.y0||y>o.y1){ if(y>o.y1&&dy<0){ const T2=(o.y1-oy)/dy; if(T2>0&&T2<best){ const qx=ox+dx*T2,qz=oz+dz*T2; if(o.r!==undefined?len2(qx-o.x,qz-o.z)<o.r:(abs((qx-o.x)*o.c-(qz-o.z)*o.s)<o.hx&&abs((qx-o.x)*o.s+(qz-o.z)*o.c)<o.hz)){ best=T2; RAY.o=o; } } } continue; } best=T; RAY.o=o; } } }
     RAY.t=best; }
-  const n=ceil(RAY.t/6); for(let i=1;i<=n;i++){ const t=min(RAY.t,i*6),x=ox+dx*t,y=oy+dy*t,z=oz+dz*t; const g=max(hmAt(x,z),groundAt(x,z,y+3).y); if(y<g){ let a=(i-1)*6,b=t; for(let k=0;k<7;k++){ const m=(a+b)/2; if(oy+dy*m<groundAt(ox+dx*m,oz+dz*m,oy+dy*m+3).y) b=m; else a=m; } if(a<RAY.t){ RAY.t=a; RAY.o=null; RAY.ground=true; return a; } } }
+  const n=ceil(RAY.t/6); for(let i=1;i<=n;i++){ const t=min(RAY.t,i*6),x=ox+dx*t,y=oy+dy*t,z=oz+dz*t; const g=max(hmIn(x,z),groundAt(x,z,y+3).y); if(y<g){ let a=(i-1)*6,b=t; for(let k=0;k<7;k++){ const m=(a+b)/2; if(oy+dy*m<groundAt(ox+dx*m,oz+dz*m,oy+dy*m+3).y) b=m; else a=m; } if(a<RAY.t){ RAY.t=a; RAY.o=null; RAY.ground=true; return a; } } }
   RAY.ground=false; return RAY.t;
 }
 const DISTRICTS=[[355,58,'The Shelf'],[58,115,'Blackstrand'],[115,149,'The Long Span'],[149,203,'Slagside'],[203,238,'Millrow'],[238,304,'The Spires'],[304,355,'Saltmarket']];

@@ -125,6 +125,8 @@ class Grid{
   add(o,x0,z0,x1,z1){ const a=this.ix(x0),b=this.ix(x1),c=this.ix(z0),d=this.ix(z1); for(let j=c;j<=d;j++)for(let i=a;i<=b;i++){ const k=j*this.n+i; (this.a[k]||(this.a[k]=[])).push(o); } }
   addPt(o,x,z){ const k=this.ix(z)*this.n+this.ix(x); (this.a[k]||(this.a[k]=[])).push(o); }
   at(x,z){ return this.a[this.ix(z)*this.n+this.ix(x)]; }
+  // take out everything in a rectangle that `fn` picks (interiors put their walls and floors in and take them out again)
+  drop(x0,z0,x1,z1,fn){ const a=this.ix(x0),b=this.ix(x1),c=this.ix(z0),d=this.ix(z1); for(let j=c;j<=d;j++)for(let i=a;i<=b;i++){ const l=this.a[j*this.n+i]; if(!l) continue; let w=0; for(let q=0;q<l.length;q++) if(!fn(l[q])) l[w++]=l[q]; l.length=w; } }
   each(x0,z0,x1,z1,fn){ const a=this.ix(x0),b=this.ix(x1),c=this.ix(z0),d=this.ix(z1), st=++this.stamp;
     for(let j=c;j<=d;j++)for(let i=a;i<=b;i++){ const l=this.a[j*this.n+i]; if(l) for(let q=0;q<l.length;q++){ const o=l[q]; if(o._gs!==st){ o._gs=st; if(fn(o)===true) return true; } } } return false; }
 }

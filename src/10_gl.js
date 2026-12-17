@@ -7,7 +7,7 @@ const extAniso = gl.getExtension('EXT_texture_filter_anisotropic');
 const HDR = extF ? [gl.R11F_G11F_B10F,gl.RGB,gl.HALF_FLOAT] : extH ? [gl.RGBA16F,gl.RGBA,gl.HALF_FLOAT] : [gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE];
 
 // material ids shared with the shaders
-const MAT = {PLAIN:0,FACADE:1,SIGN:2,ROAD:3,PAVE:4,LAMP:5,LEAF:6,GROUND:7,GLOSS:8,TILE:9,MOSAIC:10,GLOW:11,BOX:12,JUNC:13,BLINK:14,STONE:15,PLANK:16,LAVA:17,POOL:18,
+const MAT = {PLAIN:0,FACADE:1,SIGN:2,ROAD:3,PAVE:4,LAMP:5,LEAF:6,GROUND:7,GLOSS:8,TILE:9,MOSAIC:10,GLOW:11,BOX:12,JUNC:13,BLINK:14,STONE:15,PLANK:16,LAVA:17,POOL:18,WINDOW:19,SCREEN:20,CARPET:21,FLOOR:22,
   PAINT:64,PAINT2:65,GLASS:66,HEAD:67,TAIL:68,BEACA:69,BEACB:70,CHROME:71,RUBBER:72,NEON:73,PAL:80};
 
 // ---------------------------------------------------------------- mesh builder (32 byte vertices)
@@ -99,8 +99,9 @@ function mkMesh(mb,instCap=0){
     gl.enableVertexAttribArray(6); gl.vertexAttribPointer(6,4,gl.FLOAT,false,32,16); gl.vertexAttribDivisor(6,1); }
   gl.bindVertexArray(null);
   const b=[1e9,1e9,1e9,-1e9,-1e9,-1e9]; for(let i=0;i<mb.n;i++) for(let k=0;k<3;k++){ const q=mb.f[i*8+k]; if(q<b[k])b[k]=q; if(q>b[k+3])b[k+3]=q; }
-  return {vao,n:mb.ni,inst,cap:instCap,b,verts:mb.n};
+  return {vao,n:mb.ni,inst,cap:instCap,b,verts:mb.n,vb,ib};
 }
+function freeMesh(m){ if(!m) return; gl.deleteVertexArray(m.vao); gl.deleteBuffer(m.vb); gl.deleteBuffer(m.ib); if(m.inst) gl.deleteBuffer(m.inst); m.n=0; }
 
 // ---------------------------------------------------------------- textures, targets, programs
 function mkTex(w,h,ifmt,fmt,type,data=null,{lin=true,rep=false,mip=false,aniso=0}={}){
@@ -112,7 +113,7 @@ function mkTex(w,h,ifmt,fmt,type,data=null,{lin=true,rep=false,mip=false,aniso=0
   if(aniso&&extAniso) gl.texParameterf(gl.TEXTURE_2D,extAniso.TEXTURE_MAX_ANISOTROPY_EXT,aniso);
   return t;
 }
-const UNITS = {uT0:0,uT1:1,uLampT:2,uNoiseT:3,uAtlas:4,uAoT:5,uSceneT:6,uDepthT:7,uWaveT:8,uBloomT:9};
+const UNITS = {uT0:0,uT1:1,uLampT:2,uNoiseT:3,uAtlas:4,uAoT:5,uSceneT:6,uDepthT:7,uWaveT:8,uBloomT:9,uInT:10};
 const SAMPLER_FIX = [];
 function prog(vs,fs,defs=''){
   const mk=(ty,src)=>{ const s=gl.createShader(ty); gl.shaderSource(s,'#version 300 es\n'+defs+'\n'+src); gl.compileShader(s);

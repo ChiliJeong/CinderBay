@@ -10,7 +10,9 @@ function buildPrograms(){
 }
 
 // ---------------------------------------------------------------- frame uniforms
-const FR = new Float32Array(228), ubo = gl.createBuffer();
+const FR = new Float32Array(244), ubo = gl.createBuffer();
+// the room the player is standing in: where it is, how it is lit (filled in by 71_interiors.js; hx=0 means outdoors)
+const INV = {u:new Float32Array(16), tex:null, black:null};
 gl.bindBuffer(gl.UNIFORM_BUFFER,ubo); gl.bufferData(gl.UNIFORM_BUFFER,FR.byteLength,gl.DYNAMIC_DRAW); gl.bindBufferBase(gl.UNIFORM_BUFFER,0,ubo);
 const SKY = {sun:[0,1,0],str:1,sunC:[3,2.8,2.4],night:0,ambU:[.6,.7,.9],ambD:[.2,.18,.15],hor:[.6,.7,.8],zen:[.2,.4,.7],glow:[.5,.4,.2],fog:.0011,cloud:.5,wet:0,rain:0,lamp:0,lit:.1,hour:17.6};
 const LIGHTS = [];                               // {x,y,z,r, c:[r,g,b], dx,dy,dz, co,ci, pri}
@@ -82,7 +84,7 @@ function fitShadow(o,cx,cy,cz,half,res,depth){
 }
 function drawStatic(p,vp,shadow,maxD,detD){
   gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uPV,false,vp);
-  for(const c of CHUNKS){ const dx=max(0,abs(c.cx-CAM.x)-c.h),dz=max(0,abs(c.cz-CAM.z)-c.h),d=len2(dx,dz); if(!shadow&&d>maxD&&!c.big) continue;
+  for(const c of CHUNKS){ if(shadow&&c.ns) continue; const dx=max(0,abs(c.cx-CAM.x)-c.h),dz=max(0,abs(c.cz-CAM.z)-c.h),d=len2(dx,dz); if(!shadow&&d>maxD&&!c.big) continue;
     if(!boxVis(c.b)) continue;
     if(c.main&&c.main.n){ gl.bindVertexArray(c.main.vao); gl.drawElements(gl.TRIANGLES,c.main.n,gl.UNSIGNED_INT,0); GFX.draws++; GFX.tris+=c.main.n/3; }
     if(c.detail&&c.detail.n&&d<detD){ gl.bindVertexArray(c.detail.vao); gl.drawElements(gl.TRIANGLES,c.detail.n,gl.UNSIGNED_INT,0); GFX.draws++; GFX.tris+=c.detail.n/3; } }
@@ -133,10 +135,10 @@ function renderFrame(time,focus){
   FR.set(CAM.VP,0); FR.set(CAM.inv,16); FR.set(SH.near.m,32); FR.set(far.m,48);
   FR.set([CAM.x,CAM.y,CAM.z,time, S.sun[0],S.sun[1],S.sun[2],S.str, ...S.sunC,S.night, ...S.ambU,S.wet, ...S.ambD,S.rain, ...S.hor,S.fog, ...S.zen,S.cloud, ...S.glow,S.lit, S.lamp,S.hour,CAM.near,CAM.far, w,h,1/w,1/h, nl,0,0,2e-5],64);
   for(let i=0;i<nl;i++){ const l=LIGHTS[i]; FR.set([l.x,l.y,l.z,l.r],108+i*4); FR.set([l.cr,l.cg,l.cb,l.co],148+i*4); FR.set([l.dx,l.dy,l.dz,l.ci],188+i*4); }
-  LIGHTS.length=0;
+  LIGHTS.length=0; FR.set(INV.u,228);
   gl.bindBuffer(gl.UNIFORM_BUFFER,ubo); gl.bufferSubData(gl.UNIFORM_BUFFER,0,FR);
   gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.depthMask(true); gl.depthFunc(gl.LEQUAL);
-  bindTex(0,null); bindTex(1,null); bindTex(6,null); bindTex(7,null); bindTex(9,null); bindTex(2,TEX.lamp); bindTex(3,TEX.noise); bindTex(4,TEX.atlas); bindTex(5,TEX.ao); bindTex(8,TEX.wave);
+  bindTex(0,null); bindTex(1,null); bindTex(6,null); bindTex(7,null); bindTex(9,null); bindTex(2,TEX.lamp); bindTex(3,TEX.noise); bindTex(4,TEX.atlas); bindTex(5,TEX.ao); bindTex(8,TEX.wave); if(!INV.black) INV.black=mkTex(1,1,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4),{lin:false}); bindTex(10,INV.tex||INV.black);
   gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2.2,4);
   if(doFar){ gl.bindFramebuffer(gl.FRAMEBUFFER,RT.s1.f); gl.viewport(0,0,RT.s1.s,RT.s1.s); gl.clear(gl.DEPTH_BUFFER_BIT); setFrustum(far.vp); drawStatic(P_.stD,far.vp,true,9e9,0); drawInst(P_.inD,far.vp,true,GFX.quality===2?230:120,far.x,far.z); }
   gl.bindFramebuffer(gl.FRAMEBUFFER,RT.s0.f); gl.viewport(0,0,RT.s0.s,RT.s0.s); gl.clear(gl.DEPTH_BUFFER_BIT); setFrustum(SH.near.vp); drawStatic(P_.stD,SH.near.vp,true,9e9,90); drawInst(P_.inD,SH.near.vp,true,64,fx,fz); drawDyn(P_.dyD,SH.near.vp,true);
