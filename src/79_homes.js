@@ -8,17 +8,62 @@ VEN.flats={name:'Flats',ex:.84,build(c){
   const g=c.floor===0,P=VL.spine(c,{rects:true,bw:4.2,fw:4.8,hall:{name:g?'entrance hall':'landing',floor:g?c.pick(['checker','terrazzo','tile']):c.pick(['lino','greycarpet','plank']),wall:c.pick(['cream','sage','plaster','sky','butter']),light:{kind:c.pick(['globe','panel','bulb']),col:'warm',k:1.25}}});
   c.way();
   const rects=[...P.back,...P.front],area=r=>(r[2]-r[0])*(r[3]-r[1]),order=rects.slice().sort((a,b)=>area(b)-area(a)),open=new Set(order.slice(0,rects.length>3&&c.chance(.5)?2:1).filter(r=>area(r)>=11));
-  rects.forEach((r,i)=>{ const num=`${c.floor+1}${'ABCDEFGH'[i]||'X'}`; if(open.has(r)) VL.flat(c,P.hall,r,{who:{lines:VL.lines('resident')}}); else VL.shut(c,P.hall,r,{num,lines:VL.SAY.door}); });
+  // (in an open flat: the kettle on its worktop and the telly, to press E at)
+  const inR=(it,r)=>it.x>r[0]&&it.x<r[2]&&it.z>r[1]&&it.z<r[3];
+  rects.forEach((r,i)=>{ const num=`${c.floor+1}${'ABCDEFGH'[i]||'X'}`; if(!open.has(r)){ VL.shut(c,P.hall,r,{num,lines:VL.SAY.door}); return; } VL.flat(c,P.hall,r,{who:{lines:VL.lines('resident')}}); HOM.unclip(c); HOM.reKitchen(c,r,inR);
+    if(!c.items.some(it=>it.kind==='kitchen'&&inR(it,r))) HOM.kitchenette(c,r,inR);
+    // (the kettle from wherever along the worktop there is floor to stand on: a studio's bed or the resident may be in the way)
+    const ku=c.items.find(it=>it.kind==='kitchen'&&inR(it,r)),kw=ku?(ku.o.w??ku.F.w??2.4)/2-.25:0;
+    if(ku){ const RA=c.reachAll(); kettle: for(const pg of [1.6,1.1]) for(const [dx,d] of [[0,.45],[.5,.45],[-.5,.45],[.9,.45],[-.9,.45],[0,.7],[.6,.7],[-.6,.7]]){ if(abs(dx)>kw) continue; const [tx,tz]=HOM.at(c,ku,dx,d); if(HOM.clear(c,tx,tz,dx||d>.5?.75:0,true,pg)&&RA.g.near(RA.R,tx,tz,1.0)){ HOM.tea(c,tx,tz,{it:ku,lines:HOM.FSAY.tea,wait:HOM.FSAY.teaWait}); break kettle; } } }
+    // (watched from wherever there is floor in front of it: across a coffee table, or past the end of a bed in a studio)
+    const tv=c.items.find(it=>(it.kind==='tvunit'||it.kind==='tvwall')&&inR(it,r)); if(tv) look: for(const pg of [1.6,1.1]) for(const dx of [0,.5,-.5,.9,-.9]) for(const d of [.9,.6,1.2,1.5,1.8,2.1]){ const [x,z]=HOM.at(c,tv,dx,d); if(HOM.clear(c,x,z,dx?.75:0,true,pg)){ VL.look(c,x,z,'Watch the telly',HOM.FSAY.telly,{it:tv}); break look; } }
+    // (and the fridge door, and the bookshelf, where there is room in front of them)
+    for(const [kind,label,lines] of [['fridge','Look at the fridge door',HOM.FSAY.fridge],['bookcase','Look at the books',HOM.FSAY.books]]){ const it=c.items.find(q=>q.kind===kind&&inR(q,r)); if(!it) continue; const [x,z]=HOM.at(c,it,0,.45); if(HOM.clear(c,x,z,.75,true,1.2)) VL.look(c,x,z,label,lines,{it}); }
+    // (and the flat's own window, from its main room)
+    const main=c.rooms.map((q,id)=>({q,id})).filter(({q})=>(q.x0+q.x1)/2>r[0]&&(q.x0+q.x1)/2<r[2]&&(q.z0+q.z1)/2>r[1]&&(q.z0+q.z1)/2<r[3]&&!/bath|shower/.test(q.name||'')).sort((a,b)=>(b.q.x1-b.q.x0)*(b.q.z1-b.q.z0)-(a.q.x1-a.q.x0)*(a.q.z1-a.q.z0))[0];
+    if(main) HOM.winAny(c,main.id,['front','back','left','right'],'Look out of the window',HOM.FSAY.flatWin); });
   // the hall: letterboxes and the notices by the door downstairs, a radiator and a plant on the landings
   const E=P.entry.length?P.entry[0]:P.hall;
   if(g){ VL.wall(c,'mailboxes',E,['left','right'],{w:min(1.5,.3*max(2,rects.length*c.floors/2))},[.4,.6,.25,.75]); const nb=c.hang('noticeboard',E,'right',.5,1.3)||c.hang('noticeboard',P.hall,'back',.3,1.3);
-    if(nb) VL.lookAt(c,nb,'Read the notices',['“Whoever keeps taking the parcels: we know it’s you, Clive.”','“Bins go out on Thursday. Not Wednesday. Not “whenever”. Thursday.”','“Lost: one cat, ginger, answers to nothing.”','“The lift is not a toilet. Signed, everyone.”']); }
+    if(nb) VL.lookAt(c,nb,'Read the notices',['“To the person in Flat 4 who parks across the bins: the bin men have your registration. So do we.”','“The communal hoover lives in the cupboard under the stairs. Put it back. It has a home. It misses it.”','“Found: one cat, ginger, extremely sure of itself. Currently in Flat 2. Not ours.”','“The lift is not a toilet. Signed, everyone.”']); }
+  else HOM.notices(c,P.hall,HOM.FSAY.notices);
+  HOM.winLook(c,P.hall,'left','Look out of the window',HOM.FSAY.window)||HOM.winLook(c,P.hall,'right','Look out of the window',HOM.FSAY.window);
   VL.wall(c,'radiator',P.hall,['back','front','left','right'],{w:.8,keep:false},[.15,.85,.5]); if(c.chance(.6)) VL.corners(c,'plant',P.hall,{},['fl','fr','bl']);
   if(c.chance(c.night?.15:.45)) VL.standers(c,P.hall,1,{role:'Neighbour',dress:c.chance(.4)?'old':undefined,lines:['You’re not from this floor. I know everyone on this floor. I wish I didn’t.','The man in 2C plays the accordion at midnight. Badly. On purpose.','Mind the third step. It’s been loose since the flood. Which flood? Exactly.','Are you the new tenant? You look like you need a sit-down.']});
 }};
 
 // ================================================================ shared by the homes below: HOM
 const HOM={};
+// a flat the toolkit left with no kitchen, every wall taken: the plant, the lamp and an empty armchair moved out of the way for a
+// short run of units (a sink, two rings), a fridge beside it if it goes, and the rest put back wherever they still go
+// a kitchen run nobody can walk up to (its fridge, or a studio's bed, shutting off the floor in front of it): the fridge tries the
+// other end of the run or goes; failing that the run comes out, to be fitted again by HOM.kitchenette
+HOM.reKitchen=(c,r,inR)=>{ const k=c.items.find(it=>it.kind==='kitchen'&&inR(it,r)); if(!k) return; const front=()=>{ const {g,R}=c.reachAll(),[x,z]=HOM.at(c,k,0,.45); return g.near(R,x,z,.6); }; if(front()) return;
+  const w=k.o.w??k.F.w??2.4,mine=()=>c.items.filter(it=>it.kind==='fridge'&&inR(it,r)&&len2(it.x-k.x,it.z-k.z)<w/2+.9),fz=mine()[0];
+  if(fz){ const [x0,z0]=[fz.x,fz.z]; c.drop(fz); if(front()){ for(const sd of [1,-1]){ const [x,z]=c.at(k,sd*(w/2+.34),.02); if(len2(x-x0,z-z0)<.1) continue; const f2=c.tryPut('fridge',x,z,k.yaw,{keep:true}); if(!f2) continue; if(front()) return; c.drop(f2); } return; } }
+  for(const it of mine()) c.drop(it); c.drop(k); };
+HOM.kitchenette=(c,r,inR)=>{ const ar=q=>(q.x1-q.x0)*(q.z1-q.z0),rooms=c.rooms.map((q,id)=>({q,id})).filter(({q})=>q.name==='living room'&&inR({x:(q.x0+q.x1)/2,z:(q.z0+q.z1)/2},r)).sort((a,b)=>ar(b.q)-ar(a.q));
+  for(const {q,id} of rooms){ const inQ=it=>it.x>q.x0&&it.x<q.x1&&it.z>q.z0&&it.z<q.z1,soft=c.items.filter(it=>inQ(it)&&['bigplant','plant','lamp','armchair'].includes(it.kind)&&!(it.taken&&it.taken.size)),was=soft.map(it=>[it.kind,it.x,it.z,it.yaw,it.o]);
+    for(const it of soft) c.drop(it); let k=null;
+    // (a run whose front you can walk up to: a fridge that shuts off the floor in front of it, say between the run and a bed, goes the other side or not at all)
+    const front=it=>{ const {g,R}=c.reachAll(),[x,z]=HOM.at(c,it,0,.45); return g.near(R,x,z,.6); };
+    find: for(const w of [1.2,1.0]) for(const upper of [true,false]) for(const s of ['back','left','right','front']) for(const t of [.5,.3,.7,.15,.85,.05,.95]){ const q2=c.fit('kitchen',id,s,t,{w,sink:true,hob:true,upper}); if(!q2) continue;
+      let fr=null; for(const sd of [1,-1]){ const [x,z]=c.at(q2,sd*(q2.o.w/2+.34),.02); fr=c.tryPut('fridge',x,z,q2.yaw,{keep:true}); if(!fr) continue; if(front(q2)) break; c.drop(fr); fr=null; }
+      if(fr||front(q2)){ k=q2; break find; } c.drop(q2); }
+    for(const [kind,x,z,yaw,o] of was) c.tryPut(kind,x,z,yaw,{...o,keep:true}); if(k) return k; }
+  return null; };
+
+// what the flats' landings and open flats say (VEN.flats, above)
+HOM.FSAY={
+  tea:['The kettle has a sticker on it: “PROPERTY OF 3B. YES, STILL.”','You make a cup of tea in a stranger’s kitchen. The mug says “Best Nan”. You are nobody’s nan; it is still a good mug.','A cup of tea, stewed, with the milk that was on the turn. It still counts.'],
+  teaWait:['You’ve just had one. Somebody will notice the milk going down.'],
+  telly:['A programme about people buying houses they cannot afford, watched by somebody who cannot afford this one.','The snooker, with the sound down. Somebody is losing very slowly.','A soap opera set in a block of flats exactly like this one, only with more weddings.'],
+  notices:['“Please do not leave bikes on the landing.” Leaning on the notice: a bike.','“Recycling is collected FORTNIGHTLY.” The word has been underlined so hard the pen went through.','“Whoever keeps propping the fire door open with a brick: we have kept the brick.”','“Residents’ meeting, Thursday, 7pm.” Pinned under it, the same notice from last year. Nothing happened in between.'],
+  window:['The car park, the bins and, between two other blocks, a slice of the bay about the width of a door.','The block opposite, where somebody is looking out of their landing window at this one.','Washing on the balconies opposite, and a gull on the railing keeping an eye on all of it.'],
+  fridge:['Magnets from three takeaways, all of which have since shut. The fridge has outlived them all.','A note: “THIS SHELF IS MINE. K.” Somebody has eaten the yoghurt anyway, and left the pot as a statement.','A rota for the bins with every name crossed out but one. That one has been circled, twice.'],
+  books:['Paperbacks swollen from a bath they were never meant to go in.','A guide to the island with the ferry times crossed out and corrected, then crossed out again.','Six cookery books, spines uncracked. The takeaway menus between them are well thumbed.'],
+  flatWin:['Through the nets: the street, a skip, and a man looking into the skip as if it owes him money.','The window sticks two-thirds of the way up. It has done since 1987; the tenants breathe accordingly.','A spider plant on the sill, gazing out at the block opposite, where another spider plant gazes back.']
+};
 
 // ---------------------------------------------------------------- furniture
 Object.assign(FURN,{
@@ -56,6 +101,12 @@ Object.assign(FURN,{
     m.cyl(-w/4,.8,0,.1,.06,.05,10,fc(0x3f6a8a,'GLOSS',{a:.4})); m.box(-w/4+.03,.82,.01,.03,.01,.012,FM.brass,.5,63); m.box(w/4,.8,-.02,.09,.05,.07,fc(0x2b2b2d)); m.box(w/4,.85,-.02,.08,.025,.025,fc(0x2b2b2d),0,63); m.box(0,.8,.04,.1,.004,.07,FM.paper,.2,16); }},
   // a low rack of shoes by the door
   hom_shoes:{w:.8,d:.3,h:.45,build(m,o,it,c){ const w=o.w||.8; for(const y of [.05,.25]){ m.box(0,y,0,w/2,.02,.14,FM.pale,0,63); stock(m,-w/2+.02,w/2-.02,y+.02,-.1,.1,.15,'shoes',c); } for(const s of [-1,1]) m.box(s*(w/2-.015),0,0,.015,.45,.14,FM.pale,0,15); }},
+  // nothing to see: the floor of a shower kept clear (the shower itself is solid only along its two tiled sides)
+  hom_wet:{w:.92,d:.92,h:.04,col:o=>[[0,0,(o.w??.92)/2,(o.d??.92)/2,.04]],build(){}},
+  // an 800 shower cubicle, for the shower rooms too small for the ordinary one: tiled on two sides, glass on the other two
+  hom_cubicle:{w:.8,d:.8,h:2.1,col:[[0,-.37,.4,.03,2.1],[-.37,0,.03,.4,2.1]],build(m){ const G=fc(0xc8dadc,'GLOSS',{a:.9}),T=fc(0xe4ecec,'FLOOR',{p:3}); m.box(0,0,0,.4,.06,.4,FM.porcelain);
+    m.box(.38,.06,0,.006,1.9,.4,G,0,4|8); m.box(0,.06,.38,.4,1.9,.006,G,0,1|2); m.box(.38,.06,.38,.012,1.95,.012,FM.chrome,0,15); m.tube([-.3,1.95,-.34],[-.17,1.95,-.21],.012,4,FM.chrome); m.cyl(-.17,1.9,-.21,.07,.06,.04,8,FM.chrome);
+    m.box(0,.06,-.395,.4,2.0,.006,T,0,1); m.box(-.395,.06,0,.006,2.0,.4,T,0,4); }},
   // a tall wine fridge: a glass door, the bottles lying in racks, a cool light
   hom_wine:{w:.6,d:.62,h:1.8,build(m,o,it,c){ const r=rg(c); m.box(0,0,0,.3,1.8,.31,fc(0x26282a,'GLOSS',{a:.4})); m.box(0,.12,.311,.26,1.6,.003,{c:[.25,.32,.36],m:MAT.GLOW,p:6},0,1);
     for(let i=0;i<9;i++){ const y=.2+i*.17; m.box(0,y-.02,.2,.25,.008,.1,FM.chrome,0,16); for(let k=0;k<4;k++) m.tube([-.18+k*.12,y+.035,.3],[-.18+k*.12,y+.035,.08],.032,6,fc([0x3a1f2a,0x2f5a3a,0x6a3a1a,0xc9c3a8][floor(r()*4)],'GLOSS',{a:.6})); }
@@ -85,9 +136,9 @@ Object.assign(FURN,{
 
 // ---------------------------------------------------------------- what they say
 // a notice board people can stand at to read: tried along both walls, never where its reader would stand on the stair flight
-HOM.notices=(c,room,lines,T=[['left',.5],['right',.5],['left',.15],['right',.85],['left',.85],['right',.15]])=>{ const k=c.core&&!c.core.lift?c.core:null;
+HOM.notices=(c,room,lines,T=[['left',.5],['right',.5],['left',.15],['right',.85],['left',.85],['right',.15]],label='Read the notices')=>{ const k=c.core&&!c.core.lift?c.core:null;
   for(const [s,t] of T){ const b=c.hang('noticeboard',room,s,t,1.3,{w:.8}); if(!b) continue; const [fx,fz]=VL.front(c,b,.45);
-    if(c.canStand(fx,fz,.25)&&!(k&&fx>k.x0-.25&&fx<k.x1+.25&&fz>k.z0-.25&&fz<k.z1+.25)){ VL.lookAt(c,b,'Read the notices',lines); return b; } c.drop(b); } return null; };
+    if(c.canStand(fx,fz,.25)&&!(k&&fx>k.x0-.25&&fx<k.x1+.25&&fz>k.z0-.25&&fz<k.z1+.25)){ VL.lookAt(c,b,label,lines); return b; } c.drop(b); } return null; };
 HOM.SAY={
   tea:['You make a cup of tea. It is exactly what you needed, which is rare.','Milk in first. Somewhere, somebody gasps.','You find the good biscuits. They were hidden behind the bad biscuits.','The kettle boils. The world is briefly in order.','A mug that says “World’s Okayest Dad”. It holds tea admirably.'],
   teaWait:['You’ve only just had one. Pace yourself.','The kettle is still sulking from the last time.','Another cup and you’ll be able to hear the colour blue.'],
@@ -101,7 +152,7 @@ HOM.SAY={
   hallTable:['A bowl of keys. None of them open anything in this house.','Post for somebody who moved out in 1998. They keep it, in case he comes back for his catalogues.','A telephone with a cord. It has never rung. It is simply waiting.','A note: “GONE TO THE SHOP. DO NOT EAT THE TRIFLE. THE TRIFLE IS COUNTED.”'],
   toys:['A plastic dinosaur, a sock and one piece of a jigsaw of the volcano.','A wind-up crab. You wind it up. It walks sideways off the edge of the box, as crabs do.','A toy ferry with a name painted on: “UNSINKABLE II”. You don’t ask about the first one.','A football that has been signed by nobody in particular.'],
   homework:['Homework: “What I did in the holidays.” The answer, in full: “Nothing. It was brilliant.”','A volcano made of papier mâché. It has erupted onto the carpet.','A spelling test. “Necessary” has been spelt four different ways, all with confidence.'],
-  bathMore:['A rubber duck regards you with suspicion.','Four toothbrushes, one of them suspiciously dry.','The bathroom cabinet: plasters, a comb, and a bottle of something that expired before you were born.'],
+  bathMore:['A rubber duck regards you with suspicion.','Four toothbrushes, one of them suspiciously dry.','The bathroom cabinet: four kinds of plaster, none the right size, and a thermometer nobody trusts.'],
   sleepy:['Mm. If that’s one of the kids, back to bed. If it isn’t, also back to bed.','Lock the door on your way out. Wait. Who are you?','Not now. I’m dreaming about a quiet house.','Is it morning? It doesn’t feel like morning. It feels like Tuesday.'],
   kidAsleep:['Zzz… I’m not asleep.','Is it Christmas? Wake me if it’s Christmas.','Five more minutes. Five more years.','(A small voice mumbles something about dinosaurs.)'],
 };
@@ -134,7 +185,7 @@ HOM.plan=(c,o={})=>{ const k=c.core,{x0,x1,z0,z1}=c,mf=o.minF??2.4,mw=o.minW??2.
   if(d){ const [a,b]=HOM.ab(c,d,o);
     out.H=c.room(a,zc,x1,b>=x1?z1:zf,HO); if(b<x1){ out.V=c.room(a,zf,b,z1,{...HO,name:'entrance',...(o.entry||{})}); c.open(out.V,out.H); }
     if(a>x0) out.fl=[x0,zc,a,z1]; if(b<x1) out.fr=[b,zf,x1,z1]; }
-  else { const deep=fd>=mf; out.H=c.room(x0,zc,x1,deep?zf:z1,HO); if(deep) out.front.push([x0,zf,x1,z1]); }
+  else { const deep=fd>=mf,hx=o.hx0??x0; out.H=c.room(hx,zc,x1,deep?zf:z1,HO); if(hx>x0) out.hrest=[x0,zc,hx,deep?zf:z1]; if(deep) out.front.push([x0,zf,x1,z1]); }
   c.open(out.S,out.H); if(kx0-x0>=mw) out.back.push([x0,z0,kx0,zc]);
   return out; };
 // cut a rect into pieces along x at the given shares (cuts moved onto window bays when close)
@@ -143,12 +194,28 @@ HOM.cutZ=(c,r,shares)=>{ const zs=VL.widths(r[1],r[3],shares),out=[]; for(let i=
 HOM.W=r=>r[2]-r[0]; HOM.D=r=>r[3]-r[1]; HOM.A=r=>(r[2]-r[0])*(r[3]-r[1]);
 // how much wall two rooms share (0 when they do not touch)
 HOM.share=(c,a,b)=>{ const A=c.R(a),B=c.R(b),e=.03; if(abs(A.z0-B.z1)<e||abs(A.z1-B.z0)<e) return max(0,min(A.x1,B.x1)-max(A.x0,B.x0)); if(abs(A.x0-B.x1)<e||abs(A.x1-B.x0)<e) return max(0,min(A.z1,B.z1)-max(A.z0,B.z0)); return 0; };
-// give every room in `rooms` a door: onto one of the halls if it touches one, else onto a room that already has its way out
+// where along the wall two rooms share a doorway w wide goes when pushed to one end of it ('lo': the smaller x or z, 'hi'
+// the larger), so the rest of the wall stays whole for a bed or a sofa
+HOM.endAt=(c,a,b,w,end)=>{ const A=c.R(a),B=c.R(b),e=.03,hor=abs(A.z0-B.z1)<e||abs(A.z1-B.z0)<e,lo=hor?max(A.x0,B.x0):max(A.z0,B.z0),hi=hor?min(A.x1,B.x1):min(A.z1,B.z1);
+  return hi-lo<w+.5?undefined:end==='hi'?hi-w/2-.22:lo+w/2+.22; };
+// give every room in `rooms` a door: onto one of the halls if it touches one (however long the wall it shares with a room
+// next door: nobody reaches the bathroom through somebody's bedroom), else onto a room that already has its way out
+// (o.at(room, other): where along the wall the door goes; undefined for the middle)
 HOM.connect=(c,rooms,halls,o={})=>{ const done=new Set(halls.filter(h=>h!==null)),left=rooms.filter(r=>r!==null&&!done.has(r));
   for(let pass=0;pass<6&&left.length;pass++) for(let i=0;i<left.length;i++){ const r=left[i]; let best=null,bs=0;
-    for(const q of done){ const s=HOM.share(c,r,q)+(halls.includes(q)?2:0); if(HOM.share(c,r,q)>=(o.w??.9)+.3&&s>bs){ bs=s; best=q; } }
-    if(best!==null){ c.link(r,best,{door:o.door??true,w:o.w??.9}); done.add(r); left.splice(i--,1); } }
+    for(const q of done){ const s=HOM.share(c,r,q)+(halls.includes(q)?100:0); if(HOM.share(c,r,q)>=(o.w??.9)+.3&&s>bs){ bs=s; best=q; } }
+    if(best!==null){ c.link(r,best,{door:o.door??true,w:o.w??.9,at:o.at?o.at(r,best):undefined}); done.add(r); left.splice(i--,1); } }
   return left; };
+// a table and its chairs somewhere in a room: the size asked for, then smaller ones, each turned first to run along the room's
+// longer side; a small round table last (unless o.round===false). o as VL.table. Returns the set or null
+HOM.table=(c,room,o={})=>{ const r=c.R(room),Y=(r.z1-r.z0)>(r.x1-r.x0)+.2?[PI/2,0]:[0,PI/2],w=o.w||1.2,d=o.d||.8,n=o.n??4,RW=r.x1-r.x0,RD=r.z1-r.z0;
+  const sizes=[[w,d,n],...(n>4?[[max(1.3,w-.4),d,min(n,6)]]:[]),...(w>1.5?[[1.4,.85,4]]:[]),...(w>1.1?[[1.1,.8,min(n,4)]]:[]),[.9,.75,2]];
+  // (round the middle of the room first; then, in a long room whose middle is taken, towards either end)
+  const parts=[undefined,...(RW>3.4?[[r.x0,r.z0,r.x0+min(RW/2,2.4),r.z1],[r.x1-min(RW/2,2.4),r.z0,r.x1,r.z1]]:[]),...(RD>3.4?[[r.x0,r.z0,r.x1,r.z0+min(RD/2,2.4)],[r.x0,r.z1-min(RD/2,2.4),r.x1,r.z1]]:[])];
+  // (a chair straddling the line where two open rooms meet stands in neither: such a set is taken up again)
+  const ok=t=>{ if(!t) return null; const L=[t.table,...t.chairs]; if(L.every(it=>c.obbs(it).every(A=>c.inside(A)))) return t; for(const it of L) c.drop(it); return null; };
+  for(const area of parts) for(const [sw,sd,sn] of sizes) for(const yaw of Y){ const t=ok(VL.table(c,room,{...o,w:sw,d:sd,n:sn,yaw,area})); if(t) return t; }
+  if(o.round===false) return null; for(const area of parts){ const t=ok(VL.table(c,room,{...o,round:true,w:.84,n:min(n,3),yaw:0,area})); if(t) return t; } return null; };
 
 // ---------------------------------------------------------------- rooms of a home
 // kitchen units along the longest wall that takes them (sink and hob placed properly), the fridge beside them, the kettle
@@ -160,10 +227,19 @@ HOM.kitchen=(c,room,o={})=>{ const r=c.R(room),rw=r.x1-r.x0,rd=r.z1-r.z0,walls=[
   if(!k) for(const w of [1.8,1.4]){ k=VL.wall(c,'kitchen',room,['back','left','right','front'],run(w,false),[.5,.3,.7,.15,.85,.05,.95]); if(k) break; }
   if(!k) return {units:null,fridge:null,table:null,kettle:null,kdx:0};
   const w=k.o.w; for(const sd of [1,-1]){ const [x,z]=c.at(k,sd*(w/2+.34),.02); fr=c.tryPut('fridge',x,z,k.yaw,{col:o.fridge}); if(fr) break; }
-  let isl=null; if(o.island&&rw*rd>17){ const [ix,iz]=c.at(k,0,1.75); isl=c.tryPut('island',ix,iz,k.yaw,{w:1.6,d:.85,col,top})||VL.mid(c,'island',room,k.yaw,{w:1.6,d:.85,col,top}); if(isl) for(const sd of [-.42,.42]){ const [x,z]=c.at(isl,sd,.425+.32); c.tryPut('barstool',x,z,isl.yaw+PI,{into:isl}); } }
+  if(!fr) fr=VL.wall(c,'fridge',room,['left','right','back','front'],{col:o.fridge},[.08,.92,.2,.8,.5,.35,.65]);
+  // the island (o.islandA: the floor area it wants, default 17 m²), a smaller one when the big one will not go
+  // (only where its stools go too, else it is just in the way: in front of the units, along them, else wherever it fits)
+  let isl=null; if(o.island&&rw*rd>(o.islandA??17)) find: for(const [iw,id] of [[1.6,.85],[1.25,.75]]) for(const dx of [0,-.7,.7,-1.4,1.4,null]){ const [ix,iz]=c.at(k,dx??0,1.325+id/2),it=dx===null?VL.mid(c,'island',room,k.yaw,{w:iw,d:id,col,top}):c.tryPut('island',ix,iz,k.yaw,{w:iw,d:id,col,top}); if(!it) continue; let ns=0;
+    for(const sd of [-1,1]){ const [x,z]=c.at(it,sd*min(.42,iw/2-.2),id/2+.32); if(c.tryPut('barstool',x,z,it.yaw+PI,{into:it})) ns++; } if(ns){ isl=it; break find; } c.drop(it); }
   const kdx=k.o.hob!==undefined?(k.o.sink+k.o.hob)/2:w/2-.3,[kx,kz]=c.at(k,kdx,-.1),kettle=c.put('hom_kettle',kx,kz,k.yaw,{y:.92});
-  let t=null; if(o.table!==false&&rw*rd>(o.small?18:isl?22:9.5)) t=VL.table(c,room,{w:o.tw||1.1,d:o.td||.8,n:o.n??(rw*rd>14?4:2),chair:'dining',col:o.tcol||FM.pale,seat:o.seat});
-  return {units:k,fridge:fr,table:t,kettle,kdx,island:isl}; };
+  let t=null; if(o.table!==false&&rw*rd>(o.small?18:isl?22:9.5)) t=HOM.table(c,room,{w:o.tw||1.1,d:o.td||.8,n:o.n??(rw*rd>14?4:2),chair:'dining',col:o.tcol||FM.pale,seat:o.seat});
+  // (o.bar: nowhere to sit and eat yet, a breakfast bar against a free wall)
+  const bar=o.bar&&!t&&!isl?HOM.bar(c,room,{col,top}):null;
+  return {units:k,fridge:fr,table:t,kettle,kdx,island:isl,bar}; };
+// a breakfast bar: a counter at worktop height against a wall, two stools at it. Returns {bar, stools} or null
+HOM.bar=(c,room,o={})=>{ for(const s of ['left','right','front','back']) for(const t of [.5,.3,.7,.15,.85]){ const b=c.fit('counter',room,s,t,{w:1.2,d:.45,col:o.col,top:o.top}); if(!b) continue; const st=[];
+    for(const sd of [-1,1]){ const [x,z]=c.at(b,sd*.3,.6),q=c.tryPut('barstool',x,z,b.yaw+PI,{into:b}); if(q) st.push(q); } if(st.length) return {bar:b,stools:st}; c.drop(b); } return null; };
 // a living room (VL.living without the people): the sofa against a wall, the television facing it (or a fireplace when the
 // television will not go), the coffee table, a rug, an armchair, a bookcase, a lamp and a plant. Returns {sofa,tv,arm,fire,shelf}
 HOM.living=(c,room,o={})=>{ const r=c.R(room),span=max(r.x1-r.x0,r.z1-r.z0),col=o.col||c.pick([FM.navy,FM.green,FM.mustard,FM.rose,FM.plum,FM.teal,FM.olive]); let tv=null,arm=null,sofa=null,first=null,fire=null,shelf=null;
@@ -182,11 +258,16 @@ HOM.living=(c,room,o={})=>{ const r=c.R(room),span=max(r.x1-r.x0,r.z1-r.z0),col=
 // a bedroom without its sleeper: the bed (o.w 1.5 double, .95 single; o.bunk) with room to get in beside it (a corner when the
 // room is narrow), a nightstand or two, a rug and a picture; then (unless o.store false: HOM.storage later) a wardrobe and maybe a
 // dresser. Returns {bed, ward, dresser}
-HOM.bedroom=(c,room,o={})=>{ const r=c.R(room),narrow=min(r.x1-r.x0,r.z1-r.z0)<2.7,w=o.bunk?.95:o.w??(narrow?.95:1.5),kind=o.bunk?'bunk':'bed',bo=o.bunk?{col:o.frame||FM.pine,cover:o.cover}:{w,col:o.frame,cover:o.cover};
-  const aisle=b=>[-1,1].filter(s=>{ const [x,z]=c.at(b,s*(w/2+.36),.25); return c.canStand(x,z,.26); }).length; let bed=null,one=null;
-  for(const s of o.sides||['back','left','right','front']){ const L=s==='back'||s==='front'?r.x1-r.x0:r.z1-r.z0,tc=(w/2+.1)/L;
-    for(const t of [.5,.4,.6,.3,.7,tc,1-tc]){ const b=c.fit(kind,room,s,t,bo); if(!b) continue; const a=aisle(b); if(a===2||(a===1&&w<1.2)){ bed=b; break; } if(a===1&&!one) one=[s,t]; c.drop(b); } if(bed) break; }
-  if(!bed&&one) bed=c.fit(kind,room,one[0],one[1],bo);
+HOM.bedroom=(c,room,o={})=>{ const r=c.R(room),narrow=min(r.x1-r.x0,r.z1-r.z0)<2.7,w0=o.bunk?.95:o.w??(narrow?.95:1.5),kind=o.bunk?'bunk':'bed';
+  let bed=null,w=w0;
+  // the width asked for, then (a double that will not go anywhere) a smaller double
+  // (head to a wall deep enough that the foot leaves a way round it; a bed across a shallow room would cut it in two, so there
+  // it goes into a corner, its side to the wall, and only as a last resort anywhere else)
+  const deep=s=>(s==='back'||s==='front'?r.z1-r.z0:r.x1-r.x0)>=2.08+.8,sides=o.sides||['back','left','right','front'],ord=[...sides.filter(deep),...sides.filter(s=>!deep(s))];
+  for(const bw of o.bunk||w0<1.45?[w0]:[w0,1.35]){ w=bw; const bo=o.bunk?{col:o.frame||FM.pine,cover:o.cover}:{w,col:o.frame,cover:o.cover},aisle=b=>[-1,1].filter(s=>{ const [x,z]=c.at(b,s*(w/2+.36),.25); return c.canStand(x,z,.26); }).length; let one=null;
+    for(const s of ord){ const L=s==='back'||s==='front'?r.x1-r.x0:r.z1-r.z0,tc=(w/2+.1)/L,dp=deep(s);
+      for(const t of dp&&!(w<1.2&&min(r.x1-r.x0,r.z1-r.z0)<3.0)?[.5,.4,.6,.3,.7,tc,1-tc]:[tc,1-tc,.5,.4,.6,.3,.7]){ const b=c.fit(kind,room,s,t,bo); if(!b) continue; const a=aisle(b); if(dp&&(a===2||(a===1&&w<1.2))){ bed=b; break; } if(a>=1&&(!one||(!one[2]&&dp))) one=[s,t,dp]; c.drop(b); } if(bed) break; }
+    if(!bed&&one) bed=c.fit(kind,room,one[0],one[1],bo); if(bed) break; }
   if(bed){ for(const s of [-1,1]){ if(o.bunk) break; const [x,z]=c.at(bed,s*(w/2+.3),-2.08/2+.22),ns=c.tryPut('nightstand',x,z,bed.yaw,{lamp:w<1.2||s<0,col:o.frame}); if(ns&&w<1.2) break; }
     if(!o.bunk) VL.above(c,bed,'picture',1.35,{w:min(1,w*.7),h:.5}); const [rx,rz]=c.at(bed,0,.6); c.put('rug',rx,rz,bed.yaw,{w:w+.8,d:1.5,col:o.rug}); }
   const S=o.store===false?{ward:null,dresser:null}:HOM.storage(c,room,o); return {bed,...S}; };
@@ -196,6 +277,10 @@ HOM.storage=(c,room,o={})=>{ const r=c.R(room),narrow=min(r.x1-r.x0,r.z1-r.z0)<2
 // someone asleep in a bed (or the top bunk: o.top); dx moves them across a double bed. Returns them
 HOM.sleeper=(c,bed,o={},dx=0)=>{ if(!bed) return null; const s=bed.seats[0]; if(!s) return null; if(!o.top) (bed.taken||(bed.taken=new Set())).add(0); const [x,z]=c.at(bed,s[0]+dx,s[1]);
   return c.npc({role:'Resident',...o,x,z,yaw:bed.yaw+s[2],pose:'lie',h:o.top?1.5:s[3]??.56}); };
+// the next sleeper in a bed, on a side of it that can be reached (HOM.sleepDx); with no such side left (a double against a
+// wall, the second of a couple), asleep on the far side and not to be woken
+HOM.lie=(c,R,b,o)=>{ const L=R.lie||(R.lie=new Map()),got=L.get(b)||[],dx=HOM.sleepDx(c,b,got.length),d=dx!==null?dx:got.length?-got[0]:0; L.set(b,[...got,d]);
+  return HOM.sleeper(c,b,dx!==null?o:{role:o.role,look:o.look},d); };
 // a free place to stand in front of a piece (d metres out), facing it; null if somebody or something is there
 HOM.stand=(c,it,d=.4,dx=0)=>{ if(!it) return null; const D=it.o.d??it.F.d??.5; for(const e of [0,.12]){ const [x,z]=c.at(it,dx,D/2+d+e); if(c.canStand(x,z,.25)) return [x,z,it.yaw+PI]; } return null; };
 // where the k-th sleeper lies across a bed (dx) so that they can be reached from a free side of it; null when there is no such place
@@ -205,13 +290,73 @@ HOM.sleepDx=(c,bed,k)=>{ if(!bed) return null; const w=bed.o.w??bed.F.w??1,S=[-1
 HOM.guard=(c,pts)=>{ if(!pts.length) return null; const m=c.put('hom_mark',pts[0][0],pts[0][1],0,{}); for(const [x,z] of pts) c.use(x,z,{label:'Keep clear',it:m,r:.65}); return m; };
 HOM.unguard=(c,m)=>{ if(m) c.drop(m); };
 HOM.bedSides=(c,bed)=>{ if(!bed) return []; const w=bed.o.w??bed.F.w??1,out=[]; for(const [px,pz] of [[-(w/2+.36),.25],[w/2+.36,.25],[0,2.08/2+.42]]){ const [x,z]=c.at(bed,px,pz); if(c.canStand(x,z,.26)) out.push([x,z]); } return out; };
+// a spot for a look use: floor somebody can stand on, not on top of another thing to press E at or somebody to talk to (the
+// prompt would never offer it: the audit's "can never be picked")
+// (walk: floor kept clear for a doorway or the stairs counts too: you can stand there, only no furniture may go there)
+// (pg: how far from anybody there is to talk to, so it does not stand in the only way up to them)
+HOM.clear=(c,x,z,gap=.75,walk=false,pg=.9)=>(walk?c.canWalk(x,z,.25):c.canStand(x,z,.25))&&!c.uses.some(u=>!u.seat&&!(u.it&&u.it.kind==='hom_mark')&&len2(u.x-x,u.z-z)<gap)&&!c.npcs.some(n=>(n.lines||n.menu||n.talk)&&len2(n.x-x,n.z-z)<pg);
+// a piece against a wall where there is floor to stand on in front of it (d out), trying the sides and places in turn
+HOM.wallFree=(c,kind,room,sides,o,ts,d=.45)=>{ for(const s of sides) for(const t of ts){ const it=c.fit(kind,room,s,t,o); if(!it) continue; const [x,z]=HOM.at(c,it,0,d); if(HOM.clear(c,x,z)) return it; c.drop(it); } return null; };
 // a use in front of a piece, dx along it (so two uses on one piece do not sit on the same spot)
 HOM.at=(c,it,dx=0,d=.45)=>c.at(it,dx,(it.o.d??it.F.d??.5)/2+d);
 // a second thing to press E at in a bathroom from VL.bath (B), clear of its own 'Wash your face' at the basin
 HOM.bathLook=(c,B,label,lines)=>{ const it=B&&B.basin?(B.tub||B.toilet):null; return it?HOM.lookAt(c,it,0,label,lines):null; };
+// a shower in a corner, turned so both its tiled sides are against the walls (whichever corner), the corner's walls clear of
+// doors and windows, and an unseen tray under it so the loo and the basin cannot be set inside its glass
+// ('walls' in the order: against one wall instead, the screen standing free)
+HOM.shower=(c,room,order=['bl','br','fl','fr','walls'],kind='shower')=>{ const r=c.R(room),z2=FURN[kind].w,h=z2/2+WALL_T/2+.04,wet={w:z2,d:z2};
+  const C={bl:[r.x0+h,r.z0+h,0,'back','left'],br:[r.x1-h,r.z0+h,-PI/2,'back','right'],fl:[r.x0+h,r.z1-h,PI/2,'front','left'],fr:[r.x1-h,r.z1-h,PI,'front','right']};
+  for(const k of order){ if(k==='walls'){ for(const sd of ['left','right','back','front']) for(const t of [.25,.75,.5]){ const sw=c.fit(kind,room,sd,t,{keep:true}); if(sw){ c.put('hom_wet',sw.x,sw.z,sw.yaw,wet); return sw; } } continue; }
+    const q=C[k]; if(!q) continue; const [x,z,yaw,s1,s2]=q; if(!c.wallClear(room,s1,x,z,z2,2.1)||!c.wallClear(room,s2,x,z,z2,2.1)) continue;
+    const sw=c.tryPut(kind,x,z,yaw,{keep:true}); if(!sw) continue; c.put('hom_wet',x,z,yaw,wet); return sw; } return null; };
+// a bathroom as VL.bath makes it (same return, same 'Wash your face'), but the bath or the shower first and set properly, then
+// the loo and the basin round it; VL.bath's own way when the loo will not go in after it
+// the bath or the shower (o.shower: a shower only) and then the loo and the basin round it, each place for the tub tried in turn
+// until both go in; else the first that takes the loo. {tub,w:{toilet,basin},n0} or null; nothing else is added
+HOM.layBath=(c,room,o={})=>{ const r=c.R(room),big=min(r.x1-r.x0,r.z1-r.z0)>=1.9&&max(r.x1-r.x0,r.z1-r.z0)>=2.5;
+  const tries=[...(big&&!o.shower?[['bath','bl'],['bath','br'],['bath','fl'],['bath','fr'],['bath','lb'],['bath','rb']]:[]),...(o.corners||['bl','br','fl','fr','walls']).map(k=>['shower',k]),...['bl','br','fl','fr','walls'].map(k=>['hom_cubicle',k])];
+  let wcs=0; const lay=([kind,k])=>{ const n0=c.items.length,tub=kind==='bath'?VL.corner(c,'bath',room,k,{keep:true}):HOM.shower(c,room,[k],kind); if(!tub) return null; wcs++; const w=VL.wc(c,room,{lines:false});
+    if(!w.toilet){ for(const it of c.items.slice(n0)) c.drop(it); return null; } return {tub,w,n0}; };
+  // (the loo and the basin tried round at most eight of them: each try is a dear one)
+  let second=null; for(const q of tries){ if(wcs>=8) break; const g=lay(q); if(!g) continue; if(g.w.basin) return g; if(!second) second=q; for(const it of c.items.slice(g.n0)) c.drop(it); }
+  return second?lay(second):null; };
+// a bathroom as VL.bath makes it (the same return, the same 'Wash your face'), laid out by HOM.layBath; VL.bath's own way (and
+// then HOM.unclip) when even the loo will not go in
+HOM.bath=(c,room,o={})=>{ const g=HOM.layBath(c,room,o);
+  if(g){ const {tub,w}=g,b=w.basin||null; if(b) VL.above(c,b,'mirror',1.15,{w:.5,h:.6}); VL.wall(c,'radiator',room,['left','right','back','front'],{w:.5},[.5,.3,.7]);
+    if(o.use!==false) VL.lookAt(c,b||tub||w.toilet,typeof o.use==='string'?o.use:b?'Wash your face':'Look around',o.lines||VL.SAY.bath); return {tub,toilet:w.toilet,basin:b}; }
+  const B=VL.bath(c,room,o),m=HOM.unclip(c); for(const k of ['toilet','basin','tub']) if(B[k]&&m.has(B[k])) B[k]=m.get(B[k]); return B; };
+// after the toolkit's own bathrooms (the flats'): a bathroom with a loo or a basin standing inside the shower's glass (the
+// shower is solid only along its two tiled sides), or a shower room with no shower in it, is laid out again by HOM.layBath,
+// its uses moved with the pieces; kept as it was when the loo and the basin will not both go back in. Returns old piece -> new
+HOM.unclip=c=>{ const moved=new Map(),inR=(it,r)=>it.x>r.x0&&it.x<r.x1&&it.z>r.z0&&it.z<r.z1,FIX=['shower','hom_cubicle','bath','toilet','basin','hom_wet'],wet=it=>it.kind==='toilet'||it.kind==='basin',shw=it=>it.kind==='shower'||it.kind==='hom_cubicle';
+  const hit=(it,s)=>{ const cs=cos(s.yaw),sn=sin(s.yaw),e=s.F.w/2-.04; return c.obbs(it).some(b=>{ const cy=cos(b.yaw||0),sy=sin(b.yaw||0);
+    return [[0,0],[-1,-1],[1,-1],[1,1],[-1,1]].some(([a,e])=>{ const dx=b.x+a*b.hx*cy+e*b.hz*sy-s.x,dz=b.z-a*b.hx*sy+e*b.hz*cy-s.z; return abs(dx*cs-dz*sn)<e&&abs(dx*sn+dz*cs)<e; }); }); };
+  const clips=s=>c.items.some(it=>wet(it)&&hit(it,s));
+  c.rooms.forEach((r,room)=>{ const its=c.items.filter(it=>inR(it,r)&&FIX.includes(it.kind)),sh=its.filter(shw);
+    const bad=sh.some(clips)||/shower|bath/.test(r.name||'')&&!its.some(it=>shw(it)||it.kind==='bath')&&its.some(it=>it.kind==='toilet')&&its.some(it=>it.kind==='basin');
+    if(!bad) return; const keep=its.map(it=>[it,it.kind,it.x,it.z,it.yaw,it.o]),us=c.uses.filter(u=>its.includes(u.it)),mir=c.items.filter(m=>m.kind==='mirror'&&inR(m,r)); for(const it of [...its,...mir]) c.drop(it);
+    // (dropping the pieces takes their uses with them; they go back afterwards, at wherever the pieces now are)
+    const g=HOM.layBath(c,room,{shower:!its.some(it=>it.kind==='bath')}); c.uses.push(...us);
+    if(!g||!g.w.basin){ if(g) for(const it of c.items.slice(g.n0)) c.drop(it); for(const [it,k,x,z,yaw,o] of keep){ const q=c.put(k,x,z,yaw,o); moved.set(it,q); for(const u of us) if(u.it===it) u.it=q; if(k==='basin'&&mir.length) VL.above(c,q,'mirror',1.15,{w:.5,h:.6}); } c.ver++;
+      // nothing better goes in: the loo or the basin standing in the glass is moved on its own, along the walls, to the first place clear of it
+      const S2=c.items.filter(q=>shw(q)&&inR(q,r));
+      for(const it of c.items.filter(q=>wet(q)&&inR(q,r)&&S2.some(s=>hit(q,s)))){ const u2=c.uses.filter(u=>u.it===it),mi=it.kind==='basin'?c.items.filter(m=>m.kind==='mirror'&&inR(m,r)):[],[k,x,z,yaw,o]=[it.kind,it.x,it.z,it.yaw,it.o];
+        for(const q of [it,...mi]) c.drop(q); let q=null;
+        for(const sd of ['back','front','left','right']){ for(const t of [.15,.3,.5,.7,.85]){ const p=c.fit(k,room,sd,t,{...o}); if(p&&!S2.some(s=>hit(p,s))){ q=p; break; } if(p) c.drop(p); } if(q) break; }
+        if(!q) q=c.put(k,x,z,yaw,o); for(const [a,b] of moved) if(b===it) moved.set(a,q); for(const u of u2){ if(q.x!==x||q.z!==z){ const [ux,uz]=VL.front(c,q,.45); u.x=ux; u.z=uz; } u.it=q; } c.uses.push(...u2);
+        if(mi.length) VL.above(c,q,'mirror',1.15,{w:.5,h:.6}); c.ver++; }
+      return; }
+    const nw={shower:g.tub,hom_cubicle:g.tub,bath:g.tub,toilet:g.w.toilet,basin:g.w.basin,hom_wet:g.tub}; VL.above(c,g.w.basin,'mirror',1.15,{w:.5,h:.6});
+    for(const [it,k] of keep) moved.set(it,nw[k]); for(const u of us){ const q=nw[u.it.kind]||g.w.basin,[x,z]=VL.front(c,q,.45); u.x=x; u.z=z; u.it=q; } c.ver++; });
+  return moved; };
 HOM.lookAt=(c,it,dx,label,lines,o={})=>{ if(!it) return null; const [x,z]=HOM.at(c,it,dx,o.d??.45); return VL.look(c,x,z,label,lines,{it,...o}); };
+// the same from the farthest of these distances out where somebody can stand (a painting seen from across the room)
+HOM.lookFree=(c,it,label,lines,ds=[1.2,.9,.6],o={})=>{ if(!it) return null; for(const d of ds){ const [x,z]=HOM.at(c,it,0,d); if(c.canStand(x,z,.25)) return VL.look(c,x,z,label,lines,{it,...o}); } return HOM.lookAt(c,it,0,label,lines,{...o,d:.45}); };
+// a big picture on the first wall of these rooms that will take one, the larger size first. Returns it or null
+HOM.art=(c,rooms,frame,sizes=[[1.3,.8],[1.0,.65]])=>{ for(const [w,h] of sizes) for(const r of rooms){ if(r===undefined||r===null) continue; for(const sd of ['back','left','right']) for(const t of [.5,.3,.7]){ const a=c.hang('picture',r,sd,t,1.45,{w,h,frame}); if(a) return a; } } return null; };
 // make a cup of tea: a small heal, and not too often
-HOM.tea=(c,x,z,o={})=>{ let last=-99; return c.use(x,z,{label:o.label||'Make a cup of tea',it:o.it,r:o.r??1.2,act(){ if(GAME.t-last<25){ UI.say('',pick(o.wait||HOM.SAY.teaWait,R),2800); return; } last=GAME.t; sfx.click(); const hp=o.hp??8; PL.hp=min(100,PL.hp+hp); UI.toast(`+${hp} health`); UI.say('',pick(o.lines||HOM.SAY.tea,R),3600); }}); };
+HOM.tea=(c,x,z,o={})=>{ let last=-99; return c.use(x,z,{label:o.label||'Make a cup of tea',it:o.it,r:o.r??1.2,act(){ if(GAME.t-last<25){ UI.say('',pick(o.wait||HOM.SAY.teaWait,R),2800); return; } last=GAME.t; sfx.click(); const got=VL.freeHeal(o.hp??8); if(got>0) UI.toast(`+${got} health`); UI.say('',pick(o.lines||HOM.SAY.tea,R),3600); }}); };
 
 // ================================================================ a family terrace: VEN.house (two floors, the stairs at the back)
 HOM.SUR=['Pickering','Mossop','Threlfall','Ackroyd','Duckett','Pennock','Copley','Gristwood','Ormerod','Tranter','Bottomley','Fairhurst','Lumb','Sowerby','Clegg','Henshaw','Bramwell','Nuttall','Kettlewell','Haworth','Royle','Entwistle','Pilling','Scaife'];
@@ -270,7 +415,7 @@ Object.assign(HOM.SAY,{
   sick:['I’m off school. I’m very ill. I could probably manage some ice cream.','I had a temperature this morning. Now I’ve got a temperature and nothing on the telly.','Is it home time yet? For everyone else, I mean.','I’m not allowed out of bed. I’m allowed a bucket. It’s not the same.'],
   kidDesk:['Do you know what seven eights are? Nobody in this house does.','It’s a project on the volcano. I’ve put that it’s big and hot. I’m waiting to see if that’s enough.','I’m nearly finished. I’ve done the date and underlined it.','Homework is when school follows you home and sits on your chest.'],
   kidBreakfast:['I’m having the cereal with the toy in. Eleven boxes and I’ve still not got the toy.','Can we have pancakes? It’s not Pancake Day. It could be, if we believed.','I’m not hungry. I’ll be hungry at exactly ten past nine, in maths.'],
-  gran:F=>['I’ve come round to look after the house. The house is looking after me.','In my day the volcano was a proper volcano. Ash on your cornflakes every morning.','I’ve brought a cake. Don’t tell them it’s from the shop.','Sit down, you look peaky. Everybody looks peaky these days. It’s the sulphur.','I’m not asleep. I’m resting my eyes. They’re very tired eyes; they’ve seen a lot.',
+  gran:F=>['I’ve come round to look after the house. The house is looking after me.','In my day the volcano was a proper volcano. Ash on your cornflakes every morning.','I’ve brought a cake. Don’t tell them it’s from the shop.','Sit down, you look peaky. Everybody looks peaky these days. It’s the sulphur.','I wasn’t asleep. I was listening with my eyes shut. It’s more efficient.',
     F.kids[0]?`${F.kids[0].first} is going to be a doctor. Or a dinosaur. It changes on a Wednesday.`:`They’ve no children, you know. I’ve stopped asking. I’ve started hinting.`],
   baby:['(The baby looks at you as if you owe it money.)','(A small fist waves. It may be a greeting. It may be a threat.)','(The baby says something that sounds a lot like “no”.)','(The baby is asleep, and snoring like a very small ferry.)'],
   books:['A row of thrillers with the endings folded down, so nobody has to sit through the middle.','A dictionary with the rude words underlined. In pencil, so they can be rubbed out before Gran visits.','“Tide Tables, 1994”. Still consulted. The tides have not been told.','A photo album labelled “HOLIDAYS”. Inside: one holiday, very thoroughly.'],
@@ -286,6 +431,7 @@ Object.assign(HOM.SAY,{
   records:['You put a record on. It is brass bands. It is always brass bands.','The needle finds the groove, then the crackle, then, eventually, a trumpet.','“Sea Shanties for Lovers”. It is exactly as you fear.'],
   globe:['You spin the globe. It stops on the sea. It nearly always stops on the sea; there is a lot of it.','The island is on the globe as a speck. Somebody has ringed it in biro and written “US”.','Half the countries on this globe have changed their names. The globe has not been told.'],
   dresser:['A jewellery box that plays a tune when it opens. Half a tune. It gave up in about 1990.','Perfume called “Evening in Paris”. It has been evening in this bedroom for thirty years.','Hairbrushes, cufflinks, and a lighthouse made of shells.'],
+  boxes:['Boxes marked “XMAS”, “XMAS 2” and “DO NOT THROW OUT (WHY?)”.','School reports going back to 1983. “Could try harder”, every year, in four different hands.','A foot spa in its box, a bread maker in its box, and the box the telly came in, kept in case the telly wants to go back.'],
 });
 // a person's lines for what they are doing now (the shared ones rotated so no two people open the same way)
 HOM.lines=(F,p,act,c)=>{ const rot=(a,s)=>{ const k=a.length?(s>>>0)%a.length:0; return a.slice(k).concat(a.slice(0,k)); },h=c.hour,ph=h<6.5||h>=22.5?'night':h<8.75?'morning':h<15.5?'day':h<18.5?'after':h<19.5?'dinner':'evening',S=HOM.SAY;
@@ -335,7 +481,7 @@ HOM.put=(c,R,F,e)=>{ const p=e.p,act=e.act,asleep=act==='bed'||act==='shift'||ac
     case 'arm': n=sit([R.arm,R.sofa]); break;
     case 'toys': n=(R.toys&&(stand(R.toys,.42,0)||stand(R.toys,.42,.4)))||sit([R.sofa]); break;
     case 'hall': break;
-    case 'bed': case 'shift': case 'late': case 'sick': case 'lie': { const b=R.bedOf&&R.bedOf(p); if(b&&(b.top||HOM.free(b.bed,0)||b.dx)) n=HOM.sleeper(c,b.bed,{...o,top:b.top},b.dx||0); break; }
+    case 'bed': case 'shift': case 'late': case 'sick': case 'lie': { const b=R.bedOf&&R.bedOf(p); if(b&&b.top) n=HOM.sleeper(c,b.bed,{...o,top:true},0); else if(b&&(HOM.free(b.bed,0)||(b.bed.o.w??1)>1.2)) n=HOM.lie(c,R,b.bed,o); break; }
     case 'cot': if(HOM.free(R.crib,0)) n=c.sit(R.crib,0,o); break;
     case 'desk': { const d=R.deskOf&&R.deskOf(p); if(d&&HOM.free(d.chair,0)) n=c.sit(d.chair,0,o); break; }
     case 'iron': if(R.iron) n=stand(R.iron,.4,0,'work'); break;
@@ -353,7 +499,7 @@ HOM.desk=(c,room,o={})=>{ const w=o.w||1.0,d=o.d||.55; for(const s of o.sides||[
 HOM.extra=(c,id,type,S,F,R)=>{ const r=c.R(id),area=(r.x1-r.x0)*(r.z1-r.z0),sit=[];
   const group=(n)=>{ const so=VL.wall(c,'sofa',id,['back','left','right','front'],{n,col:S.sofa},[.5,.35,.65]); if(!so) return null; const [tx,tz]=c.at(so,0,1.05); c.tryPut('coffeetable',tx,tz,so.yaw,{w:n*.38,into:so,col:S.wood}); c.put('rug',tx,tz,so.yaw,{w:n*.62+.9,d:1.8,col:S.rug});
     for(const sd of [1,-1]){ const [ax,az]=c.at(so,sd*(n*.31+.75),1.0),a=c.tryPut('armchair',ax,az,so.yaw-sd*1.25,{col:S.arm}); if(a){ sit.push(a); break; } } sit.push(so); return so; };
-  if(type==='dining room'){ R.dtable=VL.table(c,id,{w:area>13?1.6:1.3,d:.85,n:area>13?6:4,chair:'dining',col:S.wood,chairCol:S.wood,seat:S.seat,cloth:S.cloth}); }
+  if(type==='dining room'){ R.dtable=HOM.table(c,id,{w:area>13?1.6:1.3,d:.85,n:area>13?6:4,chair:'dining',col:S.wood,chairCol:S.wood,seat:S.seat,cloth:S.cloth}); }
   else if(type==='front room'){ R.sofa2=group(2); const fire=['left','right','back','front'].reduce((f,sd)=>f||(R.sofa2&&VL.sideOf(R.sofa2)===sd?null:c.fit('hom_fire',id,sd,.5,{col:S.fireCol,top:S.wood})),null);
     const ck=fire?null:c.hang('clock',id,'left',.5,1.9)||c.hang('clock',id,'right',.5,1.9); if(fire) HOM.lookAt(c,fire,0,'Look at the mantelpiece',HOM.SAY.best,{d:.4}); else if(ck) HOM.lookAt(c,ck,0,'Listen to the clock',HOM.SAY.best,{d:.5}); }
   else if(type==='playroom'){ R.toys=VL.wall(c,'hom_toys',id,['left','right','back','front'],{},[.2,.8,.5]); if(R.toys) HOM.lookAt(c,R.toys,0,'Look in the toy box',HOM.SAY.toys);
@@ -379,8 +525,9 @@ HOM.house0=(c,F,S)=>{ const {x0,x1}=c,d=c.doors[0],E=HOM.sched(c,F).filter(e=>e.
   const lit=(kind,k,on)=>({kind,col:'warm',k:night&&!on?k*.4:k,sp:4.4});
   // does the street door get a hallway of its own (the rooms beside it wide enough), or open straight into the front room?
   const Z=HOM.zs(c,{ch:1.2,minF:2.4}); let entry=false;
-  if(d&&Z.fd>=2.4){ const [a,b]=HOM.ab(c,d),wl=a-x0,wr=x1-b; entry=wl>0&&wr>0?max(wl,wr)>=3.2:wl>0?wl>=3:wr>=3; }
-  const P=HOM.plan(c,{door:entry,ch:1.2,minF:2.4,hall:{name:'hall',floor:S.hallF,wall:S.hallW,light:{...lit('pendant',1.2,E.length),sp:5.5}},entry:{name:'hallway'}}); c.way();
+  // (a room beside the hallway may be as narrow as 2 m, a box room: else the hallway swallows it and comes out as wide as a room)
+  if(d&&Z.fd>=2.4){ const [a,b]=HOM.ab(c,d,{minW:2.0}),wl=a-x0,wr=x1-b; entry=wl>0&&wr>0?max(wl,wr)>=3.2:wl>0?wl>=3:wr>=3; }
+  const P=HOM.plan(c,{door:entry,ch:1.2,minF:2.4,minW:2.0,hall:{name:'hall',floor:S.hallF,wall:S.hallW,light:{...lit('pendant',1.2,E.length),sp:5.5}},entry:{name:'hallway'}}); c.way();
   const mk=(r,name,o)=>c.room(r[0],r[1],r[2],r[3],{name,...o}),H=c.R(P.H);
   let kit=null,loo=null,util=null,dine=null,live=null; const rooms=[],X=[];
   // the rooms beyond kitchen, living room and dining room get a purpose: the front room kept for best, a playroom while the
@@ -400,21 +547,24 @@ HOM.house0=(c,F,S)=>{ const {x0,x1}=c,d=c.doors[0],E=HOM.sched(c,F).filter(e=>e.
       else util=mk(q,'utility room',{floor:'lino',wall:S.kitW,light:lit('tube',1.2)}); } }
   // the front: the living room the biggest; a deep side room becomes a dining room and the room in front of it
   const fronts=[],addF=r=>{ if(HOM.W(r)>8.6) HOM.cutX(c,r,[.56,.44]).forEach(q=>fronts.push(q)); else fronts.push(r); };
-  if(P.fl){ const fl=P.fl; if(HOM.D(fl)>=6.2&&dine===null){ const zz=fl[1]+HOM.D(fl)*.45; addX([fl[0],fl[1],fl[2],zz],['dining room']); addF([fl[0],zz,fl[2],fl[3]]); } else addF(fl); }
+  if(P.fl){ const fl=P.fl; if(HOM.D(fl)>=6.2&&HOM.W(fl)>=2.8&&dine===null){ const zz=fl[1]+HOM.D(fl)*.45; addX([fl[0],fl[1],fl[2],zz],['dining room']); addF([fl[0],zz,fl[2],fl[3]]); } else addF(fl); }
   if(P.fr) addF(P.fr); P.front.forEach(addF); fronts.sort((p,q)=>HOM.A(q)-HOM.A(p));
   if(fronts.length) live=mk(fronts[0],'living room',{floor:S.liveF,wall:S.liveW,light:lit('pendant',1.25)});
   else live=VL.dress(c,P.H,{name:'living room',floor:S.liveF,wall:S.liveW});
-  for(const r of fronts.slice(1)) addX(r);
+  for(const r of fronts.slice(1)) addX(r,HOM.W(r)<2.6?['study','library']:undefined);
   const best=X.find(x=>x.t==='front room')?.id??null,play=X.find(x=>x.t==='playroom')?.id??null,study=X.find(x=>x.t==='study')?.id??null,music=X.find(x=>x.t==='music room')?.id??null;
   rooms.push(kit,...X.map(x=>x.id),util,loo,live);
   const halls=[P.H,P.V].filter(x=>x!==null),left=HOM.connect(c,rooms,halls),all=[...halls,...rooms.filter(x=>x!==null)];
   for(const r of left){ const nb=all.find(q=>q!==r&&HOM.share(c,r,q)>=1.1); if(nb!==undefined) c.link(r,nb,{door:true,w:.8}); }
-  R.main=live; R.roomFor=act=>['cook','kettle','insomnia','table','dine'].includes(act)&&kit!==null?kit:live;
+  R.main=live; R.roomFor=act=>act==='hall'?P.V??P.H:['cook','kettle','insomnia','table','dine'].includes(act)&&kit!==null?kit:live;
   // ---- the pieces people sit on: the kitchen and its table, the living room, the dining table, the front room's sofa, the study desk
+  // (an island only where it leaves room for a table to eat at: a dining room, or a big kitchen)
   let K={units:null,fridge:null,table:null,kdx:0};
-  if(kit!==null){ K=HOM.kitchen(c,kit,{col:S.units,top:S.top,tcol:S.wood,n:dine!==null?2:min(4,max(2,F.ad.length+F.kids.length)),seat:S.seat,island:S.era===1||S.era===2}); R.units=K.units; R.ktable=K.table; R.kdx=K.kdx; }
+  if(kit!==null){ const kq=c.R(kit); K=HOM.kitchen(c,kit,{col:S.units,top:S.top,tcol:S.wood,n:dine!==null?2:min(4,max(2,F.ad.length+F.kids.length)),seat:S.seat,island:(S.era===1||S.era===2)&&(dine!==null||(kq.x1-kq.x0)*(kq.z1-kq.z0)>=24)}); R.units=K.units; R.ktable=K.table; R.kdx=K.kdx; }
   const L=HOM.living(c,live,{col:S.sofa,wood:S.wood,rug:S.rug,big:c.R(live).x1-c.R(live).x0>5,fireCol:S.fireCol,armCol:S.arm}); R.sofa=L.sofa; R.arm=L.arm;
   const sitX=[]; for(const x of X) sitX.push(...HOM.extra(c,x.id,x.t,S,F,R));
+  // nowhere to eat yet (a galley kitchen, a dining room the table would not go in): a small table wherever it will go
+  if(!R.ktable&&!R.dtable) for(const q of [kit,dine,live]) if(q!==null&&!R.ktable){ R.ktable=HOM.table(c,q,{w:1.0,d:.75,n:min(4,max(2,F.ad.length+F.kids.length)),chair:'dining',col:S.wood,seat:S.seat}); }
   // ---- the family, sitting
   for(const e of E) if(HOM.SITS.has(e.act)) HOM.put(c,R,F,e);
   VL.seats(c,[R.sofa,R.arm,...sitX,...(R.ktable?.chairs||[]),...(R.dtable?.chairs||[])]);
@@ -422,7 +572,7 @@ HOM.house0=(c,F,S)=>{ const {x0,x1}=c,d=c.doors[0],E=HOM.sched(c,F).filter(e=>e.
   if(K.units){ const [tx,tz]=HOM.at(c,K.units,K.kdx,.45); HOM.tea(c,tx,tz,{it:K.units}); }
   if(K.fridge) HOM.lookAt(c,K.fridge,0,'Look at the fridge door',HOM.SAY.fridge);
   HOM.lookAt(c,L.tv,0,'Watch the telly',HOM.SAY.telly); if(L.fire) HOM.lookAt(c,L.fire,0,'Look at the photos',HOM.SAY.photos(F)); if(L.shelf) HOM.lookAt(c,L.shelf,0,'Look at the books',HOM.SAY.books);
-  if(play===null&&F.kids.some(k=>k.age<10)){ R.toys=VL.wall(c,'hom_toys',live,['left','right','back','front'],{},[.15,.85,.3,.7,.5]); if(R.toys) HOM.lookAt(c,R.toys,0,'Look in the toy box',HOM.SAY.toys); }
+  if(play===null&&F.kids.some(k=>k.age<10)){ R.toys=HOM.wallFree(c,'hom_toys',live,['left','right','back','front'],{},[.15,.85,.3,.7,.5]); if(R.toys) HOM.lookAt(c,R.toys,0,'Look in the toy box',HOM.SAY.toys); }
   const china=dine!==null?dine:best; if(china!==null){ const cab=VL.wall(c,'cabinet',china,['back','left','right','front'],{col:S.wood,goods:'jars'}); if(cab){ HOM.lookAt(c,cab,0,'Look at the good china',HOM.SAY.china); VL.above(c,cab,'picture',1.95,{w:.6,h:.4}); } }
   if(F.piano&&music===null){ const pr=best!==null?best:dine!==null?dine:live,pi=VL.wall(c,'piano',pr,['left','right','back','front'],{col:S.wood}); if(pi) HOM.lookAt(c,pi,0,'Play the piano',HOM.SAY.piano,{sfx:'ping'}); }
   if(loo!==null){ const w=VL.wc(c,loo,{lines:false}); if(w.toilet) HOM.lookAt(c,w.toilet,0,'Read the loo book',HOM.SAY.loo,{d:.25}); if(w.basin) HOM.lookAt(c,w.basin,0,'Wash your hands',VL.SAY.wc); }
@@ -432,8 +582,10 @@ HOM.house0=(c,F,S)=>{ const {x0,x1}=c,d=c.doors[0],E=HOM.sched(c,F).filter(e=>e.
   const V=P.V!==null?P.V:entry?P.H:live,vr=c.R(V),corridor=V!==live;
   const ct=corridor?VL.wall(c,'hom_console',V,['left','right','back'],{w:vr.z1-vr.z0>3?1:.8},[.5,.4,.6,.3,.7]):null;
   if(ct){ HOM.lookAt(c,ct,0,'Look at the hall table',HOM.SAY.hallTable,{d:.35}); VL.above(c,ct,'mirror',1.15,{w:.5,h:.6}); }
-  if(!L.fire){ const ph=c.hang('picture',V,'left',.5,1.45,{w:.5,h:.4})||c.hang('picture',V,'right',.5,1.45,{w:.5,h:.4})||c.hang('picture',P.H,'back',.3,1.45,{w:.5,h:.4})||c.hang('picture',live,'left',.5,1.45,{w:.6,h:.45});
-    if(ph) HOM.lookAt(c,ph,0,'Look at the family photos',HOM.SAY.photos(F),{d:.4}); }
+  // (the photos where you can stand to look at them: not over the sofa, nor over somebody's chair)
+  if(!L.fire) for(const [q,sd,t] of [[V,'left',.5],[V,'right',.5],[P.H,'back',.3],[P.H,'back',.7],[live,'left',.5],[live,'right',.5],[live,'left',.25],[live,'right',.75],[live,'back',.5],[live,'back',.2]]){
+    const ph=c.hang('picture',q,sd,t,1.45,{w:q===live?.6:.5,h:q===live?.45:.4}); if(!ph) continue; const [x,z]=HOM.at(c,ph,0,.4);
+    if(HOM.clear(c,x,z)){ HOM.lookAt(c,ph,0,'Look at the family photos',HOM.SAY.photos(F),{d:.4}); break; } c.drop(ph); }
   // ---- the rest of the furniture
   if(kit!==null){ VL.wall(c,'radiator',kit,['left','right','front','back'],{w:.7,keep:false},[.5,.3,.7]); c.hang('clock',kit,'left',.5,2.0)||c.hang('clock',kit,'right',.5,2.0); }
   if(dine!==null){ VL.wall(c,'radiator',dine,['left','right','back','front'],{w:.8,keep:false},[.5,.3,.7]); c.hang('picture',dine,'back',.5,1.45,{w:.8,h:.55}); }
@@ -465,21 +617,23 @@ HOM.house1=(c,F,S)=>{ const night=c.night,E=HOM.sched(c,F).filter(e=>e.f===1),R=
   const groups=K.length<=avail?K.map(k=>[k]):avail>0?[...K.slice(0,avail-1).map(k=>[k]),K.slice(avail-1)]:[]; groups.sort((p,q)=>q.length-p.length);
   const lit=()=>({kind:'pendant',col:'warm',k:night?.45:1.2,shade:0xe9dcc2,sp:4.4}),mk=(r,name,wall)=>c.room(r[0],r[1],r[2],r[3],{name,floor:S.bedF,wall,light:lit()});
   const mid=master?mk(master.r,'bedroom',S.bedW[0]):null,kidRooms=groups.map((g,i)=>mk(rs[i].r,g.length>1?'children’s room':`${g[0].first}’s room`,S.kidW[i%S.kidW.length]));
-  const spare=rs.slice(groups.length).map((q,i)=>mk(q.r,i===0&&F.wfh?'study':i===0?'spare room':'box room',S.bedW[(i+1)%S.bedW.length]));
+  // rooms nobody sleeps in every night: the study (working from home) or the spare room, then a guest room, then the box room
+  const spare=rs.slice(groups.length).map((q,i)=>mk(q.r,[F.wfh?'study':'spare room','guest room','box room','spare room','box room'][i%5],S.bedW[(i+1)%S.bedW.length]));
   const bath=baths.map(r=>c.room(r[0],r[1],r[2],r[3],{name:'bathroom',floor:'tile',wall:'white',light:{kind:'panel',col:'neutral',k:night?.5:1.3,sp:4.4}}));
   const left=HOM.connect(c,[mid,...kidRooms,...spare,...bath],[P.H]),all=[P.H,mid,...kidRooms,...spare,...bath].filter(x=>x!==null);
   for(const r of left){ const nb=all.find(q=>q!==r&&HOM.share(c,r,q)>=1.1); if(nb!==undefined) c.link(r,nb,{door:true,w:.8}); }
   const bedOf=new Map(),deskOf=new Map(),roomOf=new Map(),freeBeds=[],desks=[],toyRooms=[];
   // ---- beds, desks, the cot, the bathroom
   if(mid!==null){ const B=HOM.bedroom(c,mid,{w:1.5,frame:S.wood,cover:S.cover,store:false}); F.ad.forEach((a,i)=>{ bedOf.set(a,{bed:B.bed,dx:F.ad.length>1?(i?.33:-.33):0}); roomOf.set(a,mid); }); freeBeds.push(B.bed);
-    if(F.baby) R.crib=VL.wall(c,'hom_crib',mid,['left','right','front','back'],{},[.3,.7,.5,.15,.85]); }
+    // (the cot clear of the way round the big bed: whoever sleeps on the far side must be reachable)
+    if(F.baby){ const g=HOM.guard(c,HOM.bedSides(c,B.bed)); R.crib=VL.wall(c,'hom_crib',mid,['left','right','front','back'],{},[.3,.7,.5,.15,.85]); HOM.unguard(c,g); } }
   groups.forEach((g,i)=>{ const id=kidRooms[i],B=HOM.bedroom(c,id,{bunk:g.length>1,w:.95,frame:g.length>1?FM.pine:S.wood,cover:[0x3f7ab0,0xc2452a,0x5d9a4a,0xd9a62e,0x8a5ab0][(g[0].seed>>>3)%5],store:false});
     g.forEach((k,j)=>{ roomOf.set(k,id); if(j<2&&B.bed) bedOf.set(k,{bed:B.bed,top:j===1}); }); if(B.bed) freeBeds.push(B.bed);
     if(g.length>2){ const b2=VL.wall(c,'bed',id,['left','right','back','front'],{w:.9},[.5,.3,.7,.15,.85]); if(b2){ bedOf.set(g[2],{bed:b2}); freeBeds.push(b2); } }
     const ds=HOM.desk(c,id,{w:1.0,d:.55,col:FM.pine,chairCol:[0xc2452a,0x3f7ab0,0x5d9a4a][i%3]}); if(ds){ g.forEach(k=>deskOf.set(k,ds)); desks.push(ds); } if(g.some(k=>k.age<10)) toyRooms.push(id); });
   spare.forEach(id=>{ const r=c.R(id); if(r.name==='study'){ const ds=HOM.desk(c,id,{pc:1,w:1.3,d:.65,col:S.wood,chair:'officechair'}); if(ds){ F.ad.forEach(a=>deskOf.set(a,ds)); R.study=ds; } }
-    else if(r.name==='spare room'&&min(r.x1-r.x0,r.z1-r.z0)>=2.3){ const B=HOM.bedroom(c,id,{w:.95,frame:S.wood,store:false}); if(B.bed) freeBeds.push(B.bed); } });
-  const tubs=[]; for(const b of bath){ const X=VL.bath(c,b); if(!R.basin) R.basin=X.basin; if(X.tub&&X.tub.kind==='bath') tubs.push(X.tub); }
+    else if((r.name==='spare room'||r.name==='guest room')&&min(r.x1-r.x0,r.z1-r.z0)>=(r.name==='guest room'?2.0:2.3)){ const B=HOM.bedroom(c,id,{w:r.name==='guest room'&&min(r.x1-r.x0,r.z1-r.z0)>=3.0?1.4:.95,frame:S.wood,cover:S.cover,store:false}); if(B.bed) freeBeds.push(B.bed); } });
+  const tubs=[]; for(const b of bath){ const X=HOM.bath(c,b); if(!R.basin) R.basin=X.basin; if(X.tub&&X.tub.kind==='bath') tubs.push(X.tub); }
   R.main=P.H; R.bedOf=p=>bedOf.get(p); R.deskOf=p=>deskOf.get(p); R.roomFor=(act,p)=>roomOf.get(p)??P.H;
   // ---- the family lying and sitting, then the beds and chairs nobody is in
   for(const e of E) if(HOM.SITS.has(e.act)) HOM.put(c,R,F,e);
@@ -487,14 +641,15 @@ HOM.house1=(c,F,S)=>{ const night=c.night,E=HOM.sched(c,F).filter(e=>e.f===1),R=
   const guard=HOM.guard(c,freeBeds.concat([...bedOf.values()].map(b=>b.bed)).filter((b,i,a)=>b&&a.indexOf(b)===i).flatMap(b=>HOM.bedSides(c,b)));
   // ---- things to press E at: homework, toy boxes, the dressing table, the ironing, the bath
   desks.forEach(ds=>HOM.lookAt(c,ds.desk,-.3,'Look at the homework',HOM.SAY.homework,{d:.25})); if(R.study) HOM.lookAt(c,R.study.desk,.35,'Look at the desk',HOM.SAY.bills,{d:.3});
-  toyRooms.forEach(id=>{ const t=VL.wall(c,'hom_toys',id,['left','right','front','back'],{},[.2,.8,.5]); if(t) HOM.lookAt(c,t,0,'Look in the toy box',HOM.SAY.toys); });
+  groups.forEach((g,i)=>{ const id=kidRooms[i]; HOM.storage(c,id,{dresser:false,frame:g.length>1?FM.pine:S.wood}); if(!toyRooms.includes(id)) c.hang('picture',id,'left',.5,1.3,{w:.6,h:.85})||c.hang('picture',id,'right',.5,1.3,{w:.6,h:.85}); });
+  toyRooms.forEach(id=>{ const t=HOM.wallFree(c,'hom_toys',id,['left','right','front','back'],{},[.2,.8,.5,.35,.65]); if(t) HOM.lookAt(c,t,0,'Look in the toy box',HOM.SAY.toys); });
   if(mid!==null){ const st=HOM.storage(c,mid,{frame:S.wood}); R.ward=st.ward; if(st.dresser) HOM.lookAt(c,st.dresser,0,'Look at the dressing table',HOM.SAY.dresser,{d:.35}); }
   for(const id of [...spare,mid]){ if(id===null||R.iron) continue; R.iron=VL.wall(c,'hom_ironing',id,['left','right','back','front'],{},[.5,.3,.7]); if(R.iron){ F.ad.forEach(a=>{ if(!roomOf.has(a)) roomOf.set(a,id); });
     HOM.lookAt(c,R.iron,0,'Look at the ironing',['A basket of ironing the height of a small child. It is growing. Nobody watches it.','A shirt, half ironed. The other half will be done “later”, which is a place, like the mainland.'],{d:.35}); } }
   tubs.forEach(t=>HOM.lookAt(c,t,0,'Look at the bath',HOM.SAY.bathMore,{d:.3}));
   // ---- the rest: wardrobes, posters, the airer and the boxes, the landing
-  groups.forEach((g,i)=>{ const id=kidRooms[i]; HOM.storage(c,id,{dresser:false,frame:g.length>1?FM.pine:S.wood}); if(!toyRooms.includes(id)) c.hang('picture',id,'left',.5,1.3,{w:.6,h:.85})||c.hang('picture',id,'right',.5,1.3,{w:.6,h:.85}); });
-  spare.forEach(id=>{ const r=c.R(id); if(r.name==='study') VL.wall(c,'bookcase',id,['left','right','back','front'],{col:S.wood}); else { HOM.storage(c,id,{dresser:false,frame:S.wood}); VL.wall(c,'hom_airer',id,['left','right','back','front'],{},[.5,.2,.8]); VL.corners(c,'crate',id,{s:.7},['bl','br','fl','fr']); } });
+  spare.forEach(id=>{ const r=c.R(id); if(r.name==='study') VL.wall(c,'bookcase',id,['left','right','back','front'],{col:S.wood}); else if(r.name==='guest room'){ HOM.storage(c,id,{frame:S.wood,dresserP:.5}); c.hang('picture',id,'left',.5,1.45,{w:.6,h:.45})||c.hang('picture',id,'right',.5,1.45,{w:.6,h:.45}); }
+    else { HOM.storage(c,id,{dresser:false,frame:S.wood}); VL.wall(c,'hom_airer',id,['left','right','back','front'],{},[.5,.2,.8]); if(r.name==='box room'){ const b=VL.corners(c,'crate',id,{s:.7},['bl','br','fl','fr']); VL.corners(c,'crate',id,{s:.55},['fr','fl','br']); if(b) HOM.lookAt(c,b,0,'Look in the boxes',HOM.SAY.boxes,{d:.35}); } } });
   VL.wall(c,'radiator',P.H,['back','front','left'],{w:.7,keep:false},[.25,.5,.75]); c.hang('picture',P.H,'front',.3,1.5,{w:.5,h:.4})||c.hang('picture',P.H,'back',.2,1.5,{w:.5,h:.4});
   HOM.unguard(c,guard);
   // ---- the family, standing
@@ -523,7 +678,8 @@ HOM.VSAY={
   art:['A large canvas, mostly grey, with one confident stripe. It is called “Harbour”. It is not obviously a harbour.','A painting of the bay, seen from roughly this window. They bought the view twice.','Blue, then a great deal more blue. The little card says it is about longing.','Somebody’s great-grandfather, in oils, looking disappointed in the furniture.'],
   fish:['Small bright fish, circling with the calm of creatures who have never seen a bill.','One fish is larger than the others and knows it.','The tank hums. The fish ignore you, in a very expensive way.'],
   wine:['Rows of bottles lying down as if they’ve had a long week. None of them is cheaper than your shoes.','A wine fridge with a temperature display, a humidity display and, apparently, opinions.','A note on the door: “Not the good ones. Ask first.”'],
-  scope:['Through the telescope: the marina, a man asleep on a very large boat, and the Halyard beyond.','The whole bay. Somewhere down there is a man with binoculars looking back at you.','You find the lighthouse, then a gull, then the lens cap. It was on the whole time.'],
+  scope:['Through the telescope: the marina, a man asleep on a very large boat, and the Long Span beyond.','The whole bay. Somewhere down there is a man with binoculars looking back at you.','You find the lighthouse, then a gull, then the lens cap. It was on the whole time.'],
+  landing:['The bay from up here: the marina, the Long Span and, very small, the chimneys of Slagside, still going.','Somebody has angled the glass so that Slagside is just out of the picture. Somebody was paid to do that.','The tide is out. From this height the mud looks almost deliberate.'],
   coffee:['The machine hisses, grinds and sighs as if doing you a favour. The coffee is superb.','Espresso, short and fierce. For a moment you feel like a person with a pension.','A small cup of extremely good coffee. You will never afford the machine.'],
   coffeeWait:['Another one and you’ll hear colours.','The machine is still recovering from the last one. So are you.'],
   grand:['You play one chord. The room plays it back, beautifully, and slightly better.','A grand piano, lid up, tuned to within an inch of its life. You play “Chopsticks”. The house forgives you.','The keys are cool and heavy. Somebody dusts these daily. Nobody plays them at all.'],
@@ -542,7 +698,7 @@ HOM.vfam=c=>{ const r=mulberry(((c.seed|0)^0x7a11a)>>>0),sur=HOM.POSH[floor(r()*
   if(k<.72) F.ad.push({fem:false,role:`Mr ${sur}`,seed:(s*31+1)>>>0},{fem:true,role:`Mrs ${sur}`,seed:(s*31+2)>>>0});
   else F.ad.push(k<.88?{fem:true,role:`Ms ${sur}`,seed:(s*31+3)>>>0}:{fem:false,role:`Mr ${sur}`,seed:(s*31+4)>>>0});
   const fem=r()<.5; F.son=r()<.25?{fem,role:fem?'Daughter':'Son',seed:(s*31+5)>>>0,son:true}:null; F.keeper={fem:r()<.8,role:'Housekeeper',seed:(s*31+6)>>>0,keeper:true};
-  F.party=r()<.4; F.grand=r()<.6; F.fish=r()<.5; F.x=['cinema room','gym','wine cellar'][floor(r()*3)]; return F; };
+  F.party=r()<.4; F.grand=r()<.6; F.fish=r()<.5; F.x=['cinema room','gym','wine room'][floor(r()*3)]; return F; };
 HOM.vstyle=c=>{ const r=mulberry(((c.seed|0)^0xb11a5)>>>0),P=a=>a[floor(r()*a.length)],t=floor(r()*3),M={c:0xebe7e0,m:'FLOOR',p:10,a:.35};
   const S=t===0?{floor:'oak',wall:P(['white','plaster']),kitF:M,sofa:P([0xe9e4da,0xcfc6b4,FM.grey]),arm:P([FM.leather,FM.mustard,FM.teal]),wood:FM.oak,units:P([FM.white,0x2b2d30,0x6d7f4a]),top:P([FM.marble,FM.oak]),rug:P([0xd9d3c6,0xbfb6a6,0x8a8f96]),bedF:P(['oak','greycarpet']),bedW:P(['white','grey','sage']),studyW:P(['navy','green','sage'])}
    :t===1?{floor:'stone',wall:P(['plaster','grey','white']),kitF:'stone',sofa:P([FM.grey,0x3a3f46,0xcfc6b4]),arm:P([FM.leather,0x8a3f2a]),wood:FM.walnut,units:P([0x3a3f46,FM.oak,FM.white]),top:P([FM.granite,FM.marble]),rug:P([0x6d6a63,0xbfb6a6,0x7a4a3a]),bedF:P(['greycarpet','oak']),bedW:P(['slate','grey','plaster']),studyW:P(['oxblood','slate','green'])}
@@ -573,7 +729,7 @@ HOM.vput=(c,R,F,e)=>{ const p=e.p,act=e.act,bed=act==='bed',look=HOM.vlook(p,{be
   const sit=list=>HOM.seatIn(c,list.filter(Boolean),o),stand=(it,d,dx,pose)=>{ const s=HOM.stand(c,it,d,dx); return s?c.npc({...o,x:s[0],z:s[1],yaw:s[2],pose:pose||'stand'}):null; },ch=t=>t&&t.chairs||[];
   let n=null;
   switch(act){
-    case 'bed': { const b=p.son?R.bed2:R.master; if(b&&HOM.free(b,0)) n=HOM.sleeper(c,b,o,p.son?0:(F.ad.indexOf(p)?.38:-.38)); else if(b&&!p.son&&F.ad.length>1){ n=HOM.sleeper(c,b,o,.38); } break; }
+    case 'bed': { const b=p.son?R.bed2:R.master; if(b&&(HOM.free(b,0)||(b.o.w??1)>1.2)) n=HOM.lie(c,R,b,o); break; }
     case 'island': n=sit(R.stools||[])||(R.island&&stand(R.island,.4,.5))||(R.units&&stand(R.units,.4,(R.kdx||0)+.62)); break;
     case 'kitchen': n=(R.units&&(stand(R.units,.4,R.units.o.sink??0,'work')||stand(R.units,.4,(R.kdx||0)-.6,'work')))||(R.island&&stand(R.island,.4,0,'work')); break;
     case 'clean': n=(R.dtable&&stand(R.dtable.table,.42,.3,'work'))||(R.shelf&&stand(R.shelf,.4,0,'work'))||(R.island&&stand(R.island,.4,0,'work')); break;
@@ -587,11 +743,14 @@ HOM.vput=(c,R,F,e)=>{ const p=e.p,act=e.act,bed=act==='bed',look=HOM.vlook(p,{be
   }
   if(!n&&act!=='bed'){ const room=R.roomFor(act); const s=room!=null&&HOM.spot(c,room); if(s) n=c.npc({...o,x:s[0],z:s[1],yaw:c.rr(-PI,PI)}); }
   return n; };
+// a wine room: the bottles in glass-fronted fridges round the walls (the back wall first), an oak cask in a corner
+HOM.wineRoom=(c,room,say)=>{ const ws=[]; for(const sd of ['back','left','right']){ const n=min(sd==='back'?3:2,4-ws.length); if(n<1) break; ws.push(...c.along('hom_wine',room,sd,{gap:.05,max:n,pad:.3},{})); }
+  if(ws.length) HOM.lookAt(c,ws[0],0,'Look at the wine',say); VL.corners(c,'barrel',room,{col:0x7a5230,opt:true},['bl','br','fl','fr']); return ws; };
 // the rooms of a villa, by kind: their look (and the light) and how they are furnished
 HOM.vroom=(c,S,name,night)=>{ const L=(kind,k,o={})=>({kind,col:'warm',k:night?k*.5:k,sp:3.8,...o}),M={c:0xebe7e0,m:'FLOOR',p:10,a:.35};
-  return {name,floor:S.floor,wall:S.wall,light:L('spot',1.3),...({kitchen:{floor:S.kitF,light:L('spot',1.35,{col:'neutral'})},cloakroom:{floor:M,wall:'white',light:L('spot',1.15)},'en-suite':{floor:M,wall:'white',light:L('spot',1.2)},bathroom:{floor:M,wall:'white',light:L('spot',1.2)},
+  return {name,floor:S.floor,wall:S.wall,light:L('spot',1.3),...({kitchen:{floor:S.kitF,light:L('spot',1.35,{col:'neutral'})},cloakroom:{floor:M,wall:'white',light:L('spot',1.15)},'en-suite':{floor:M,wall:'white',light:L('spot',1.2)},'shower room':{floor:M,wall:'white',light:L('spot',1.2)},bathroom:{floor:M,wall:'white',light:L('spot',1.2)},
     study:{wall:S.studyW,light:L('pendant',1.15,{shade:0x2b2d33})},'master bedroom':{floor:S.bedF,wall:S.bedW,light:L('pendant',1.0,{sp:4.4})},bedroom:{floor:S.bedF,wall:S.bedW,light:L('pendant',1.0,{sp:4.4})},'dressing room':{floor:S.bedF,wall:S.bedW,light:L('spot',1.2)},
-    'cinema room':{floor:'carpet',wall:'navy',light:L('spot',.75)},gym:{floor:'rubber',wall:'white',light:L('panel',1.35,{col:'neutral'})},'wine cellar':{floor:'stone',wall:'brick',light:L('spot',.9)},
+    'cinema room':{floor:'carpet',wall:'navy',light:L('spot',.75)},gym:{floor:'rubber',wall:'white',light:L('panel',1.35,{col:'neutral'})},'wine room':{floor:'stone',wall:'brick',light:L('spot',.9)},
     'dining room':{light:L('pendant',1.25,{shade:0xc9a24a,sp:4.4})},'sitting room':{light:L('spot',1.25)},landing:{light:L('spot',1.2,{sp:4.6})},stairs:{light:L('spot',1.1)}}[name]||{})}; };
 // cut [x0,x1] into pieces of the given widths (the last one takes the rest); snap: move the cuts onto window bays
 HOM.cuts=(c,a,b,ws,snap)=>{ const xs=[a]; let x=a; for(let i=0;i<ws.length-1;i++){ x+=ws[i]; xs.push(snap?c.snapX(x,.4):x); } xs.push(b); return xs; };
@@ -603,7 +762,9 @@ HOM.float=(c,room,S,dir=1,at)=>{ const r=c.R(room),cx=at?at[0]:(r.x0+r.x1)/2,cz=
   for(const sd of [-1,1]){ const [ax,az]=c.at(sofa,sd*(n*.31+.95),1.2),a=c.tryPut('armchair',ax,az,yaw-sd*PI/2,{col:S.arm,keep:kp}); if(a) arms.push(a); }
   return {sofa,arms}; };
 // something standing just inside the front windows (the villas' street wall is glass from the floor up), facing out
-HOM.window=(c,room,kind,o={},ts=[.12,.88,.25,.75,.5],dir=1)=>{ const r=c.R(room),d=(o.d??FURN[kind].d??.5)/2+.3; for(const t of ts){ const it=c.tryPut(kind,lerp(r.x0+.5,r.x1-.5,t),dir>0?r.z1-d:r.z0+d,dir>0?0:PI,{keep:true,...o}); if(it) return it; } return null; };
+// (o.look: how far behind it, into the room, its look use goes; only where somebody can stand there, clear of other uses)
+HOM.window=(c,room,kind,o={},ts=[.12,.88,.25,.75,.5],dir=1)=>{ const {look,...q}=o,r=c.R(room),d=(q.d??FURN[kind].d??.5)/2+.3; for(const t of ts){ const it=c.tryPut(kind,lerp(r.x0+.5,r.x1-.5,t),dir>0?r.z1-d:r.z0+d,dir>0?0:PI,{keep:true,...q}); if(!it) continue;
+    if(look===undefined||HOM.clear(c,it.x,it.z-dir*look)) return it; c.drop(it); } return null; };
 // two armchairs facing each other over a small table, a little in from the windows. Returns the chairs
 HOM.pair=(c,room,S)=>{ const r=c.R(room),cx=(r.x0+r.x1)/2; for(const z of [r.z1-1.7,r.z1-2.3,(r.z0+r.z1)/2]){ if(!c.fitsBox(cx,z,1.3,.5,0)) continue; const a=c.tryPut('armchair',cx-.8,z,PI/2,{col:S.arm,keep:true}); if(!a) continue; const b=c.tryPut('armchair',cx+.8,z,-PI/2,{col:S.arm,keep:true});
     if(!b){ c.drop(a); continue; } c.tryPut('roundtable',cx,z,0,{r:.32,col:S.wood}); c.put('rug',cx,z,0,{w:2.6,d:1.8,col:S.rug}); return [a,b]; } return []; };
@@ -611,35 +772,40 @@ HOM.villa0=(c,F,S,E)=>{ const {x0,x1,z0,z1}=c,k=c.core,night=c.night&&!E.some(e=
   const mk=(r,name)=>c.room(r[0],r[1],r[2],r[3],HOM.vroom(c,S,name,night)),kx0=k?k.x0:x1,zb=k?k.z1:z0+clamp(c.D*.45,3,4.6),fd=z1-zb,RM={};
   // ---- the rooms: the back (beside the stairs), then the front band, open plan, cut left to right
   const SR=k?mk([kx0,z0,x1,zb],'stairs'):null,bw=kx0-x0,B=[];
-  if(k){ if(bw<4.4) B.push(['kitchen',bw]); else if(bw<7.4) B.push(['kitchen',bw-1.8],['cloakroom',1.8]); else if(bw<11) B.push(['kitchen',4.4],['study',bw-6.2],['cloakroom',1.8]); else B.push(['kitchen',4.6],['study',3.6],[F.x,bw-10],['cloakroom',1.8]); }
+  if(k){ if(bw<4.4) B.push(['kitchen',bw]); else if(bw<7.4) B.push(['kitchen',bw-1.8],['cloakroom',1.8]); else if(bw<11) B.push(['kitchen',4.4],['cloakroom',1.8],['study',bw-6.2]); else B.push(['kitchen',4.6],['study',3.6],[F.x,bw-10],['cloakroom',1.8]); }
   else if(W<8.4) B.push(['master bedroom',W-1.9],['en-suite',1.9]); else if(W<12) B.push(['kitchen',W-5.7],['master bedroom',3.8],['en-suite',1.9]); else if(W<15.9) B.push(['kitchen',4.2],['master bedroom',3.8],['en-suite',1.9],['bedroom',W-9.9]);
   else B.push(['kitchen',4.2],['master bedroom',3.8],['en-suite',1.9],['bedroom',W-12.9],['study',3.0]);
   const bx=HOM.cuts(c,x0,kx0,B.map(b=>b[1]),false); B.forEach(([nm],i)=>{ RM[nm]=mk([bx[i],z0,bx[i+1],zb],nm); });
-  const FR=[]; if(!RM.kitchen&&fd>=5.6){ const zm=zb+fd*.45; RM.kitchen=mk([x0,zb,x1,zm],'kitchen'); RM['living room']=mk([x0,zm,x1,z1],'living room'); c.open(RM.kitchen,RM['living room'],{pass:1.2}); FR.push(RM.kitchen,RM['living room']); }
-  else { const names=W<7||!RM.kitchen?['living room']:W<11?['dining room','living room']:['dining room','living room','sitting room'],xs=HOM.cuts(c,x0,x1,names.length===1?[W]:names.length===2?[W*.45,W*.55]:[W*.3,W*.42,W*.28],true);
+  // (no kitchen at the back, in the narrow single-storey villas: it takes the front, behind or beside the living room)
+  const FR=[],noK=RM.kitchen===undefined; if(noK&&fd>=5.6){ const zm=zb+fd*.45; RM.kitchen=mk([x0,zb,x1,zm],'kitchen'); RM['living room']=mk([x0,zm,x1,z1],'living room'); c.open(RM.kitchen,RM['living room'],{pass:1.2}); FR.push(RM.kitchen,RM['living room']); }
+  else if(noK&&W>=6.2){ const xs=HOM.cuts(c,x0,x1,[clamp(W*.4,2.8,3.4),0],true); RM.kitchen=mk([xs[0],zb,xs[1],z1],'kitchen'); RM['living room']=mk([xs[1],zb,xs[2],z1],'living room'); c.open(RM.kitchen,RM['living room'],{pass:1.2}); FR.push(RM.kitchen,RM['living room']); }
+  else { const names=W<7||noK?['living room']:W<11?['dining room','living room']:['dining room','living room','sitting room'],xs=HOM.cuts(c,x0,x1,names.length===1?[W]:names.length===2?[W*.45,W*.55]:[W*.3,W*.42,W*.28],true);
     names.forEach((nm,i)=>{ RM[nm]=mk([xs[i],zb,xs[i+1],z1],nm); FR.push(RM[nm]); }); for(let i=1;i<FR.length;i++) c.open(FR[i-1],FR[i],{pass:1.2}); }
   const share=(a,b)=>HOM.share(c,a,b),best=r=>FR.reduce((q,f)=>share(r,f)>(q===null?0:share(r,q))?f:q,null);
   if(RM.kitchen!==undefined&&!FR.includes(RM.kitchen)){ const f=best(RM.kitchen); if(f!==null) c.open(RM.kitchen,f,{pass:1.1}); }
   if(SR!==null){ const f=best(SR); if(f!==null) c.open(SR,f,{pass:1.1}); c.way(); }
-  const doors=Object.keys(RM).filter(nm=>!['kitchen','en-suite'].includes(nm)&&!FR.includes(RM[nm])).map(nm=>RM[nm]),left=HOM.connect(c,doors,FR,{w:.9});
+  // (the doors at the ends of the walls, so a bed's head and a sofa's back have a whole wall)
+  const doors=Object.keys(RM).filter(nm=>!['kitchen','en-suite'].includes(nm)&&!FR.includes(RM[nm])).map(nm=>RM[nm]),left=HOM.connect(c,doors,FR,{w:.9,at:(r,q)=>HOM.endAt(c,r,q,.9,'lo')});
   for(const r of left){ const nb=[...FR,...Object.values(RM)].find(q=>q!==r&&share(r,q)>=1.1); if(nb!==undefined) c.link(r,nb,{door:true,w:.8}); }
-  if(RM['en-suite']!==undefined) c.link(RM['en-suite'],RM['master bedroom'],{door:true,w:.8});
+  if(RM['en-suite']!==undefined) c.link(RM['en-suite'],RM['master bedroom'],{door:true,w:.8,at:HOM.endAt(c,RM['en-suite'],RM['master bedroom'],.8,'hi')});
   const live=RM['living room'],dineR=RM['dining room'],sitR=RM['sitting room'];
   R.roomFor=act=>['kitchen','island','night'].includes(act)&&RM.kitchen!==undefined?RM.kitchen:act==='study'&&RM.study!==undefined?RM.study:act==='dine'&&dineR!==undefined?dineR:live;
   // ---- the pieces people sit and lie on
   let K={units:null};
-  if(RM.kitchen!==undefined){ K=HOM.kitchen(c,RM.kitchen,{col:S.units,top:S.top,island:true,table:dineR===undefined,small:true,n:4,tcol:S.wood,seat:S.seat,w:3.6}); R.units=K.units; R.kdx=K.kdx; R.island=K.island; R.ktable=K.table;
-    R.stools=c.items.filter(it=>it.kind==='barstool'&&K.island&&Math.hypot(it.x-K.island.x,it.z-K.island.z)<1.4); }
+  if(RM.kitchen!==undefined){ K=HOM.kitchen(c,RM.kitchen,{col:S.units,top:S.top,island:true,islandA:12.5,table:dineR===undefined,small:true,n:4,tcol:S.wood,seat:S.seat,w:3.6,bar:true}); R.units=K.units; R.kdx=K.kdx; R.island=K.island; R.ktable=K.table;
+    R.stools=K.bar?K.bar.stools:c.items.filter(it=>it.kind==='barstool'&&K.island&&Math.hypot(it.x-K.island.x,it.z-K.island.z)<1.4); }
+  else { K=HOM.kitchen(c,live,{col:S.units,top:S.top,table:false,w:2.4}); R.units=K.units; R.kdx=K.kdx; }   // (the narrowest: a run of units along the living room's wall)
   const fl=HOM.float(c,live,S),Lv=fl?{sofa:fl.sofa,arm:fl.arms[0]||null,tv:null,fire:null}:HOM.living(c,live,{col:S.sofa,wood:S.wood,rug:S.rug,big:c.R(live).x1-c.R(live).x0>5,fireCol:S.fireCol,armCol:S.arm,shelf:false}); R.sofa=Lv.sofa; R.arm=Lv.arm; R.sits=fl?fl.arms.slice(1):[];
-  if(dineR!==undefined){ const q=c.R(dineR),a=(q.x1-q.x0)*(q.z1-q.z0); R.dtable=VL.table(c,dineR,{w:a>15?2.2:1.7,d:.95,n:a>15?8:6,chair:'dining',col:S.wood,chairCol:S.wood,seat:S.seat}); }
+  if(dineR!==undefined){ const q=c.R(dineR),a=(q.x1-q.x0)*(q.z1-q.z0); R.dtable=HOM.table(c,dineR,{w:a>15?2.2:1.8,d:.95,n:a>15?8:6,chair:'dining',col:S.wood,chairCol:S.wood,seat:S.seat}); }
+  if(!R.dtable&&!R.ktable&&!(R.stools&&R.stools.length)) for(const q of [live,RM.kitchen]) if(q!==undefined&&!R.dtable) R.dtable=HOM.table(c,q,{w:1.6,d:.9,n:4,chair:'dining',col:S.wood,chairCol:S.wood,seat:S.seat});
   if(sitR!==undefined){ const q=c.R(sitR); R.sits.push(...HOM.pair(c,sitR,S)); if(F.grand&&(q.x1-q.x0)*(q.z1-q.z0)>13) R.grand=VL.corners(c,'grandpiano',sitR,{},['bl','br','fl','fr','lb','rb'])||VL.wall(c,'grandpiano',sitR,['left','right','back'],{},[.5,.3,.7]);
     if(!R.sits.length) for(const w of ['fl','fr','bl','br']){ const a=VL.corner(c,'armchair',sitR,w,{col:S.arm}); if(a) R.sits.push(a); if(R.sits.length>=2) break; } }
   if(RM.study!==undefined){ R.study=HOM.desk(c,RM.study,{pc:1,w:1.5,d:.75,col:S.wood,chair:'officechair'}); const a=VL.corners(c,'armchair',RM.study,{col:S.arm},['fl','fr','bl','br']); if(a) R.sits.push(a); }
   if(RM['cinema room']!==undefined){ const so=VL.wall(c,'sofa',RM['cinema room'],['back','front','left','right'],{n:3,col:0x2b2d33},[.5]); if(so){ R.sits.push(so); R.film=c.hang('screenwall',RM['cinema room'],VL.opp[VL.sideOf(so)],.5,1.0,{w:2.0}); } }
-  if(RM['wine cellar']!==undefined){ const t=VL.table(c,RM['wine cellar'],{w:.8,d:.8,n:2,chair:'barstool',col:S.wood}); if(t) R.sits.push(...t.chairs); }
+  if(RM['wine room']!==undefined){ const t=VL.table(c,RM['wine room'],{w:.8,d:.8,n:2,chair:'barstool',col:S.wood}); if(t) R.sits.push(...t.chairs); }
   if(RM['master bedroom']!==undefined){ const b=HOM.bedroom(c,RM['master bedroom'],{w:1.8,frame:S.wood,cover:S.cover,rug:S.rug,store:false}); R.master=b.bed; }
   if(RM.bedroom!==undefined){ const b=HOM.bedroom(c,RM.bedroom,{frame:S.wood,cover:S.cover,store:false}); R.bed2=b.bed; }
-  if(RM['en-suite']!==undefined) R.bath=VL.bath(c,RM['en-suite'],{shower:true});
+  if(RM['en-suite']!==undefined) R.bath=HOM.bath(c,RM['en-suite'],{shower:true});
   // ---- the household, sitting and lying; the free seats for the player
   const SIT=new Set(['bed','island','sofa','sit','study','dine','night']);
   for(const e of E) if(e.f===0&&SIT.has(e.act)) HOM.vput(c,R,F,e);
@@ -649,25 +815,25 @@ HOM.villa0=(c,F,S,E)=>{ const {x0,x1,z0,z1}=c,k=c.core,night=c.night&&!E.some(e=
   if(K.units){ const [kx,kz]=c.at(K.units,(K.units.o.sink??0)+.5,-.12),cm=c.put('coffee',kx,kz,K.units.yaw,{y:.92}),[tx,tz]=HOM.at(c,K.units,(K.units.o.sink??0)+.5,.45); HOM.tea(c,tx,tz,{it:cm||K.units,label:'Make an espresso',lines:HOM.VSAY.coffee,wait:HOM.VSAY.coffeeWait}); }
   if(K.fridge) HOM.lookAt(c,K.fridge,0,'Look in the fridge',HOM.VSAY.fridge);
   if(Lv.tv) HOM.lookAt(c,Lv.tv,0,'Watch the telly',HOM.SAY.telly); if(Lv.fire) HOM.lookAt(c,Lv.fire,0,'Look at the fire',['The fire is gas and the logs are ceramic. Everybody agrees to believe in it.','A fire with a remote control. It warms nothing, but it does so beautifully.','The mantelpiece holds one candle, one stone and a photograph of a boat.'],{d:.4});
-  const art=fl?['back','left','right'].reduce((a,sd)=>a||c.hang('picture',live,sd,.5,1.4,{w:1.5,h:.9,frame:S.frame})||c.hang('picture',live,sd,.3,1.4,{w:1.3,h:.8,frame:S.frame})||c.hang('picture',live,sd,.7,1.4,{w:1.3,h:.8,frame:S.frame}),null):Lv.sofa?VL.above(c,Lv.sofa,'picture',1.55,{w:1.5,h:.85,frame:S.frame}):null;
-  if(art) HOM.lookAt(c,art,0,'Look at the painting',HOM.VSAY.art,{d:1.2});
+  const art=(fl?['back','left','right'].reduce((a,sd)=>a||c.hang('picture',live,sd,.5,1.4,{w:1.5,h:.9,frame:S.frame})||c.hang('picture',live,sd,.3,1.4,{w:1.3,h:.8,frame:S.frame})||c.hang('picture',live,sd,.7,1.4,{w:1.3,h:.8,frame:S.frame}),null):Lv.sofa?VL.above(c,Lv.sofa,'picture',1.55,{w:1.5,h:.85,frame:S.frame}):null)||HOM.art(c,[live,sitR,dineR,SR??undefined,RM.study],S.frame);
+  if(art) HOM.lookFree(c,art,'Look at the painting',HOM.VSAY.art);
   if(R.grand) HOM.lookAt(c,R.grand,0,'Play the piano',HOM.VSAY.grand,{sfx:'ping'});
-  const view=sitR!==undefined?sitR:live,sc=HOM.window(c,view,'hom_scope',{keep:false,opt:true},[.85,.15,.7,.3]); if(sc) VL.look(c,sc.x,sc.z-.55,'Look through the telescope',HOM.VSAY.scope,{it:sc});
+  const view=sitR!==undefined?sitR:live,sc=HOM.window(c,view,'hom_scope',{keep:false,opt:true,look:.55},[.85,.15,.7,.3,.5]); if(sc) VL.look(c,sc.x,sc.z-.55,'Look through the telescope',HOM.VSAY.scope,{it:sc});
   if(F.fish||!R.grand){ const ft=VL.wall(c,'fishtank',sitR!==undefined?sitR:dineR!==undefined?dineR:live,['back','left','right'],{keep:false,opt:true},[.5,.3,.7]); if(ft) HOM.lookAt(c,ft,0,'Watch the fish',HOM.VSAY.fish); }
   if(dineR!==undefined){ const wf=VL.wall(c,'hom_wine',dineR,['back','left','right'],{keep:false,opt:true},[.15,.85,.3,.7]); if(wf) HOM.lookAt(c,wf,0,'Look at the wine',HOM.VSAY.wine); const sb=VL.wall(c,'dresser',dineR,['left','right','back'],{col:S.wood,w:1.6,keep:false,opt:true},[.5,.3,.7]); if(sb) VL.above(c,sb,'picture',1.45,{w:1.1,h:.7,frame:S.frame}); }
   if(R.study){ HOM.lookAt(c,R.study.desk,.35,'Look at the desk',HOM.VSAY.study,{d:.3}); c.along('bookcase',RM.study,'back',{gap:.04,max:3,pad:.3},{col:S.wood,goods:'books'}); }
   if(RM.cloakroom!==undefined){ const w=VL.wc(c,RM.cloakroom,{lines:false}); if(w.basin) HOM.lookAt(c,w.basin,0,'Wash your hands',['The soap is from a monastery. The towel is from a hotel. Neither was cheap, one way or another.','A hand towel so thick you feel you should apologise to it.','The tap is a single steel lever. It takes three goes to find warm.']); }
   if(R.film) HOM.lookAt(c,R.film,0,'Watch a film',HOM.VSAY.film,{d:1.6});
   if(RM.gym!==undefined){ const tm=VL.wall(c,'treadmill',RM.gym,['back','left','right'],{},[.3,.7,.5]); if(tm) HOM.lookAt(c,tm,0,'Look at the running machine',HOM.VSAY.gym,{d:.3}); VL.wall(c,'weights',RM.gym,['left','right','front','back'],{},[.5,.3,.7]); }
-  if(RM['wine cellar']!==undefined){ const ws=c.along('hom_wine',RM['wine cellar'],'back',{gap:.05,max:4,pad:.2},{}); if(ws.length) HOM.lookAt(c,ws[0],0,'Look at the wine',HOM.VSAY.wine); }
+  if(RM['wine room']!==undefined) HOM.wineRoom(c,RM['wine room'],HOM.VSAY.wine);
   if(R.bath) HOM.bathLook(c,R.bath,'Look round the en-suite',HOM.VSAY.bath);
   // ---- the rest: bedroom storage, a drinks trolley, sculpture, plants, pictures
   if(RM['master bedroom']!==undefined){ const st=HOM.storage(c,RM['master bedroom'],{frame:S.wood,dresserP:.9}); R.ward=st.ward; R.dresser=st.dresser; if(st.ward) HOM.lookAt(c,st.ward,0,'Look in the wardrobe',HOM.VSAY.dress,{d:.4}); }
   if(RM.bedroom!==undefined) HOM.storage(c,RM.bedroom,{frame:S.wood,dresserP:.3});
   HOM.unguard(c,guard);
-  const cart=VL.wall(c,'hom_barcart',sitR!==undefined?sitR:live,['left','right','back'],{keep:false,opt:true},[.2,.8,.5]); if(cart) HOM.lookAt(c,cart,0,'Look at the drinks trolley',HOM.VSAY.cart,{d:.35});
+  const cart=[sitR,live,dineR].reduce((a,q)=>a||(q===undefined?null:HOM.wallFree(c,'hom_barcart',q,['left','right','back'],{keep:false,opt:true},[.2,.8,.5,.35,.65],.35)),null); if(cart) HOM.lookAt(c,cart,0,'Look at the drinks trolley',HOM.VSAY.cart,{d:.35});
   for(const r of [live,sitR,dineR]){ if(r===undefined) continue; VL.corners(c,'bigplant',r,{keep:false},['bl','br','fl','fr']); c.hang('picture',r,'left',.5,1.5,{w:1.0,h:.7,frame:S.frame})||c.hang('picture',r,'right',.5,1.5,{w:1.0,h:.7,frame:S.frame}); }
-  const pl=HOM.window(c,sitR!==undefined?sitR:live,'plinth',{keep:false,opt:true},[.5,.3,.7,0,1]); if(pl) VL.look(c,pl.x,pl.z-.6,'Look at the sculpture',HOM.VSAY.bust,{it:pl});
+  const pl=HOM.window(c,sitR!==undefined?sitR:live,'plinth',{keep:false,opt:true,look:.6},[.5,.3,.7,0,1]); if(pl) VL.look(c,pl.x,pl.z-.6,'Look at the sculpture',HOM.VSAY.bust,{it:pl});
   for(const r of [live,dineR]) if(r!==undefined) HOM.window(c,r,'bigplant',{keep:false},[0,1]);
   if(RM.kitchen!==undefined){ VL.wall(c,'bigplant',RM.kitchen,['left','right'],{keep:false},[.15,.85]); c.hang('picture',RM.kitchen,'left',.5,1.5,{w:.7,h:.5,frame:S.frame}); }
   if(SR!==null) c.hang('picture',SR,'left',.6,1.5,{w:.6,h:.8,frame:S.frame});
@@ -681,11 +847,13 @@ HOM.villa1=(c,F,S,E)=>{ const night=c.night&&!E.some(e=>e.f===1&&e.act!=='bed'),
   const front=P.front[0]||null,back=P.back[0]||null; let FB=[],BB=[];
   if(front){ const fw=HOM.W(front); if(fw<6.2) FB=[['master bedroom',fw-1.9],['en-suite',1.9]]; else if(fw<9.6) FB=fw-5.9>=2.6?[['master bedroom',4.0],['en-suite',1.9],['bedroom',fw-5.9]]:[['master bedroom',fw-1.9],['en-suite',1.9]];
     else { const mw=min(5.2,max(4.2,fw*.3)),dr=fw>=12,rest=fw-mw-2.0-(dr?1.8:0),n=rest<6.2?1:2; FB=[...(dr?[['dressing room',1.8]]:[]),['master bedroom',mw],['en-suite',2.0],...Array(n).fill(['bedroom',rest/n])]; } }
-  if(back){ const bw=HOM.W(back); if(!front) BB=bw<5.6?[['master bedroom',bw]]:[['master bedroom',bw-1.9],['en-suite',1.9]]; else if(bw<4.6) BB=[['bathroom',bw]]; else { const rest=bw-2.2,n=rest<6?1:rest<10?2:3; BB=[['bathroom',2.2],...Array(n).fill(['bedroom',rest/n])]; } }
+  if(back){ const bw=HOM.W(back); if(!front) BB=bw<4.1?[['master bedroom',bw]]:bw<5.6?[['master bedroom',bw-1.65],['en-suite',1.65]]:[['master bedroom',bw-1.9],['en-suite',1.9]]; else if(bw<3.6) BB=[['bathroom',bw]]; else if(bw<4.6) BB=[['bedroom',bw-1.55],['bathroom',1.55]]; else { const rest=bw-2.2,n=rest<6?1:rest<10?2:3; BB=[['bathroom',2.2],...Array(n).fill(['bedroom',rest/n])]; } }
   for(const [band,list,snap] of [[front,FB,true],[back,BB,false]]){ if(!band) continue; const xs=HOM.cuts(c,band[0],band[2],list.map(b=>b[1]),snap); list.forEach(([nm],i)=>rooms.push({nm,id:c.room(xs[i],band[1],xs[i+1],band[3],HOM.vroom(c,S,nm,night))})); }
   const get=nm=>rooms.find(r=>r.nm===nm)?.id??null,master=get('master bedroom'),hallRooms=rooms.filter(r=>!['en-suite','dressing room'].includes(r.nm)).map(r=>r.id);
-  const left=HOM.connect(c,hallRooms,[P.H],{w:.9}); for(const r of left){ const nb=rooms.find(q=>q.id!==r&&HOM.share(c,r,q.id)>=1.1); if(nb) c.link(r,nb.id,{door:true,w:.8}); }
-  for(const nm of ['en-suite','dressing room']){ const id=get(nm); if(id!==null&&master!==null) c.link(id,master,{door:nm==='en-suite',w:.8}); }
+  // the doors at the ends of the walls (the landing's at the left, the en-suite's by the windows), or a double bed will not go in
+  const left=HOM.connect(c,hallRooms,[P.H],{w:.9,at:(r,q)=>HOM.endAt(c,r,q,.9,'lo')}); for(const r of left){ const nb=rooms.find(q=>q.id!==r&&HOM.share(c,r,q.id)>=1.1); if(nb) c.link(r,nb.id,{door:true,w:.8}); }
+  // (the en-suite's door at the front end of the wall it shares: the bed's head goes against the back wall, front room or back)
+  for(const nm of ['en-suite','dressing room']){ const id=get(nm); if(id!==null&&master!==null) c.link(id,master,{door:nm==='en-suite',w:.8,at:HOM.endAt(c,id,master,.8,'hi')}); }
   R.roomFor=act=>act==='beds'||act==='dress'?master??P.H:P.H;
   // ---- beds first, then whoever is in them, then everything that must not cut them off
   const beds=[]; if(master!==null){ const b=HOM.bedroom(c,master,{w:1.8,frame:S.wood,cover:S.cover,rug:S.rug,store:false}); R.master=b.bed; }
@@ -693,13 +861,14 @@ HOM.villa1=(c,F,S,E)=>{ const night=c.night&&!E.some(e=>e.f===1&&e.act!=='bed'),
   for(const e of E) if(e.f===1&&e.act==='bed') HOM.vput(c,R,F,e);
   VL.seats(c,beds.slice(F.son?1:0));
   const guard=HOM.guard(c,[R.master,...beds].flatMap(b=>HOM.bedSides(c,b)));
-  for(const r of rooms){ if(r.nm==='en-suite'||r.nm==='bathroom'){ const b=VL.bath(c,r.id,{shower:r.nm==='en-suite'}); HOM.bathLook(c,b,r.nm==='en-suite'?'Look round the en-suite':'Look round the bathroom',HOM.VSAY.bath); } }
+  for(const r of rooms){ if(r.nm==='en-suite'||r.nm==='bathroom'){ const b=HOM.bath(c,r.id,{shower:r.nm==='en-suite'}); HOM.bathLook(c,b,r.nm==='en-suite'?'Look round the en-suite':'Look round the bathroom',HOM.VSAY.bath); } }
   const dr=get('dressing room'); if(dr!==null){ const ws=c.along('wardrobe',dr,'left',{gap:.02,max:3,pad:.15},{col:S.wood}); if(ws.length) HOM.lookAt(c,ws[0],0,'Look through the wardrobes',HOM.VSAY.dress,{d:.4}); }
   if(master!==null){ const st=HOM.storage(c,master,{frame:S.wood,dresserP:.9}); R.ward=st.ward; R.dresser=st.dresser; if(st.ward&&dr===null) HOM.lookAt(c,st.ward,0,'Look in the wardrobe',HOM.VSAY.dress,{d:.4}); }
   for(const b of beds) if(b) HOM.storage(c,rooms.find(r=>c.R(r.id).x0<=b.x&&c.R(r.id).x1>=b.x&&c.R(r.id).z0<=b.z&&c.R(r.id).z1>=b.z)?.id??master,{frame:S.wood,dresserP:.3});
   if(F.son&&R.bed2){ const sr=rooms.find(r=>r.nm==='bedroom'); if(sr){ const g=VL.wall(c,'desk',sr.id,['left','right','front','back'],{w:1.1,d:.55,pc:1,lamp:true},[.5,.3,.7]); if(g) HOM.lookAt(c,g,0,'Look at the desk',['A laptop with a sticker that says “Founder”. Founder of what is not specified.','Three unopened letters from a university and one very opened letter from a bank.','A business plan titled “Boats, but for everyone”.'],{d:.3}); } }
   HOM.unguard(c,guard);
-  const ct=VL.wall(c,'hom_console',P.H,['back','left','front'],{w:1.0},[.3,.5,.7]); if(ct) VL.above(c,ct,'mirror',1.15,{w:.6,h:.7}); VL.corners(c,'bigplant',P.H,{keep:false},['fl','bl','fr']); c.hang('picture',P.H,'front',.3,1.5,{w:.9,h:.6,frame:S.frame})||c.hang('picture',P.H,'back',.3,1.5,{w:.9,h:.6,frame:S.frame});
+  const ct=VL.wall(c,'hom_console',P.H,['back','left','front'],{w:1.0},[.3,.5,.7]); if(ct) VL.above(c,ct,'mirror',1.15,{w:.6,h:.7}); VL.corners(c,'bigplant',P.H,{keep:false},['fl','bl','fr']);
+  HOM.winLook(c,P.H,'front','Look out over the bay',HOM.VSAY.landing)||HOM.winLook(c,P.H,'left','Look out of the window',HOM.VSAY.landing)||HOM.winLook(c,P.H,'right','Look out of the window',HOM.VSAY.landing); c.hang('picture',P.H,'front',.3,1.5,{w:.9,h:.6,frame:S.frame})||c.hang('picture',P.H,'back',.3,1.5,{w:.9,h:.6,frame:S.frame});
   for(const e of E) if(e.f===1&&e.act!=='bed') HOM.vput(c,R,F,e);
 };
 VEN.villa={name:'Villa',door:'the villa',ex:.84,floorName:(i,c)=>['the ground floor','upstairs'][i]||`floor ${i+1}`,build(c){
@@ -720,7 +889,7 @@ HOM.GSAY={
   book:['The visitors’ book: “Lovely stay, lovely breakfast, lovely landlady (she is watching us write this).”','“Rained all week. Would come again.” Underneath: “So would we.” “And us.” Nobody seems to have minded.','“Room 4 sang all night. Ten out of ten.”','A page of signatures. One just says “Derek”, underlined twice.'],
   keys:['A board of brass keys on numbered hooks, each fob the size of a brick. Nobody is losing these.','Three hooks are empty. One has a note: “Room 6 – lost AGAIN”.','The keys hang in a row like a very small choir.'],
   rules:['HOUSE RULES. No sand in the rooms. No fish in the rooms. No guests in the rooms who are not guests.','“Breakfast 7–9.30. Doors locked at midnight. Ring the bell. Ring it ONCE.”','A laminated sign about the shower, with a diagram. The diagram has made things worse.'],
-  leaflets:['Boat trips round the bay, weather permitting. A note in biro: “it never permits”.','The lighthouse: open Tuesdays. A museum of fishing: one man, one net, very knowledgeable.','A leaflet for the Halyard: dinner, dancing and a dress code that rules you out.'],
+  leaflets:['Boat trips round the bay, weather permitting. A note in biro: “it never permits”.','The lighthouse: open Tuesdays. A museum of fishing: one man, one net, very knowledgeable.','A leaflet for a dinner dance up on The Shelf: three courses, a band, and a dress code that rules you out.'],
   jigsaw:['A jigsaw of a lighthouse, nearly done, guarded by a card: “DO NOT TOUCH. MAJOR’S.”','Nine hundred and ninety-nine pieces. The thousandth is in somebody’s turn-up, years ago.','Somebody has sorted the sky pieces by shade of grey. There are many shades of grey.'],
   cereal:['Little boxes of cereal in a row. The good ones go by eight; you get the bran.','A jug of orange juice, a basket of sauces, and a tray of marmalades in tiny pots.','The toaster has a sign: “ONE AT A TIME. IT KNOWS.”'],
   basin:['A little basin in the corner, with two taps that disagree about everything.','A tiny wrapped soap sits on the basin like a guest of honour.','You run the hot tap. It thinks about it.'],
@@ -728,6 +897,9 @@ HOM.GSAY={
   bath:['The shared bathroom. A rota on the door, a rubber mat in the bath and a stern sign about the plughole.','“Please do not run a bath after ten. The pipes are louder than you are.”','A shelf of other people’s shampoo, each bottle labelled with a room number and a threat.'],
   unpack:['We’ve brought too much. Three jumpers each, and it’s supposed to be summer.','I’m unpacking. My husband is “resting his eyes”. He has been resting them since Tuesday.','The wardrobe has four hangers. Four. Who owns four things?','Do you know if the pier’s open? Or the café? Or anything at all?'],
   sleeper:['Asleep, with a guidebook open on their chest at the page about the lighthouse.','Snoring in a steady, seaside sort of rhythm.','Fast asleep under a candlewick bedspread, one sock on.'],
+  ensuite:['The en-suite: a shower in what used to be a wardrobe, and still feels like one.','A shower curtain printed with lighthouses. The water comes out in the same spirit: on, off, on.','A sliver of soap, a small towel and a sign: “PLEASE DO NOT CLEAN YOUR SHOES WITH THE TOWELS.”'],
+  fire:['“IN THE EVENT OF FIRE: leave by the stairs, do not stop for your bucket and spade, assemble by the bins.”','“This fire door is to be kept SHUT.” It is propped open with the fire extinguisher.','A fire drill is held on the first Monday of every month. The last one was in 1997. Everybody did very well.','“Quiet after ten, please. This means you, Room 4.” Underneath, in a different pen: “and Room 6”.'],
+  landing:['The sea, a strip of grey between two chimneys. The brochure says sea view, and the brochure is technically right.','A gull on the sill outside looks in at you as if you are the one on holiday from somewhere.','The promenade, the shelter, and a man in a cagoule eating chips with tremendous dignity in the rain.'],
   maid:['Mind the trolley. It goes left, whatever you tell it.','Rooms are done by eleven. Unless room six is in. Room six is always in.','I found a set of false teeth in room three. Nobody has claimed them. Nobody wants to.','Fresh towels on the trolley. Take one and I’ll have to count them all again.']
 };
 HOM.gstyle=c=>{ const r=mulberry(((c.seed|0)^0x6e57)>>>0),P=a=>a[floor(r()*a.length)];
@@ -743,18 +915,24 @@ HOM.glook=(seed,k)=>{ const P=(a,s)=>a[(s>>>0)%a.length];
   if(k==='old') return HOM.look(seed,{old:true,top:P([0x6b5a45,0x4a5a3a,0x3d4d6a],seed),bot:0x4a4136,wear:['trouser','sleeve','jacket','hairS'],s:.92});
   return HOM.look(seed,{top:P([0xc9502f,0x2f6f73,0xe9dcc2,0x3d4d6a,0xd9a62e,0x6d7f4a,0x9cb8b0],seed),wear:P([['trouser','hairS','sleeve'],['trouser','hairL','sleeve'],['skirt','hairL'],['trouser','bun','sleeve','jacket'],['trouser','hairS','jacket','sleeve']],seed>>>3)}); };
 // the landlady's menu: a room for the night (sleep till seven: it saves), breakfast in the morning, a pot of tea
-HOM.gmenu=(S,who,sub)=>VL.menu(S.name,sub,()=>{ const hr=GAME.hour,bf=hr>=6.5&&hr<10;
+HOM.gmenu=(S,who,sub)=>VL.menu(S.name,sub,()=>{ const hr=GAME.hour,bf=hr>=7&&hr<9.5;
   return [VL.buy('A room for the night',30,'Sleep till seven. It saves your game.',()=>{ UI.close(); nap(7); return ''; }),
     bf?VL.food('Full breakfast',9,100,'Two eggs, bacon, sausage, beans, a tomato nobody asked for and a lot of toast.'):{t:'Full breakfast',d:'Served seven till half nine. Not twenty to ten.',p:-9,off:true},
     VL.food('A pot of tea',3,12,'Tea in a pot with a knitted cosy. It tastes faintly of the cosy.'),
     VL.info('Doors locked at midnight','Ring the bell. Once.')]; });
-// who is about downstairs, by the hour: the landlady at her desk (the landlord, dozing, at night), the cook and the
-// landlady's daughter at breakfast, guests eating, guests in the lounge in the evening, the permanent resident
-// more little tables where c.tables' grid left room: the first free spot scanning the room, each set with an aisle round it
-HOM.moreTables=(c,room,o,T,want)=>{ const r=c.R(room),w=o.w||.8,d=o.d||.8,hx=w/2+.1+.62,hz=d/2+.62+.38;
-  for(let z=r.z0+hz;z<=r.z1-hz+1e-6&&T.length<want;z+=.25) for(let x=r.x0+hx;x<=r.x1-hx+1e-6&&T.length<want;x+=.25) if(c.fitsBox(x,z,hx,hz,0)&&c.canStand(x,z+d/2+.3,.3)&&c.canStand(x,z-d/2-.3,.3)) T.push(c.tableSet(x,z,o));
+// little tables for two packed into a room from its back corner, chairs front and back of each (else left and right), added
+// to T until it holds want. Each takes a box: the table, its chairs and a walkway round them that no other table's box may
+// take (a seaside breakfast room is not generous with its aisles, but you can get to every chair)
+HOM.moreTables=(c,room,o,T,want)=>{ const r=c.R(room),w=o.w||.8,d=o.d||.8,box=(tw,td)=>[tw/2+.5,td/2+.62+.36];
+  const B=T.map(t=>{ const q=t.table,rd=q.kind==='roundtable',[bx,bz]=rd?[(q.o.r||.42)+.86,(q.o.r||.42)+.86]:box(q.o.w||w,q.o.d||d),sw=abs(sin(q.yaw))>.7; return [q.x,q.z,sw?bz:bx,sw?bx:bz]; });
+  const clear=(x,z,hx,hz)=>B.every(([px,pz,phx,phz])=>abs(x-px)>=hx+phx-.05||abs(z-pz)>=hz+phz-.05);
+  for(const yaw of [0,PI/2]){ const [mx,mz]=box(w,d),[hx,hz]=yaw?[mz,mx]:[mx,mz],[ax,az]=yaw?[d/2+.3,0]:[0,d/2+.3];
+    for(let z=r.z0+hz;z<=r.z1-hz+1e-6&&T.length<want;z+=.2) for(let x=r.x0+hx;x<=r.x1-hx+1e-6&&T.length<want;x+=.2)
+      if(clear(x,z,hx,hz)&&c.fitsBox(x,z,hx,hz,0)&&c.canStand(x+ax,z+az,.3)&&c.canStand(x-ax,z-az,.3)){ T.push(c.tableSet(x,z,{...o,yaw})); B.push([x,z,hx,hz]); } }
   return T; };
-HOM.guest0=(c,S)=>{ const {x0,x1}=c,h=c.hour,night=h<6.5||h>=23,bf=h>=7&&h<10,eve=h>=17&&h<23,r=mulberry(((c.seed|0)*17+floor(h)*59+((GAME.day|0)*7))>>>0),R={};
+// downstairs: the landlady at her desk (the landlord, dozing, at night), the cook and the waitress at breakfast, guests
+// eating, guests in the lounge in the evening, the permanent resident
+HOM.guest0=(c,S)=>{ const {x0,x1}=c,h=c.hour,night=h<6.5||h>=23,bf=h>=7&&h<9.5,eve=h>=17&&h<23,r=mulberry(((c.seed|0)*17+floor(h)*59+((GAME.day|0)*7))>>>0),R={};
   const lit=(kind,k,o={})=>({kind,col:'warm',k:night?k*.45:k,sp:3.6,...o});
   const P=HOM.plan(c,{door:true,ch:2.4,minF:2.8,hw:1.0,hall:{name:'entrance hall',floor:S.hallF,wall:S.hallW,light:lit('pendant',1.25,{sp:4.2})},entry:{name:'porch'},stair:{floor:'carpet'}}); c.way();
   const H=P.H,hr=c.R(H),rects=[];
@@ -769,18 +947,35 @@ HOM.guest0=(c,S)=>{ const {x0,x1}=c,h=c.hour,night=h<6.5||h>=23,bf=h>=7&&h<10,ev
   if(KI!==null&&BR!==null&&HOM.share(c,KI,BR)>=1.2) c.link(KI,BR,{door:true,w:.9});
   const left=HOM.connect(c,rooms.filter(x=>x!==KI||HOM.share(c,KI,BR??-1)<1.2),halls,{w:.95}); for(const q of left){ const nb=rooms.find(o=>o!==q&&HOM.share(c,q,o)>=1.2); if(nb!==undefined) c.link(q,nb,{door:true,w:.85}); }
   R.roomFor=()=>LO??BR??H;
-  // ---- the desk: free-standing in the hall with the landlady behind it, the keys on the wall behind her
-  let desk=null,dx=0; const kx=c.core?c.core.x0:hr.x1;
-  for(const t of [.85,.7,.55,.4,.25,.1]){ const x=lerp(hr.x0+1.0,kx-1.0,t),z=hr.z0+1.02; if(!c.canStand(x,hr.z0+.36,.26)) continue; desk=c.tryPut('reception',x,z,0,{w:1.6,d:.66,bell:true,col:S.wood,keep:true}); if(desk){ dx=x; break; } }
-  if(!desk) desk=VL.wall(c,'reception',H,['left','right'],{w:1.4,d:.66,bell:true,col:S.wood},[.5,.3,.7]);
-  // ---- the breakfast room: little tables with cloths, the sideboard with the cereal; the lounge: sofa, armchairs, telly, jigsaw
-  let T=[]; if(BR!==null){ const q=c.R(BR),to={w:.8,d:.8,n:2,chair:'chair',col:S.wood,cloth:S.cloth}; T=c.tables(BR,{...to,sx:1.75,sz:1.75,margin:.45})||[]; HOM.moreTables(c,BR,to,T,max(1,floor((q.x1-q.x0)*(q.z1-q.z0)/5.5)));
-    if(!T.length){ const t=VL.table(c,BR,{w:.9,d:.8,n:2,chair:'chair',col:S.wood,cloth:S.cloth}); if(t) T=[t]; } }
+  // ---- the desk, free-standing in the hall: the landlady's place behind it, room in front to sign the book. Across the back
+  // of the hall facing the door; else side-on, a little way out from a wall; a plain writing desk when the counter will not go
+  let desk=null; const kx=c.core?c.core.x0:hr.x1;
+  const tryDesk=(kind,x,z,yaw,w)=>{ const d=c.tryPut(kind,x,z,yaw,kind==='reception'?{w,d:.66,bell:true,col:S.wood,keep:true}:{w,d:.6,col:S.wood,papers:true,lamp:true,keep:true}); if(!d) return null;
+    const [bx,bz]=c.at(d,0,-.64),[fx,fz]=c.at(d,0,.83); if(c.canStand(bx,bz,.25)&&c.canStand(fx,fz,.25)) return d; c.drop(d); return null; };
+  for(const [kind,w] of [['reception',1.6],['reception',1.2],['desk',1.1]]){
+    for(const t of [.85,.7,.55,.4,.25,.1,0,1]){ desk=tryDesk(kind,lerp(hr.x0+w/2+.35,max(hr.x0+w/2+.35,kx-w/2-.35),t),hr.z0+1.02,0,w); if(desk) break; }
+    if(!desk&&hr.z1-hr.z0>=w+.5) for(const t of [.5,.3,.7]){ const z=lerp(hr.z0+w/2+.25,hr.z1-w/2-.25,t); desk=tryDesk(kind,hr.x0+1.02,z,PI/2,w)||tryDesk(kind,hr.x1-1.02,z,-PI/2,w); if(desk) break; }
+    if(desk) break; }
+  // ---- the breakfast room: little tables with cloths (and, with no kitchen, the cooking done at a counter in the corner), the
+  // sideboard with the cereal; the lounge: sofa, armchairs, telly, jigsaw
+  const KB=KI===null&&BR!==null?HOM.kitchen(c,BR,{col:0xe8dcc0,top:FM.wood,table:false,w:2.0}):null;
+  // (packed from the corner first; laid out on an even grid instead when that gets as many in)
+  let T=[]; if(BR!==null){ const q=c.R(BR),to={w:.8,d:.8,n:2,chair:'chair',col:S.wood,cloth:S.cloth},want=max(2,floor((q.x1-q.x0)*(q.z1-q.z0)/5.5)),drop=L=>L.forEach(t=>{ (t.chairs||[]).forEach(x=>c.drop(x)); c.drop(t.table); });
+    const G=c.tables(BR,{...to,sx:1.8,sz:2.8,margin:.45})||[]; if(G.length<want){ drop(G); T=HOM.moreTables(c,BR,to,[],want); if(T.length<=G.length){ drop(T); T=HOM.moreTables(c,BR,to,c.tables(BR,{...to,sx:1.8,sz:2.8,margin:.45})||[],want); } } else T=G;
+    // (a small breakfast room, the cooking done in it too: one table for four rather than one for two)
+    if(T.length<2){ const n0=T.reduce((a,t)=>a+t.chairs.length,0); drop(T); const t4=HOM.table(c,BR,{w:1.2,d:.8,n:4,chair:'chair',col:S.wood,cloth:S.cloth,round:false}),T4=HOM.moreTables(c,BR,to,t4?[t4]:[],want);
+      if(T4.reduce((a,t)=>a+t.chairs.length,0)>n0) T=T4; else { drop(T4); T=HOM.moreTables(c,BR,to,[],want); } }
+    if(!T.length){ const t=HOM.table(c,BR,{w:.9,d:.8,n:2,chair:'chair',col:S.wood,cloth:S.cloth}); if(t) T=[t]; } }
+  // (a front hall as big as a room, the breakfast room small: a couple of tables in the hall's window as well; a hall that is
+  // the whole front of the house, a pair of armchairs in it too)
+  const bigH=(hr.x1-hr.x0)*(hr.z1-hr.z0)>=22&&hr.z1-hr.z0>=2.7,wholeH=bigH&&P.V===null&&hr.x1-hr.x0>=c.W-.1;
+  if(bigH&&(T.length<2||wholeH&&T.length<3)) HOM.moreTables(c,H,{w:.8,d:.8,n:2,chair:'chair',col:S.wood,cloth:S.cloth},T,T.length+2);
   let L=null; if(LO!==null) L=HOM.living(c,LO,{col:S.sofa,wood:S.wood,rug:0x8a5a3a,fireCol:FM.white,armCol:S.arm,fire:true});
-  const K=KI!==null?HOM.kitchen(c,KI,{col:0xe8dcc0,top:FM.wood,table:false,w:2.8}):{units:null};
-  // ---- people sitting: breakfast, the lounge, the landlord asleep in his chair at night
-  const sat=new Set(); let chair=null;
-  if(desk&&night){ const [cx,cz]=c.at(desk,0,-.62); chair=c.tryPut('chair',cx,cz,desk.yaw,{col:S.wood}); if(chair) c.sit(chair,0,{role:'Landlord',look:HOM.glook((c.seed|0)*3+1,'lord'),menu:HOM.gmenu(S,'The landlord',`The landlord wakes with a start. “${S.name}. We’re full. Unless we aren’t.”`),verb:'Wake',lines:HOM.GSAY.landlord}); }
+  const K=KI!==null?HOM.kitchen(c,KI,{col:0xe8dcc0,top:FM.wood,table:false,w:2.8}):KB||{units:null};
+  // ---- people sitting: breakfast, the lounge, the landlord asleep at night (in his chair behind the desk, else the lounge's armchair)
+  if(night){ const lord={role:'Landlord',look:HOM.glook((c.seed|0)*3+1,'lord'),menu:HOM.gmenu(S,'The landlord',`The landlord wakes with a start. “${S.name}. We’re full. Unless we aren’t.”`),verb:'Wake',lines:HOM.GSAY.landlord};
+    let ch=null; if(desk){ const [cx,cz]=c.at(desk,0,-.62); if(c.canStand(cx,cz,.25)) ch=c.put('chair',cx,cz,desk.yaw,{col:S.wood}); }
+    if(ch) c.sit(ch,0,lord); else if(L&&L.arm&&HOM.free(L.arm,0)) c.sit(L.arm,0,lord); else { const s=VL.spot(c,H); if(s) c.npc({...lord,verb:undefined,x:s[0],z:s[1],yaw:0,pose:'stand'}); } }
   const chairs=T.flatMap(t=>t.chairs||[]);
   if(bf){ const n=min(chairs.length,1+floor(r()*min(6,chairs.length))); for(let i=0;i<n;i++){ const ch=chairs[floor(r()*chairs.length)]; if(!HOM.free(ch,0)) continue; c.sit(ch,0,{role:'Guest',look:HOM.glook((c.seed|0)*31+i*7+(GAME.day|0),'guest'),lines:HOM.GSAY.guest}); } }
   else if(!night&&r()<.25&&chairs.length){ const ch=chairs[0]; c.sit(ch,0,{role:'Guest',look:HOM.glook((c.seed|0)*31+5,'guest'),lines:HOM.GSAY.guest}); }
@@ -788,8 +983,12 @@ HOM.guest0=(c,S)=>{ const {x0,x1}=c,h=c.hour,night=h<6.5||h>=23,bf=h>=7&&h<10,ev
     const n=eve?1+floor(r()*2):r()<.3?1:0; for(let i=0;i<n;i++) HOM.seatIn(c,[L.sofa],{role:'Guest',look:HOM.glook((c.seed|0)*41+i*3+(GAME.day|0),'guest'),lines:HOM.GSAY.guest}); }
   VL.seats(c,[...chairs,L&&L.sofa,L&&L.arm]);
   // ---- things to press E at
-  if(desk){ const [bx,bz]=c.at(desk,.55,.33+.45); VL.look(c,bx,bz,'Read the visitors’ book',HOM.GSAY.book,{it:desk,r:.9});
-    const kr=c.hang('keyrack',H,'back',VL.tOf(c,H,'back',desk.x,desk.z),1.45); if(kr&&!night) VL.lookAt(c,kr,'Look at the keys',HOM.GSAY.keys); }
+  // the visitors' book on the desk (on a hall table when there is no desk); the keys on the wall behind the desk, else the
+  // nearest wall of the hall that takes them
+  const book=desk||VL.wall(c,'hom_console',H,['left','right','back','front'],{w:.9,col:S.wood},[.5,.3,.7]); if(book){ const [bx,bz]=c.at(book,desk?.3:0,(book.o.d??.5)/2+.45); VL.look(c,bx,bz,'Read the visitors’ book',HOM.GSAY.book,{it:book,r:.9}); }
+  const dsd=desk?(abs(desk.yaw)<.1?'back':desk.yaw>0?'left':'right'):null; let kr=dsd?c.hang('keyrack',H,dsd,VL.tOf(c,H,dsd,desk.x,desk.z),1.45):null;
+  for(const [sd,t] of [['back',.2],['back',.8],['left',.3],['right',.3],['left',.7],['right',.7],['back',.5]]){ if(kr) break; kr=c.hang('keyrack',H,sd,t,1.45); }
+  if(kr) VL.lookAt(c,kr,'Look at the keys',HOM.GSAY.keys);
   const nb=c.hang('noticeboard',H,'left',.5,1.3,{w:.7})||c.hang('noticeboard',H,'right',.5,1.3,{w:.7})||c.hang('noticeboard',H,'front',.25,1.3,{w:.7}); if(nb) VL.lookAt(c,nb,'Read the house rules',HOM.GSAY.rules);
   const lf=(P.V!==null?c.hang('hom_leaflets',P.V,'left',.5,.75)||c.hang('hom_leaflets',P.V,'right',.5,.75):null)||c.hang('hom_leaflets',H,'front',.75,.75)||c.hang('hom_leaflets',H,'left',.3,.75); if(lf) VL.lookAt(c,lf,'Take a leaflet',HOM.GSAY.leaflets);
   if(BR!==null){ const sb=VL.wall(c,'dresser',BR,['back','left','right','front'],{col:S.wood,w:1.3,stuff:true},[.5,.3,.7]); if(sb) VL.lookAt(c,sb,'Look at the sideboard',HOM.GSAY.cereal); }
@@ -798,14 +997,16 @@ HOM.guest0=(c,S)=>{ const {x0,x1}=c,h=c.hour,night=h<6.5||h>=23,bf=h>=7&&h<10,ev
   if(K.units){ const [tx,tz]=HOM.at(c,K.units,K.kdx,.45); HOM.tea(c,tx,tz,{it:K.units,label:'Make a cup of tea'}); }
   // ---- the rest
   VL.wall(c,'radiator',H,['left','right','front'],{w:.8,keep:false},[.5,.3,.7]); VL.corners(c,'plant',H,{},['fl','fr','bl']);
-  if(min(hr.x1-hr.x0,hr.z1-hr.z0)>=1.9){ const bn=VL.wall(c,'bench',H,['left','right'],{w:1.2,col:S.wood},[.3,.7]); if(bn) VL.seats(c,[bn]); } for(const [sd2,t] of [['left',.25],['right',.75],['left',.75],['right',.25]]) c.hang('picture',H,sd2,t,1.5,{w:.5,h:.4}); if(P.V!==null){ VL.corners(c,'coatrack',P.V,{},['bl','br']); c.hang('picture',P.V,'left',.3,1.5,{w:.5,h:.4}); }
+  if(min(hr.x1-hr.x0,hr.z1-hr.z0)>=1.9){ const bn=VL.wall(c,'bench',H,['left','right'],{w:1.2,col:S.wood},[.3,.7]); if(bn) VL.seats(c,[bn]); } for(const [sd2,t] of [['left',.25],['right',.75],['left',.75],['right',.25]]) c.hang('picture',H,sd2,t,1.5,{w:.5,h:.4}); if(P.V!==null){ VL.corners(c,'coatrack',P.V,{},['bl','br']); c.hang('picture',P.V,'left',.3,1.5,{w:.5,h:.4}); } else VL.corners(c,'coatrack',H,{},['fr','fl']);
+  if(wholeH&&hr.x1-hr.x0>=12){ const pr=HOM.pair(c,H,S); if(pr.length) VL.seats(c,pr); }
   c.hang('clock',H,'back',.15,2.0)||c.hang('clock',H,'left',.8,2.0); if(BR!==null){ c.hang('picture',BR,'left',.5,1.5,{w:.7,h:.5})||c.hang('picture',BR,'right',.5,1.5,{w:.7,h:.5}); VL.wall(c,'radiator',BR,['left','right','back'],{w:.8,keep:false},[.5,.3,.7]); }
   if(LO!==null){ VL.wall(c,'radiator',LO,['left','right','back'],{w:.8,keep:false},[.5,.3,.7]); c.hang('picture',LO,'left',.5,1.5,{w:.8,h:.55}); }
   OF.forEach((o,i)=>{ if(i===1){ const w=VL.wall(c,'washer',o,['back','left','right'],{},[.3,.7,.5]); if(w) HOM.lookAt(c,w,0,'Look at the washing machines',['A washing machine on its fourth sheet-load of the day, walking slowly across the floor.','Piles of folded sheets, sorted by room number and, it seems, by grudge.','A notice: “Guests may NOT use the machine. Especially room six.”'],{d:.35}); VL.wall(c,'hom_airer',o,['left','right','front','back'],{},[.5,.3,.7]); VL.wall(c,'shelf',o,['left','right','back'],{w:1.0,d:.4,h:1.7,goods:'cans'},[.5,.3,.7]); return; }
     const dk=HOM.desk(c,o,{w:1.1,d:.6,col:S.wood,chair:'officechair'}); if(dk) HOM.lookAt(c,dk.desk,.35,'Look at the ledger',['The bookings ledger, in three colours of ink. Red means “paid”. Nobody knows what green means.','A calendar with “INSPECTOR??” written on next Thursday and then crossed out, hard.','A stack of postcards from former guests, all of the same lighthouse.'],{d:.3}); VL.wall(c,'filing',o,['left','right','back'],{},[.5,.3,.7]); });
   // ---- people standing: the landlady behind her desk; the cook and the daughter at breakfast
-  if(desk&&!night){ const [lx,lz]=c.at(desk,0,-.66); const n=c.canStand(lx,lz,.25)?c.npc({x:lx,z:lz,yaw:desk.yaw,role:'Landlady',label:`Talk to ${S.lady}`,look:HOM.glook((c.seed|0)*3+2,'lady'),menu:HOM.gmenu(S,S.lady,`Welcome to ${S.name}. ${S.lady} has a pen ready and a look that says you will be signing the book.`),lines:HOM.GSAY.landlady}):null;
-    if(!n){ const s=VL.spot(c,H); if(s) c.npc({x:s[0],z:s[1],yaw:0,role:'Landlady',label:`Talk to ${S.lady}`,look:HOM.glook((c.seed|0)*3+2,'lady'),menu:HOM.gmenu(S,S.lady,`Welcome to ${S.name}.`),lines:HOM.GSAY.landlady}); } }
+  if(!night){ const lady={role:'Landlady',label:`Talk to ${S.lady}`,look:HOM.glook((c.seed|0)*3+2,'lady'),menu:HOM.gmenu(S,S.lady,`Welcome to ${S.name}. ${S.lady} has a pen ready and a look that says you will be signing the book.`),lines:HOM.GSAY.landlady};
+    const [lx,lz]=desk?c.at(desk,0,-.64):[0,0],n=desk&&c.canStand(lx,lz,.25)?c.npc({...lady,x:lx,z:lz,yaw:desk.yaw}):null;
+    if(!n){ const s=(book&&HOM.stand(c,book,.4,.5))||HOM.spot(c,H); if(s) c.npc({...lady,x:s[0],z:s[1],yaw:s[2]??0}); } }
   if(bf&&K.units){ const s=HOM.stand(c,K.units,.4,K.units.o.hob??0)||HOM.stand(c,K.units,.4,0); if(s) c.npc({x:s[0],z:s[1],yaw:s[2],pose:'work',role:'Cook',look:HOM.glook((c.seed|0)*3+4,'cook'),lines:HOM.GSAY.cook}); }
   if(bf&&BR!==null){ const s=VL.spot(c,BR); if(s) c.npc({x:s[0],z:s[1],yaw:c.rr(-PI,PI),role:'Waitress',look:HOM.glook((c.seed|0)*3+5,'maid'),lines:HOM.GSAY.waitress}); }
 };
@@ -820,13 +1021,16 @@ HOM.guestUp=(c,S)=>{ const h=c.hour,night=h<6.5||h>=23,r=mulberry(((c.seed|0)*23
   const H=P.hall,rects=[...P.front.map(q=>({q,front:true})),...P.back.map(q=>({q,front:false}))],n=rects.length,base=(c.floor-1)*n;
   // the shared bathroom: the smallest back room (when there are three rooms or more)
   let bath=null; if(n>=3){ const bs=rects.filter(x=>!x.front).sort((a,b)=>HOM.A(a.q)-HOM.A(b.q)); if(bs.length) bath=bs[0]; }
+  // one room always stands open (the biggest), sometimes a second; with no bathroom on the floor the open one has a shower room
   const guestRooms=rects.filter(x=>x!==bath),opens=new Set(); const want=guestRooms.length>=4&&r()<.5?2:1;
-  for(const x of guestRooms.slice().sort((a,b)=>HOM.A(b.q)-HOM.A(a.q))) if(opens.size<want&&HOM.A(x.q)>=7.5&&r()<.8) opens.add(x);
+  for(const x of guestRooms.slice().sort((a,b)=>HOM.A(b.q)-HOM.A(a.q))) if(opens.size<want&&HOM.A(x.q)>=(opens.size?7.5:5.5)&&(!opens.size||r()<.8)) opens.add(x);
   let shown=0;
   rects.forEach((x,i)=>{ const num=base+i+1,q=x.q;
-    if(x===bath){ const id=VL.unit(c,H,q,{name:'bathroom',floor:'tile',wall:'white',light:{kind:'bulb',col:'warm',k:1.1}}); const b=VL.bath(c,id,{}); HOM.bathLook(c,b,'Look round the bathroom',HOM.GSAY.bath); return; }
+    if(x===bath){ const id=VL.unit(c,H,q,{name:'bathroom',floor:'tile',wall:'white',light:{kind:'bulb',col:'warm',k:1.1}}); const b=HOM.bath(c,id,{}); HOM.bathLook(c,b,'Look round the bathroom',HOM.GSAY.bath); return; }
     if(!opens.has(x)){ VL.shut(c,H,q,{num:String(num),lines:night?HOM.GSAY.doorNight:HOM.GSAY.door}); return; }
-    const id=VL.unit(c,H,q,{name:`room ${num}`,floor:S.carpet,wall:S.room,light:{kind:'pendant',col:'warm',k:night?.4:1.05,sp:4.4}}),beds=HOM.groom(c,id,S,{twin:r()<.4});
+    const es=bath===null&&HOM.W(q)>=4.2,id=VL.unit(c,H,es?[q[0]+1.6,q[1],q[2],q[3]]:q,{name:`room ${num}`,floor:S.carpet,wall:S.room,light:{kind:'pendant',col:'warm',k:night?.4:1.05,sp:4.4}});
+    if(es){ const sr=c.room(q[0],q[1],q[0]+1.6,q[3],{name:'shower room',floor:'tile',wall:'white',light:{kind:'bulb',col:'warm',k:1.1}}); c.link(sr,id,{door:true,w:.75,at:HOM.endAt(c,sr,id,.75,x.front?'hi':'lo')}); HOM.bathLook(c,HOM.bath(c,sr,{shower:true}),'Look round the shower room',HOM.GSAY.ensuite); }
+    const beds=HOM.groom(c,id,S,{twin:r()<.4});
     const g={role:'Guest',look:HOM.glook((c.seed|0)*59+num*7+(GAME.day|0),night?'jamas':'guest')};
     if(night&&beds[0]){ HOM.sleeper(c,beds[0],{...g,label:'Wake the guest',lines:HOM.GSAY.sleeper}); shown++; }
     VL.seats(c,beds);
@@ -841,6 +1045,7 @@ HOM.guestUp=(c,S)=>{ const h=c.hour,night=h<6.5||h>=23,r=mulberry(((c.seed|0)*23
     if(!night&&r()<.75){ const s=cs?HOM.stand(c,cs,.35,0):null,p=s||VL.spot(c,id); if(p){ c.npc({...g,x:p[0],z:p[1],yaw:s?s[2]:c.rr(-PI,PI),pose:s?'work':'stand',lines:HOM.GSAY.unpack}); shown++; } } });
   // the landing: a radiator, a picture, a fire extinguisher; the maid and her trolley mid-morning
   VL.wall(c,'radiator',H,['left','right','back','front'],{w:.8,keep:false},[.1,.9,.5]); c.hang('picture',H,'back',.15,1.5,{w:.5,h:.4})||c.hang('picture',H,'front',.15,1.5,{w:.5,h:.4}); VL.wall(c,'extinguisher',H,['left','right'],{keep:false},[.5]);
+  HOM.notices(c,H,HOM.GSAY.fire,[['left',.5],['right',.5],['back',.1],['front',.1],['back',.9],['front',.9],...[.3,.7,.5,.2,.8,.4,.6].flatMap(t=>[['back',t],['front',t]])],'Read the fire notice'); HOM.winLook(c,H,'left','Look out of the window',HOM.GSAY.landing)||HOM.winLook(c,H,'right','Look out of the window',HOM.GSAY.landing);
   if(h>=9.5&&h<13&&r()<.7){ const t=VL.wall(c,'trolley',H,['back','front'],{kind:'clean'},[.3,.7,.5,.15,.85]); const s=t?HOM.stand(c,t,.35,0):null,p=s||VL.spot(c,H); if(p) c.npc({x:p[0],z:p[1],yaw:s?s[2]:0,role:'Maid',pose:s?'work':'stand',label:'Talk to the maid',look:HOM.glook((c.seed|0)*3+6+c.floor,'maid'),lines:HOM.GSAY.maid}); }
 };
 VEN.guesthouse={name:'Guest house',door:'the guest house',ex:.84,busy:h=>h<6.5||h>=23?.15:.35+.65*max(exp(-((h-8.2)**2)/1.5),exp(-((h-20)**2)/6)),
@@ -851,6 +1056,8 @@ VEN.guesthouse={name:'Guest house',door:'the guest house',ex:.84,busy:h=>h<6.5||
 // The lobby with the concierge's desk, the post, sofas and a great deal of potted plant; the residents' gym and lounge behind.
 // Upstairs a carpeted corridor of numbered doors, one or two standing open on a sleek flat; the penthouse at the top.
 HOM.ASAY={
+  flatArt:['A big print of the city at night, from a shop that sells big prints of the city at night.','A framed poster for an exhibition nobody who lives here went to.','An abstract in the same three colours as the cushions. Possibly the cushions came second.'],
+  sculpt:['A bronze of a gull, three times life size, standing on one leg in the middle of the lobby. Children are not allowed to sit on it. Children sit on it.','A steel spiral called “Ascent”. The lift is out of order about once a month, which residents find a bit pointed.'],
   concierge:['Good evening. Are you expected? You don’t look expected.','Residents only beyond the plants. The plants are very clear about it.','The penthouse never comes down. Its shopping comes up, on its own, in the lift.','I know everyone’s name, their dog’s name and which of them owes the other money.','If you’re here for 1402, she’s at her pilates. If you’re here for 1403, he’s hiding from 1402.','Sign in, please. Not with a smiley face. We’ve had words about the smiley faces.','The lift is serviced on Thursdays. On Fridays it has opinions.'],
   porter:['Night porter. I watch the door, the door watches me. Neither of us blinks.','After midnight the lift only goes to floors that have paid their service charge.','Quiet as anything. A fox came in at two last week and asked for 1105.','You’ll want to be quick. The cleaners polish this floor at four and they take no prisoners.'],
   resident:['The service charge went up again. They’ve added a “wellness” to the gym. It’s a chair.','We moved here for the view. The view is of the other tower. They moved there for the view of us.','I haven’t met my neighbours. I know their deliveries, though. Lots of soup.','The lift plays music now. Nobody asked for it. Everybody hums it.','I’m on the eleventh floor. I take the stairs. I have never once taken the stairs.'],
@@ -865,7 +1072,6 @@ HOM.ASAY={
   gym:['The running machines face a mirror, so you can watch yourself get nowhere.','Spotless weights and a towel folded into a perfect square. Nobody has sweated here since the opening.','A sign: “Please wipe down the equipment.” The equipment has never needed it.'],
   sleeper:['Asleep under a duvet like a cloud, an eye mask on, a phone still glowing on the pillow.','Fast asleep. A smart speaker on the nightstand is playing whale noises to nobody.'],
   home:['You’re in my flat. I mean, the door was open. I mean, close it on your way out.','We got the corner unit for the light. It turns out light is mostly glare.','The island’s Italian. The fridge is Swedish. The bills are local.','I work from home. Home works from me. It’s a whole arrangement.','I’d offer you something, but the kitchen’s for show. We eat on the sofa like everybody else.'],
-  penthouse:['The lift opens straight into the flat. You’d think that would bother people. It bothers people.','We bought the top floor so nobody could live above us. Now it’s the birds.','On a clear day you can see the Halyard from the bath. On most days you can see the bath.','Mind the piano. It came in by crane. It is not leaving the same way.']
 };
 HOM.astyle=c=>{ const r=mulberry(((c.seed|0)^0xa9a7)>>>0),P=a=>a[floor(r()*a.length)],M={c:0xebe7e0,m:'FLOOR',p:10,a:.35};
   return {lobbyF:P([M,'terrazzo','stone',M]),lobbyW:P(['wood','slate','plaster','wood']),carpet:P(['greycarpet','bluecarpet','greycarpet']),corrW:P(['white','grey','plaster','sky']),floor:P(['oak',M,'oak','bigtile']),wall:P(['white','plaster','grey']),
@@ -885,6 +1091,9 @@ Object.assign(HOM.ASAY,{
   party:['Come in, come in. Shoes off. Not that it matters, the floor is heated.','We’re celebrating. I forget what. Something about the service charge.','Try the little things on sticks. Nobody knows what’s in them. That’s the fun.','It’s a housewarming. The flat was already warm. It’s the underfloor heating.'],
   keys:['My key is in my other coat. My other coat is inside.','I’ve been standing here ten minutes. The door has a code. The code is in my phone. My phone is inside, with the coat.','Don’t mind me. I’m just admiring my own front door. It’s a nice door.'],
   pool:['The balls are racked in a perfect triangle and have never once been broken.','A pool table in excellent order. One cue has been chalked. Nobody admits to it.'],
+  coffee:['A pod machine. You choose a pod the colour of “intense”. It tastes, broadly, of colour.','The machine pierces a capsule with a noise like a small, polite crime. The coffee is fine.','You make a coffee. The machine asks to be descaled. Nobody who lives here knows what that means either.'],
+  pcoffee:['The coffee machine is built into the wall like a safe. It asks how you take it, then makes a flat white regardless.','A bean-to-cup machine with a touch screen. You touch the screen. It shows you a picture of a bean.','Very good coffee with the whole bay underneath it. You drink it standing at the glass, like an advert for something.'],
+  coffeeWait:['The machine is heating up again. It takes its time, and its pods, very seriously.'],
   cooler:['A paper cone of water, very cold. It tastes faintly of the gym.','The cooler gulps loudly, as if it is the one who is thirsty.'],
   coolerWait:['You’ve had a cone. The cones are rationed. Nobody knows by whom.'],
   fridge:['A fridge with a water dispenser, an ice dispenser and, inside, one lemon and a bottle of champagne.','Oat milk, almond milk and a green juice with a date on it from last month.','A fridge so quiet you check that it’s on. It is on. It is judging you.'],
@@ -892,14 +1101,14 @@ Object.assign(HOM.ASAY,{
   ward:['Suits on wooden hangers spaced exactly two fingers apart.','Gym clothes with the tags still on. Hope springs eternal.','Shoes in their boxes, each box with a photograph of the shoe on the end.'],
   desk:['Two monitors, one plant and a sticky note that says “BREATHE”.','A standing desk, set to sitting. It has always been set to sitting.'],
   washer:['A washer-dryer that tells you, by text message, when it has finished.','A drying rack of gym clothes and one very good shirt.'],
-  globe:['You spin the globe. It stops on the sea. It nearly always stops on the sea.','A globe with countries on it that have since changed their names, and one that has changed its mind.'],
+  globe:['An old globe in a brass stand. The island isn’t on it, which the owner says is half the appeal.','A globe with countries on it that have since changed their names, and one that has changed its mind.'],
   books:['Books bought by the metre in matching spines. One has been opened, at the middle, and left.','Coffee-table books about other people’s coffee tables.'],
   lift:['The lift arrives with a soft chime and a smell of somebody else’s perfume.','A brass panel of buttons. The top one is a key slot. You do not have the key.'],
-  powner:['The lift opens straight into the flat. You’d think that would bother people. It bothers people.','We bought the top floor so nobody could live above us. Now it’s the gulls.','On a clear day you can see the Halyard from the bath. On most days you can see the bath.','Mind the piano. It came in by crane. It is not leaving the same way.','You’re not from the management company, are you? Nobody is ever from the management company.','I’d offer you a drink, but I don’t know who you are, and the drinks are rather good.'],
-  pownerF:['Do mind the rug. It cost more than my first car, and I liked my first car.','He’s on the phone to Zurich. He is always on the phone to Zurich. I have never been to Zurich.','The terrace is lovely in summer. In winter it is a very expensive wind.','We’re so high up the window cleaner comes on a rope and waves. I have stopped waving back.','I find the sea very calming, as long as it stays down there.','Everything in this room is a sort of oatmeal, and every oatmeal was argued over.'],
-  pkeeper:['Shoes off, please. Not my rule. Mine would be stricter.','I’ve dusted that piano every day for six years. Nobody has played it once.','There are eleven kinds of olive oil in that kitchen. I counted. I wish I hadn’t.','The concierge sends the post up at ten. The concierge sends the gossip up at ten past.','The white sofa is not for sitting on. It is for looking at, ideally from the lift.','The kitchen was done twice. The first one was the wrong white.','If the lift pings, look busy. It’s usually him.'],
-  pnight:['It’s the middle of the night. At this hour, on this floor, one does not have visitors. One has burglars.','I couldn’t sleep. I came out for a glass of water. This is not water, but the principle stands.','The concierge is supposed to ring up first. The concierge is going to have a very interesting morning.','If you’re here for the paintings, the good ones are in storage. These are the ones we pretend to like.'],
-  pguest:['Lovely flat. I’ve no idea what they do, and I’m too polite to ask twice.','We were promised a view. We’ve had four courses and a talk about the lift.','I’m told the wine is from a hillside. They all are, aren’t they?','I’ve been here three hours and still can’t find the loo. It’s behind a panel. Everything here is behind a panel.']
+  powner:['The lift opens straight into the flat. You would think that would bother people. It bothers people.','We bought the top floor so nobody could live above us. Now it’s the gulls, and they don’t pay a service charge either.','The bath faces the window and the bay. The window cleaner has seen everything and charges accordingly.','Mind the piano. It came in by crane. It is not leaving the same way.','The building manager calls me “the top floor”. Not by name. Just “the top floor”, as if I were weather.','There’s a roof terrace. We sat on it once, in June. It was very windy and a gull took my olive.'],
+  pownerF:['The terrace is lovely in summer. In winter it is a very expensive wind.','We’re so high up the window cleaner comes on a rope and waves. I have stopped waving back.','The concierge rings up before anybody comes. Somebody, I see, was not rung up about.','From up here the bay looks like a model of itself. I keep expecting a hand to come down and move a boat.','We had the walls done in a colour called “Fog”. Then the real fog came in and we couldn’t see the walls.','The flat below complained about the piano. Nobody plays the piano. They complained about it in principle.'],
+  pkeeper:['The concierge sends the post up at ten. The concierge sends the gossip up at ten past.','If the lift pings, look busy. It’s usually him.','I do the windows on the inside. A man on a rope does the outside. We nod to each other through the glass, like colleagues.','Four bathrooms, and one of them has never been used. I clean it anyway. It is the cleanest room on the island.','Shoes off at the lift, please. The floor is heated, and the floor has feelings.','I move the cushions an inch to the left. He moves them back. It’s the only conversation we have, and it’s a good one.'],
+  pnight:['The concierge is supposed to ring up first. The concierge is going to have a very interesting morning.','Two in the morning, the whole town lit up underneath us like a dropped tray of jewellery, and you are standing in my kitchen.','I came out for a glass of water and found you. Neither of us is having the night we planned.','There’s a panic button by the bed. I’m deciding whether you count.'],
+  pguest:['Lovely flat. You can see our house from here. Well, our roof. It needs doing.','We came up in the lift with a man and a very small dog. The dog lives here. I think the man is staff.','They put the wine out on the terrace to cool, which is to say it blew over.','I asked for the loo and was shown a door that is also a wall. Everything here opens if you lean on it.']
 });
 // a long, still pool in a stone trough with three pebbles in it: the lobby's water feature
 Object.assign(FURN,{hom_pool:{w:2.4,d:.8,h:.42,build(m,o){ const w=o.w||2.4,d=o.d||.8,S=fc(o.col||0x6d6a63,'GLOSS',{a:.25}),e=.08; m.box(0,0,0,w/2,.3,d/2,S);
@@ -932,9 +1141,11 @@ HOM.apt=(c,hall,rect,S,o={})=>{ const [X0,Z0,X1,Z1]=rect,W=X1-X0,D=Z1-Z0,front=Z
     const ent=R.kit??R.liv; c.link(ent,hall,{door:true,w:.95,at:ux(wb+.75)}); door(R.bath,ent,.8)||door(R.bath,R.box,.75);
     door(R.bed,R.liv,.85)||door(R.bed,R.box,.85); if(R.box!==undefined) door(R.box,R.liv,.85)||door(R.box,ent,.85)||door(R.box,R.bath,.75); }
   // ---- the kitchen (an island when there is room), the sofa facing the windows, the bed
-  const K=HOM.kitchen(c,R.kit??R.liv,{col:S.units,top:S.top,island:!studio,table:false,w:studio?1.8:2.8}); R.units=K.units; R.kdx=K.kdx; R.island=K.island;
+  // (an island only in a kitchen of its own or a big living room: sharing a small one, it would take the sofa's place)
+  const lq=c.R(R.liv),K=HOM.kitchen(c,R.kit??R.liv,{col:S.units,top:S.top,island:!studio&&(R.kit!==undefined||(lq.x1-lq.x0)*(lq.z1-lq.z0)>=34),table:false,w:studio?1.8:2.8}); R.units=K.units; R.kdx=K.kdx; R.island=K.island;
   if(K.island) R.stools=c.items.filter(it=>it.kind==='barstool'&&Math.hypot(it.x-K.island.x,it.z-K.island.z)<1.4);
-  if(studio){ R.bedP=HOM.bedroom(c,R.liv,{w:1.4,frame:S.wood,cover:S.cover,rug:S.rug,store:false,sides:['left','right',front?'front':'back']}).bed; R.sofa=VL.wall(c,'sofa',R.liv,['left','right',front?'front':'back'],{n:2,col:S.sofa},[.5,.3,.7,.2,.8]); }
+  if(studio){ R.bedP=HOM.bedroom(c,R.liv,{w:1.4,frame:S.wood,cover:S.cover,rug:S.rug,store:false,sides:['left','right',front?'front':'back']}).bed; R.sofa=VL.wall(c,'sofa',R.liv,['left','right',front?'front':'back'],{n:2,col:S.sofa},[.5,.3,.7,.2,.8]);
+    if(!R.sofa){ const a=VL.corners(c,'armchair',R.liv,{col:S.arm},['fl','fr','bl','br']); if(a) R.arms=[a]; } }
   else { const f=HOM.float(c,R.liv,S,dir); R.sofa=f?f.sofa:VL.wall(c,'sofa',R.liv,['left','right',front?'back':'front'],{n:2,col:S.sofa},[.5,.3,.7]); R.arms=f?f.arms:[]; R.bedP=HOM.bedroom(c,R.bed,{w:1.6,frame:S.wood,cover:S.cover,rug:S.rug,store:false}).bed;
     if(!K.island) R.dt=VL.table(c,R.liv,{round:true,w:.9,n:2,chair:'chair',col:S.wood,chairCol:S.wood}); }
   // ---- whoever is in: the residents (asleep, at the island, on the sofa), the cleaner, the new people and their boxes, a party
@@ -949,17 +1160,17 @@ HOM.apt=(c,hall,rect,S,o={})=>{ const [X0,Z0,X1,Z1]=rect,W=X1-X0,D=Z1-Z0,front=Z
   VL.seats(c,[R.sofa,...R.arms,...R.stools,...(R.dt?R.dt.chairs:[])]);
   const guard=HOM.guard(c,HOM.bedSides(c,R.bedP));
   // ---- things to press E at: the coffee machine, the fridge, the island, the view, the shower room, the wardrobe, the box room
-  if(K.units){ const sx=(K.units.o.sink??0)+.5,[kx,kz]=c.at(K.units,sx,-.12),cm=c.put('coffee',kx,kz,K.units.yaw,{y:.92}),[tx,tz]=HOM.at(c,K.units,sx,.45); HOM.tea(c,tx,tz,{it:cm||K.units,label:'Make a coffee',lines:HOM.VSAY.coffee,wait:HOM.VSAY.coffeeWait}); }
+  if(K.units){ const sx=(K.units.o.sink??0)+.5,[kx,kz]=c.at(K.units,sx,-.12),cm=c.put('coffee',kx,kz,K.units.yaw,{y:.92}),[tx,tz]=HOM.at(c,K.units,sx,.45); HOM.tea(c,tx,tz,{it:cm||K.units,label:'Make a coffee',lines:A.coffee,wait:A.coffeeWait}); }
   if(K.fridge) HOM.lookAt(c,K.fridge,0,'Look in the fridge',A.fridge);
   if(K.island){ const [ix,iz]=c.at(K.island,0,-(.425+.4)); if(c.canStand(ix,iz,.25)) VL.look(c,ix,iz,'Look at the kitchen island',A.island,{it:K.island,r:1.0}); }
   { const q=c.R(R.liv); for(const t of [.72,.5,.88,.3]){ const vx=lerp(q.x0,q.x1,left?t:1-t),vz=front?q.z1-.7:q.z0+.7; if(c.canStand(vx,vz,.28)){ VL.look(c,vx,vz,'Look at the view',A.view,{r:.9}); break; } } }
-  HOM.bathLook(c,VL.bath(c,R.bath,{shower:true}),'Look round the shower room',A.shower);
+  HOM.bathLook(c,HOM.bath(c,R.bath,{shower:true}),'Look round the shower room',A.shower);
   if(R.bed!==undefined){ const st=HOM.storage(c,R.bed,{frame:S.wood,dresserP:.5}); if(st.ward) HOM.lookAt(c,st.ward,0,'Look in the wardrobe',A.ward,{d:.4}); }
   if(R.box!==undefined){ if(R.boxKind==='study'){ const dk=HOM.desk(c,R.box,{pc:1,w:1.2,d:.65,col:S.wood,chair:'officechair'}); if(dk) HOM.lookAt(c,dk.desk,.35,'Look at the desk',A.desk,{d:.3}); VL.wall(c,'bookcase',R.box,['left','right','back','front'],{col:S.wood,keep:false,opt:true},[.5,.3,.7]); }
     else { const wm=VL.wall(c,'washer',R.box,['back','left','right','front'],{},[.5,.3,.7]); if(wm) HOM.lookAt(c,wm,0,'Look at the washing machine',A.washer,{d:.35}); VL.wall(c,'hom_airer',R.box,['left','right','front','back'],{keep:false,opt:true},[.5,.3,.7]); } }
   HOM.unguard(c,guard);
   // ---- the rest: a painting, a plant at the window, a lamp; then whoever is standing about
-  const side=left?'right':'left',art=c.hang('picture',R.liv,side,.5,1.4,{w:1.4,h:.9,frame:S.frame})||c.hang('picture',R.liv,side,.3,1.4,{w:1.1,h:.75,frame:S.frame})||c.hang('picture',R.liv,side,.7,1.4,{w:1.1,h:.75,frame:S.frame}); if(art) HOM.lookAt(c,art,0,'Look at the painting',HOM.VSAY.art,{d:1.2});
+  const side=left?'right':'left',art=c.hang('picture',R.liv,side,.5,1.4,{w:1.4,h:.9,frame:S.frame})||c.hang('picture',R.liv,side,.3,1.4,{w:1.1,h:.75,frame:S.frame})||c.hang('picture',R.liv,side,.7,1.4,{w:1.1,h:.75,frame:S.frame}); if(art) HOM.lookAt(c,art,0,'Look at the painting',HOM.ASAY.flatArt,{d:1.2});
   HOM.window(c,R.liv,'bigplant',{keep:false},left?[.92,.08]:[.08,.92],dir); VL.corners(c,'lamp',R.liv,{keep:false},['bl','br','fl','fr']);
   for(const p of P){ const st=p.at?HOM.stand(c,p.at,.3,0):null,s=st||VL.spot(c,R.liv)||VL.spot(c,R.kit??R.liv); if(s){ const {at,...q}=p; c.npc({pose:'stand',yaw:c.rr(-PI,PI),...q,...(st?{yaw:st[2]}:{pose:'stand'}),x:s[0],z:s[1]}); } }
   return R; };
@@ -996,7 +1207,7 @@ HOM.apt0=(c,S)=>{ const {x0,x1,z0,z1}=c,k=c.core,W=x1-x0,D=z1-z0,h=c.hour,night=
   for(const z of [lerp(zb,z1,.62),lerp(zb,z1,.4)]) for(const x of gx){ if(seats.length>=(W>=15?6:2)) break; const g=group(x,z); if(g) seats.push(...g); }
   // a runner from the door, sculpture on plinths, a screen of plants along the walls of the wide lobbies
   if(d) c.put('rug',dl,(z1-.25+lerp(zb,z1,.42))/2,0,{w:1.9,d:z1-.25-lerp(zb,z1,.42),col:S.runner,inner:.8});
-  if(W>=15){ let sh=null; for(const x of [lerp(la,dl,.5),lerp(dl,x1,.35)]){ const pl=c.tryPut('plinth',x,lerp(zb,z1,.2),0,{opt:true}); if(pl&&!sh){ sh=pl; HOM.lookAt(c,pl,0,'Look at the sculpture',HOM.VSAY.bust,{d:.35}); } }
+  if(W>=15){ let sh=null; for(const x of [lerp(la,dl,.5),lerp(dl,x1,.35)]){ const pl=c.tryPut('plinth',x,lerp(zb,z1,.2),0,{opt:true}); if(pl&&!sh){ sh=pl; HOM.lookAt(c,pl,0,'Look at the sculpture',HOM.ASAY.sculpt,{d:.35}); } }
     for(const sd2 of ['left','right']) c.along('bigplant',lob,sd2,{gap:1.4,max:4,pad:1.2},{opt:true,keep:false}); }
   if(!seats.length){ const a=VL.wall(c,'sofa',lob,['left','right'],{n:2,col:S.sofa},[.6,.4]); if(a) seats.push(a); }
   VL.seats(c,seats);
@@ -1019,7 +1230,7 @@ HOM.apt0=(c,S)=>{ const {x0,x1,z0,z1}=c,k=c.core,W=x1-x0,D=z1-z0,h=c.hour,night=
     if(dk&&!night&&h>=9&&h<17.5) c.sit(dk.chair,0,{role:'Building manager',label:'Talk to the building manager',look:HOM.look(sd*7+5,{top:0xe9e2d4,bot:0x2e3440,wear:['trouser','sleeve','hairS']}),lines:A.manager}); }
   if(RM.games!==undefined){ const q=RM.games,pt=VL.mid(c,'pooltable',q,0,{col:0x2f5d3a}); if(pt) HOM.lookAt(c,pt,0,'Look at the pool table',A.pool,{d:.4}); c.hang('dartboard',q,'left',.5,1.6)||c.hang('dartboard',q,'right',.5,1.6); const so=VL.wall(c,'sofa',q,['back','left','right'],{n:2,col:0x2b2d33},[.5,.3,.7]); if(so) seats.push(so); VL.seats(c,[so]); }
   if(RM.lounge!==undefined){ const q=RM.lounge,f=HOM.float(c,q,S,1),bc=c.along('bookcase',q,'left',{gap:.04,max:3,pad:.4},{col:S.wood,goods:'books'}); if(bc.length) HOM.lookAt(c,bc[0],0,'Look at the books',A.books,{d:.4});
-    const kk=VL.wall(c,'kitchen',q,['back','right'],{w:2.0,sink:-.6,col:S.units,top:S.top},[.5,.3,.7]); if(kk){ const [kx,kz]=c.at(kk,.2,-.12),cm=c.put('coffee',kx,kz,kk.yaw,{y:.92}),[tx,tz]=HOM.at(c,kk,.2,.45); HOM.tea(c,tx,tz,{it:cm,label:'Make a coffee',lines:HOM.VSAY.coffee,wait:HOM.VSAY.coffeeWait}); }
+    const kk=VL.wall(c,'kitchen',q,['back','right'],{w:2.0,sink:-.6,col:S.units,top:S.top},[.5,.3,.7]); if(kk){ const [kx,kz]=c.at(kk,.2,-.12),cm=c.put('coffee',kx,kz,kk.yaw,{y:.92}),[tx,tz]=HOM.at(c,kk,.2,.45); HOM.tea(c,tx,tz,{it:cm,label:'Make a coffee',lines:A.coffee,wait:A.coffeeWait}); }
     const ls=f?[f.sofa,...f.arms]:[]; VL.seats(c,ls); VL.corners(c,'bigplant',q,{keep:false},['fl','fr']);
     if(!night&&h>=9&&h<22.5&&r()<.7) HOM.seatIn(c,ls,{role:'Resident',label:'Talk to the resident',look:HOM.look((sd*13+3)>>>0,{old:true}),lines:A.lounger}); }
   if(RM.work!==undefined){ const q=RM.work,T=[]; for(const t of [.2,.5,.8]){ const dk=HOM.desk(c,q,{w:1.2,d:.65,col:S.wood,chair:'officechair',pc:1,sides:['back','left'],ts:[t],keep:false}); if(dk) T.push(dk.chair); }
@@ -1055,64 +1266,94 @@ HOM.aptUp=(c,S)=>{ const h=c.hour,night=h<7||h>=23,f=c.floor,A=HOM.ASAY,sd=c.see
 // ---------------------------------------------------------------- the penthouse
 // The top floor of the taller towers: the lift opens on a gallery; the living spaces run along the glass, open end to end;
 // the bedrooms, a study and the rest behind. The household lives as a villa's does, with its own lines
+// the penthouse's own things to say (its pieces are the villa's; what they say is not)
+HOM.PSAY={
+  fridge:['A fridge with a screen in the door that shows you the inside of the fridge. Inside: champagne and one yoghurt.','Cut fruit in labelled tubs, delivered on Mondays. It is Thursday. The pineapple has views.','Sparkling water from three different mountains, lined up like suspects.'],
+  art:['A photograph of a wave, printed the size of a wave. The card says it is “a meditation”.','A neon sign in a gallery frame that says “ENOUGH”. It is plugged in and switched on.','A white canvas with a white square on it. The square is slightly whiter. It cost about what the flat below did.'],
+  scope:['Straight down the telescope: the street, a great deal of air and a man selling chestnuts nobody up here will ever buy.','The marina, the Long Span and the offices opposite, where somebody is also looking through a telescope.','Fog, and the top of the Vane Holdings tower poking out of it like a pencil out of a pillow.'],
+  fish:['One slow, enormous fish in a tank the size of a wall, as if it came with the flat.','The fish have the best view in the building and spend all day facing the other way.'],
+  wine:['A row of wine fridges humming at slightly different temperatures, like a committee that cannot agree on anything but price.','Each bottle has a tag with a date and one word: “Engagement”. “Deal”. “Never”.'],
+  grand:['A white grand piano. It came up by crane; the crane is in several of the photographs.','You press one key. This high up the note seems to take a while to get anywhere.','Music on the stand, open at the easy bit.'],
+  study:['A glass desk with nothing on it but a phone lying face down, which tells you plenty.','Three screens of numbers going up, then down, then sideways.','A leather chair that tips so far back the desk becomes a ceiling.'],
+  film:['A screen that comes down from the ceiling in front of a sofa that goes back into the floor. Tonight: a film about a heist.','The projector hums. The last thing anybody watched was the weather, in great detail.'],
+  gym:['A running machine facing the glass, so you can run towards the sea for an hour and never get there.','Weights in a row by size. The smallest pair is a little more worn than the rest.'],
+  shower:['A shower room the size of the lift, and better lit. The towels match the tiles, which match nothing else.','A rainfall shower over a floor that slopes, by design, very slightly towards your socks.','Three bottles on the shelf, each one a different kind of nearly the same soap.'],
+  bath:['A bath standing free in front of the glass. The offices across the street have stopped looking. Mostly.','Two showers: one of them is for after the gym, which apparently needs a different, sterner water.','Towels warming on a heated rail all day for nobody.'],
+  dress:['A walk-in wardrobe lit like a jeweller’s window, the shoes on shelves at eye level like books.','Shirts in colour order, then a gap, then the one that actually gets worn.','Dresses in bags, each labelled with a city. None of them is this one.'],
+  cart:['Heavy bottles and an ice bucket that is somehow always full.','A trolley of spirits with brass corners. One of the whiskies is older than the building.'],
+  bust:['A marble head of nobody in particular, wearing sunglasses somebody left on it at a party.','A sculpture of a hand holding nothing at all, lit from underneath.']
+};
 HOM.pent=(c,S)=>{ const A=HOM.ASAY,F={...HOM.vfam(c)},V=HOM.vstyle(c),E=HOM.vsched(c,F),{x0,x1}=c,W=x1-x0,night=c.night&&!E.some(e=>e.act!=='bed'),R={},RM={};
   F.say={...HOM.VSAY,owner:A.powner,ownerF:A.pownerF,keeper:A.pkeeper,night:A.pnight,guest:A.pguest};
   const mk=(q,name)=>c.room(q[0],q[1],q[2],q[3],HOM.vroom(c,V,name,night));
-  const P=HOM.plan(c,{door:false,ch:1.8,minF:3.2,hall:{...HOM.vroom(c,V,'landing',night),name:'gallery'},stair:{...HOM.vroom(c,V,'stairs',night),name:'lift lobby'}}); c.way();
+  // (a back band too small to split for an en-suite: the bedroom keeps it all, and a shower room takes the end of the gallery)
+  const tinyB=c.core.x0-x0>=2.4&&c.core.x0-x0<6.6&&HOM.zs(c,{ch:1.8,minF:3.2}).zc-c.z0<4.8;
+  const P=HOM.plan(c,{door:false,ch:tinyB?2.4:1.8,minF:3.2,hx0:tinyB?x0+2.0:undefined,hall:{...HOM.vroom(c,V,'landing',night),name:'gallery'},stair:{...HOM.vroom(c,V,'stairs',night),name:'lift lobby'}}); c.way();
   const bq=P.back[0],fq=P.front[0],FR=[];
-  if(bq){ const bw=HOM.W(bq),B=bw>=26?[['dressing room',3.0],['master bedroom',6.0],['en-suite',2.8],['study',4.6],['bedroom',5.0],['bathroom',2.6],[F.x,0]]:bw>=18?[['dressing room',2.8],['master bedroom',5.6],['en-suite',2.8],['study',3.8],['bedroom',0]]:bw>=11?[['master bedroom',5.0],['en-suite',2.6],['bedroom',0]]:bw>=6.6?[['master bedroom',bw-2.4],['en-suite',0]]:[['master bedroom',0]];
+  // (a back band too narrow for the en-suite beside the bedroom: the en-suite across the back of it, the bed in front)
+  if(P.hrest) RM['shower room']=mk(P.hrest,'shower room');
+  if(bq&&HOM.W(bq)<6.6&&!tinyB){ const eD=clamp(HOM.D(bq)*.35,1.7,2.4); RM['en-suite']=mk([bq[0],bq[1],bq[2],bq[1]+eD],'en-suite'); RM['master bedroom']=mk([bq[0],bq[1]+eD,bq[2],bq[3]],'master bedroom'); }
+  else if(bq){ const bw=HOM.W(bq),B=bw>=26?[['dressing room',3.0],['master bedroom',6.0],['en-suite',2.8],['study',4.6],['bedroom',5.0],['bathroom',2.6],[F.x,0]]:bw>=18?[['dressing room',2.8],['master bedroom',5.6],['en-suite',2.8],['study',3.8],['bedroom',0]]:bw>=11?[['master bedroom',5.0],['en-suite',2.6],['bedroom',0]]:bw>=6.6?[['master bedroom',bw-2.4],['en-suite',0]]:[['master bedroom',0]];
     const xs=HOM.cuts(c,bq[0],bq[2],B.map(b=>b[1]),true); B.forEach(([n],i)=>{ RM[n]=mk([xs[i],bq[1],xs[i+1],bq[3]],n); }); }
-  if(fq){ const N=W>=30?[['kitchen',6.2],['dining room',6.0],['living room',9.6],['sitting room',5.8],['library',0]]:W>=24?[['kitchen',6.0],['dining room',5.6],['living room',7.4],['sitting room',0]]:W>=18?[['kitchen',5.6],['dining room',5.4],['living room',0]]:W>=12?[['kitchen',min(5.2,W*.42)],['living room',0]]:[['living room',0]];
+  // (beside the shower room the bedroom keeps only a short stretch of the gallery: its door goes there, a narrow one; the
+  // shower room's door is at the back end of its wall to the gallery)
+  if(tinyB&&RM['master bedroom']!==undefined){ const a=c.R(P.H).x0,b=bq[2]; c.link(RM['master bedroom'],P.H,{door:true,w:min(.8,b-a-.24),at:(a+b)/2}); }
+  if(RM['shower room']!==undefined) c.link(RM['shower room'],P.H,{door:true,w:.75,at:HOM.endAt(c,RM['shower room'],P.H,.75,'lo')});
+  if(fq){ const N=W>=30?[['kitchen',6.2],['dining room',6.0],['living room',9.6],['sitting room',5.8],['library',0]]:W>=24?[['kitchen',6.0],['dining room',5.6],['living room',7.4],['sitting room',0]]:W>=18?[['kitchen',5.6],['dining room',5.4],['living room',0]]:W>=10?[['kitchen',min(5.2,W*.42)],['living room',0]]:[['living room',0]];
     const xs=HOM.cuts(c,x0,x1,N.map(n=>n[1]),true); N.forEach(([n],i)=>{ RM[n]=mk([xs[i],fq[1],xs[i+1],fq[3]],n); FR.push(RM[n]); }); for(let i=1;i<FR.length;i++) c.open(FR[i-1],FR[i],{pass:1.4}); }
   const live=RM['living room'],dineR=RM['dining room'],sitR=RM['sitting room'],libR=RM.library; if(live!==undefined){ const q=c.R(live); c.link(live,P.H,{w:2.4,at:q.x1-1.9}); }
-  const bk=Object.keys(RM).filter(n=>!FR.includes(RM[n])&&n!=='en-suite'&&n!=='dressing room').map(n=>RM[n]),left=HOM.connect(c,bk,[P.H],{w:.9});
+  const bk=Object.keys(RM).filter(n=>!FR.includes(RM[n])&&n!=='en-suite'&&n!=='dressing room'&&n!=='shower room'&&!(tinyB&&n==='master bedroom')).map(n=>RM[n]),left=HOM.connect(c,bk,[P.H],{w:.9});
   for(const q of left){ const nb=Object.values(RM).find(o=>o!==q&&HOM.share(c,q,o)>=1.2); if(nb!==undefined) c.link(q,nb,{door:true,w:.85}); }
   for(const n of ['en-suite','dressing room']) if(RM[n]!==undefined&&RM['master bedroom']!==undefined&&HOM.share(c,RM[n],RM['master bedroom'])>=1.1) c.link(RM[n],RM['master bedroom'],{door:true,w:.8});
   R.roomFor=act=>['kitchen','island','night'].includes(act)&&RM.kitchen!==undefined?RM.kitchen:act==='study'&&RM.study!==undefined?RM.study:act==='dine'&&dineR!==undefined?dineR:['bed','beds','dress'].includes(act)&&RM['master bedroom']!==undefined?RM['master bedroom']:live??P.H;
   // ---- the pieces people sit and lie on
-  const KR=RM.kitchen??live; let K={units:null};
-  if(KR!==undefined){ K=HOM.kitchen(c,KR,{col:V.units,top:V.top,island:true,table:dineR===undefined&&RM.kitchen!==undefined,small:true,n:4,tcol:V.wood,seat:V.seat,w:3.6}); R.units=K.units; R.kdx=K.kdx; R.island=K.island; R.ktable=K.table;
-    R.stools=K.island?c.items.filter(it=>it.kind==='barstool'&&Math.hypot(it.x-K.island.x,it.z-K.island.z)<1.4):[]; }
-  const fl=live!==undefined?HOM.float(c,live,V,1):null; R.sofa=fl?fl.sofa:null; R.arm=fl?fl.arms[0]||null:null; R.sits=fl?fl.arms.slice(1):[];
-  if(!fl&&live!==undefined){ const Lv=HOM.living(c,live,{col:V.sofa,wood:V.wood,rug:V.rug,big:true,fireCol:V.fireCol,armCol:V.arm,shelf:false,fire:false}); R.sofa=Lv.sofa; R.arm=Lv.arm; }
+  // (the kitchen first when it has a room of its own; sharing the living room, the sofa first: an island is no use without one)
+  const KR=RM.kitchen??live; let K={units:null},fl=null;
+  const kit=()=>{ if(KR===undefined) return; K=HOM.kitchen(c,KR,{col:V.units,top:V.top,island:true,table:dineR===undefined&&RM.kitchen!==undefined,small:true,n:4,tcol:V.wood,seat:V.seat,w:3.6}); R.units=K.units; R.kdx=K.kdx; R.island=K.island; R.ktable=K.table;
+    R.stools=K.island?c.items.filter(it=>it.kind==='barstool'&&Math.hypot(it.x-K.island.x,it.z-K.island.z)<1.4):[]; };
+  const sit=()=>{ fl=live!==undefined?HOM.float(c,live,V,1):null; R.sofa=fl?fl.sofa:null; R.arm=fl?fl.arms[0]||null:null; R.sits=fl?fl.arms.slice(1):[];
+    if(!fl&&live!==undefined){ const Lv=HOM.living(c,live,{col:V.sofa,wood:V.wood,rug:V.rug,big:true,fireCol:V.fireCol,armCol:V.arm,shelf:false,fire:false}); R.sofa=Lv.sofa; R.arm=Lv.arm; } };
+  if(RM.kitchen===undefined){ sit(); kit(); } else { kit(); sit(); }
   if(dineR!==undefined){ const q=c.R(dineR),a=(q.x1-q.x0)*(q.z1-q.z0); R.dtable=VL.table(c,dineR,{w:a>30?2.4:1.9,d:1.0,n:a>30?8:6,chair:'dining',col:V.wood,chairCol:V.wood,seat:V.seat}); }
   else if(!R.ktable&&live!==undefined) R.dtable=VL.table(c,live,{w:1.6,d:.9,n:4,chair:'dining',col:V.wood,chairCol:V.wood,seat:V.seat});
   if(sitR!==undefined){ R.sits.push(...HOM.pair(c,sitR,V)); if(F.grand) R.grand=VL.corners(c,'grandpiano',sitR,{},['bl','br','fl','fr','lb','rb'])||VL.wall(c,'grandpiano',sitR,['left','right','back'],{},[.5,.3,.7]); }
   if(libR!==undefined){ const bc=c.along('bookcase',libR,'back',{gap:.04,max:5,pad:.3},{col:V.wood,goods:'books'}); if(bc.length) HOM.lookAt(c,bc[0],0,'Look at the books',A.books,{d:.4}); R.sits.push(...HOM.pair(c,libR,V)); const g=VL.corners(c,'globe',libR,{keep:false},['fl','fr','bl','br']); if(g) HOM.lookAt(c,g,0,'Spin the globe',A.globe,{d:.35}); }
   if(RM.study!==undefined){ R.study=HOM.desk(c,RM.study,{pc:1,w:1.5,d:.75,col:V.wood,chair:'officechair'}); const a=VL.corners(c,'armchair',RM.study,{col:V.arm},['fl','fr','bl','br']); if(a) R.sits.push(a); }
   if(RM['cinema room']!==undefined){ const so=VL.wall(c,'sofa',RM['cinema room'],['back','front','left','right'],{n:3,col:0x2b2d33},[.5]); if(so){ R.sits.push(so); R.film=c.hang('screenwall',RM['cinema room'],VL.opp[VL.sideOf(so)],.5,1.0,{w:2.0}); } }
-  if(RM['wine cellar']!==undefined){ const t=VL.table(c,RM['wine cellar'],{w:.8,d:.8,n:2,chair:'barstool',col:V.wood}); if(t) R.sits.push(...t.chairs); }
+  if(RM['wine room']!==undefined){ const t=VL.table(c,RM['wine room'],{w:.8,d:.8,n:2,chair:'barstool',col:V.wood}); if(t) R.sits.push(...t.chairs); }
   if(RM['master bedroom']!==undefined) R.master=HOM.bedroom(c,RM['master bedroom'],{w:1.8,frame:V.wood,cover:V.cover,rug:V.rug,store:false}).bed;
   if(RM.bedroom!==undefined) R.bed2=HOM.bedroom(c,RM.bedroom,{frame:V.wood,cover:V.cover,store:false}).bed;
-  if(RM['en-suite']!==undefined) R.bath=VL.bath(c,RM['en-suite'],{});
-  if(RM.bathroom!==undefined) VL.bath(c,RM.bathroom,{shower:true});
+  if(RM['en-suite']!==undefined) R.bath=HOM.bath(c,RM['en-suite'],{});
+  if(RM.bathroom!==undefined) HOM.bath(c,RM.bathroom,{shower:true});
+  // (the shower first in the front corner by the gallery, then the loo and the basin)
+  if(RM['shower room']!==undefined) R.shower=HOM.bath(c,RM['shower room'],{shower:true,corners:['fr','br','fl','bl','walls'],lines:HOM.PSAY.shower});
   // ---- the household, sitting and lying; the free seats for the player
   const SIT=new Set(['bed','island','sofa','sit','study','dine','night']);
   for(const e of E) if(SIT.has(e.act)) HOM.vput(c,R,F,e);
   VL.seats(c,[R.sofa,R.arm,...R.sits,...(R.stools||[]),...(R.dtable?.chairs||[]),...(R.ktable?.chairs||[]),R.study&&R.study.chair,R.bed2]);
   const guard=HOM.guard(c,[...HOM.bedSides(c,R.master),...HOM.bedSides(c,R.bed2)]);
   // ---- things to press E at
-  if(K.units){ const sx=(K.units.o.sink??0)+.5,[kx,kz]=c.at(K.units,sx,-.12),cm=c.put('coffee',kx,kz,K.units.yaw,{y:.92}),[tx,tz]=HOM.at(c,K.units,sx,.45); HOM.tea(c,tx,tz,{it:cm||K.units,label:'Make an espresso',lines:HOM.VSAY.coffee,wait:HOM.VSAY.coffeeWait}); }
-  if(K.fridge) HOM.lookAt(c,K.fridge,0,'Look in the fridge',HOM.VSAY.fridge);
-  if(R.grand) HOM.lookAt(c,R.grand,0,'Play the piano',HOM.VSAY.grand,{sfx:'ping'});
-  const view=sitR??live; if(view!==undefined){ const sc=HOM.window(c,view,'hom_scope',{keep:false,opt:true},[.85,.15,.7,.3]); if(sc) VL.look(c,sc.x,sc.z-.55,'Look through the telescope',HOM.VSAY.scope,{it:sc}); }
-  const ft=VL.wall(c,'fishtank',P.H,['back','front'],{keep:false,opt:true},[.3,.7,.5]); if(ft) HOM.lookAt(c,ft,0,'Watch the fish',HOM.VSAY.fish);
-  if(dineR!==undefined){ const wf=VL.wall(c,'hom_wine',dineR,['back','left','right'],{keep:false,opt:true},[.15,.85,.3,.7]); if(wf) HOM.lookAt(c,wf,0,'Look at the wine',HOM.VSAY.wine); const sb=VL.wall(c,'dresser',dineR,['back','left','right'],{col:V.wood,w:1.6,keep:false,opt:true},[.5,.3,.7]); if(sb) VL.above(c,sb,'picture',1.45,{w:1.1,h:.7,frame:V.frame}); }
-  if(R.study){ HOM.lookAt(c,R.study.desk,.35,'Look at the desk',HOM.VSAY.study,{d:.3}); c.along('bookcase',RM.study,'back',{gap:.04,max:3,pad:.3},{col:V.wood,goods:'books'}); }
-  if(R.film) HOM.lookAt(c,R.film,0,'Watch a film',HOM.VSAY.film,{d:1.6});
-  if(RM.gym!==undefined){ const tm=VL.wall(c,'treadmill',RM.gym,['back','left','right'],{},[.3,.7,.5]); if(tm) HOM.lookAt(c,tm,0,'Look at the running machine',HOM.VSAY.gym,{d:.3}); VL.wall(c,'weights',RM.gym,['left','right','front','back'],{},[.5,.3,.7]); }
-  if(RM['wine cellar']!==undefined){ const ws=c.along('hom_wine',RM['wine cellar'],'back',{gap:.05,max:4,pad:.2},{}); if(ws.length) HOM.lookAt(c,ws[0],0,'Look at the wine',HOM.VSAY.wine); }
-  if(R.bath) HOM.bathLook(c,R.bath,'Look round the en-suite',HOM.VSAY.bath);
-  if(RM['master bedroom']!==undefined){ const st=HOM.storage(c,RM['master bedroom'],{frame:V.wood,dresserP:.9}); R.ward=st.ward; R.dresser=st.dresser; if(st.ward&&RM['dressing room']===undefined) HOM.lookAt(c,st.ward,0,'Look in the wardrobe',HOM.VSAY.dress,{d:.4}); }
-  if(RM['dressing room']!==undefined){ const dr=RM['dressing room'],w1=VL.wall(c,'wardrobe',dr,['left','right','back'],{col:V.wood,w:1.6},[.5,.25,.75]); VL.wall(c,'wardrobe',dr,['right','left','back'],{col:V.wood,w:1.6,keep:false,opt:true},[.5,.25,.75]); if(w1){ R.ward=R.ward||w1; HOM.lookAt(c,w1,0,'Look in the wardrobes',HOM.VSAY.dress,{d:.4}); } c.hang('mirror',dr,'front',.5,.4,{w:.8,h:1.6}); }
+  if(K.units){ const sx=(K.units.o.sink??0)+.5,[kx,kz]=c.at(K.units,sx,-.12),cm=c.put('coffee',kx,kz,K.units.yaw,{y:.92}),[tx,tz]=HOM.at(c,K.units,sx,.45); HOM.tea(c,tx,tz,{it:cm||K.units,label:'Make an espresso',lines:A.pcoffee,wait:A.coffeeWait}); }
+  if(K.fridge) HOM.lookAt(c,K.fridge,0,'Look in the fridge',HOM.PSAY.fridge);
+  if(R.grand) HOM.lookAt(c,R.grand,0,'Play the piano',HOM.PSAY.grand,{sfx:'ping'});
+  const view=sitR??live; if(view!==undefined){ const sc=HOM.window(c,view,'hom_scope',{keep:false,opt:true,look:.55},[.85,.15,.7,.3,.5]); if(sc) VL.look(c,sc.x,sc.z-.55,'Look through the telescope',HOM.PSAY.scope,{it:sc}); }
+  const ft=VL.wall(c,'fishtank',P.H,['back','front'],{keep:false,opt:true},[.3,.7,.5]); if(ft) HOM.lookAt(c,ft,0,'Watch the fish',HOM.PSAY.fish);
+  if(dineR!==undefined){ const wf=VL.wall(c,'hom_wine',dineR,['back','left','right'],{keep:false,opt:true},[.15,.85,.3,.7]); if(wf) HOM.lookAt(c,wf,0,'Look at the wine',HOM.PSAY.wine); const sb=VL.wall(c,'dresser',dineR,['back','left','right'],{col:V.wood,w:1.6,keep:false,opt:true},[.5,.3,.7]); if(sb) VL.above(c,sb,'picture',1.45,{w:1.1,h:.7,frame:V.frame}); }
+  if(R.study){ HOM.lookAt(c,R.study.desk,.35,'Look at the desk',HOM.PSAY.study,{d:.3}); c.along('bookcase',RM.study,'back',{gap:.04,max:3,pad:.3},{col:V.wood,goods:'books'}); }
+  if(R.film) HOM.lookAt(c,R.film,0,'Watch a film',HOM.PSAY.film,{d:1.6});
+  if(RM.gym!==undefined){ const tm=VL.wall(c,'treadmill',RM.gym,['back','left','right'],{},[.3,.7,.5]); if(tm) HOM.lookAt(c,tm,0,'Look at the running machine',HOM.PSAY.gym,{d:.3}); VL.wall(c,'weights',RM.gym,['left','right','front','back'],{},[.5,.3,.7]); }
+  if(RM['wine room']!==undefined) HOM.wineRoom(c,RM['wine room'],HOM.PSAY.wine);
+  if(R.bath) HOM.bathLook(c,R.bath,'Look round the en-suite',HOM.PSAY.bath); if(R.shower) HOM.bathLook(c,R.shower,'Look round the shower room',HOM.PSAY.shower);
+  if(RM['master bedroom']!==undefined){ const st=HOM.storage(c,RM['master bedroom'],{frame:V.wood,dresserP:.9}); R.ward=st.ward; R.dresser=st.dresser; if(st.ward&&RM['dressing room']===undefined) HOM.lookAt(c,st.ward,0,'Look in the wardrobe',HOM.PSAY.dress,{d:.4}); }
+  if(RM['dressing room']!==undefined){ const dr=RM['dressing room'],w1=VL.wall(c,'wardrobe',dr,['left','right','back'],{col:V.wood,w:1.6},[.5,.25,.75]); VL.wall(c,'wardrobe',dr,['right','left','back'],{col:V.wood,w:1.6,keep:false,opt:true},[.5,.25,.75]); if(w1){ R.ward=R.ward||w1; HOM.lookAt(c,w1,0,'Look in the wardrobes',HOM.PSAY.dress,{d:.4}); } c.hang('mirror',dr,'front',.5,.4,{w:.8,h:1.6}); }
   if(RM.bedroom!==undefined) HOM.storage(c,RM.bedroom,{frame:V.wood,dresserP:.3});
   HOM.unguard(c,guard);
   // ---- the rest: the drinks trolley, sculpture, plants, pictures along the gallery
-  const cart=VL.wall(c,'hom_barcart',sitR??live,['left','right','back'],{keep:false,opt:true},[.2,.8,.5]); if(cart) HOM.lookAt(c,cart,0,'Look at the drinks trolley',HOM.VSAY.cart,{d:.35});
+  const cart=[sitR,live,dineR].reduce((a,q)=>a||(q===undefined?null:HOM.wallFree(c,'hom_barcart',q,['left','right','back'],{keep:false,opt:true},[.2,.8,.5,.35,.65],.35)),null); if(cart) HOM.lookAt(c,cart,0,'Look at the drinks trolley',HOM.PSAY.cart,{d:.35});
   for(const r of [live,sitR,dineR,libR]){ if(r===undefined) continue; VL.corners(c,'bigplant',r,{keep:false},['fl','fr','bl','br']); c.hang('picture',r,'left',.5,1.5,{w:1.0,h:.7,frame:V.frame})||c.hang('picture',r,'right',.5,1.5,{w:1.0,h:.7,frame:V.frame}); }
-  const art=(()=>{ for(const t of [.2,.45,.7]){ const a=c.hang('picture',P.H,'back',t,1.45,{w:1.6,h:1.0,frame:V.frame}); if(a) return a; } return null; })(); if(art) HOM.lookAt(c,art,0,'Look at the painting',HOM.VSAY.art,{d:1.0});
+  const art=(()=>{ for(const t of [.2,.45,.7]){ const a=c.hang('picture',P.H,'back',t,1.45,{w:1.6,h:1.0,frame:V.frame}); if(a) return a; } return null; })(); if(art) HOM.lookAt(c,art,0,'Look at the painting',HOM.PSAY.art,{d:1.0});
   for(const t of [.85,.6]) c.hang('picture',P.H,'back',t,1.45,{w:1.0,h:.7,frame:V.frame});
-  const pl=HOM.window(c,sitR??live,'plinth',{keep:false,opt:true},[.5,.3,.7,0,1]); if(pl) VL.look(c,pl.x,pl.z-.6,'Look at the sculpture',HOM.VSAY.bust,{it:pl});
+  const pl=HOM.window(c,sitR??live,'plinth',{keep:false,opt:true,look:.6},[.5,.3,.7,0,1]); if(pl) VL.look(c,pl.x,pl.z-.6,'Look at the sculpture',HOM.PSAY.bust,{it:pl});
   for(const r of [live,dineR]) if(r!==undefined) HOM.window(c,r,'bigplant',{keep:false},[0,1]);
   VL.corners(c,'bigplant',P.S,{keep:false},['fl','fr']); if(c.core.lift){ const k=c.core; VL.look(c,k.x1-k.x0<2.15?k.x0+.8:k.x1-1.3,k.z0+1.55,'Look at the lift',A.lift,{r:.8}); }   // (where the lift's doors are; a stair core has none)
   // ---- the household, standing
@@ -1134,7 +1375,12 @@ Object.assign(FURN,{
   hom_telly:{w:.64,d:.44,h:.98,build(m,o,it,c){ const W=fc(o.col||FM.pine),T=fc(0x2b2b2d); m.box(0,.44,0,.32,.04,.22,W,0,63); legs4(m,.31,.21,.44,.02,W); m.box(0,.12,0,.3,.02,.2,W,0,16); stock(m,-.27,.27,.14,-.16,.16,.24,'books',c);
     m.box(0,.48,-.02,.2,.3,.17,T); m.box(0,.52,.151,.155,.22,.002,{c:[.7,.8,1],m:MAT.SCREEN,s:21},0,1); m.box(.17,.54,.152,.012,.012,.002,FM.chrome,0,1);
     m.tube([0,.78,-.05],[-.13,.95,-.07],.005,3,FM.chrome); m.tube([0,.78,-.05],[.13,.95,-.07],.005,3,FM.chrome); m.tube([-.13,.95,-.07],[.13,.95,-.07],.005,3,FM.chrome); },
-    light:()=>[[0,.35,.64,.1,[.6,.7,1],.9]]}
+    light:()=>[[0,.35,.64,.1,[.6,.7,1],.9]]},
+  // the coin telephone on the landing wall that the whole house shares (hung at the height of its bottom edge)
+  hom_payphone:{w:.32,d:.16,h:.46,col:false,flat:true,build(m,o){ const B=fc(o.col||0x6a1f1c,'GLOSS',{a:.3}); m.box(.03,0,0,.12,.42,.07,B); m.box(.03,.3,.071,.08,.07,.004,FM.chrome,0,1); m.box(.09,.21,.071,.022,.004,.004,FM.black,0,1);
+    for(let i=0;i<3;i++) for(let k=0;k<3;k++) m.box(-.01+k*.04,.06+i*.045,.072,.012,.012,.006,FM.chrome,0,1); m.box(-.12,.1,.03,.03,.24,.04,FM.black); m.tube([-.12,.1,.05],[-.05,.02,.07],.006,3,FM.black); }},
+  // a light switch on a timer: one round button that glows orange in the dark
+  hom_switch:{w:.12,d:.04,h:.12,col:false,flat:true,build(m){ m.box(0,0,0,.05,.1,.01,FM.white); m.box(0,.035,.011,.022,.045,.006,{c:[1,.55,.2],m:MAT.GLOW,p:20},0,1); }}
 });
 HOM.LSAY={
   flat1:['“Parcel? Leave it on the stairs. Everybody does.”','A radio playing the shipping forecast, very loudly, to somebody who has never been on a ship.','“Not today!” It is not clear what is not happening today, only that it is not.','A dog barks once, thinks better of it and goes back to sleep.'],
@@ -1148,6 +1394,8 @@ HOM.LSAY={
   pinnock:['You’re the one in number five. Quiet. I like quiet. I was in the merchant navy. Not quiet.','The landlord says he’ll fix the light on the stairs. He said that in the spring. Which spring, he didn’t say.','Those two in number three. Thirty-odd years married, thirty-odd years arguing. It keeps them young, apparently.','If a parcel comes for me, it’s walking sticks. I collect them. Don’t ask me why. Everyone asks me why.'],
   neighbour:['You’re the one on the top floor. You keep odd hours. I keep a note of them.','The boiler in this building has three settings: off, on and Tuesday.','If a man in a suit asks about the rent, I’ve gone to my sister’s.','Lovely day. Well. It’s a day.'],
   postman:['Number five? That’s you. A bill, another bill, and something that is a bill dressed as a letter.','Nobody in this building has ever signed for anything. I find it quite moving.','Mind the dog in number one. There isn’t a dog. He does the barking himself, to put people off.','That postcard of the lighthouse came without a stamp. I delivered it anyway. I’m a soft touch.'],
+  phone:['You lift the receiver. Somebody has left ten pence in it, as a kindness or as a trap.','A dialling tone, then the pips, then a woman who thinks you are her nephew and is very disappointed in you.','Taped above the phone: TAXI, and a number crossed out and corrected four times, each time more angrily.','It rings the moment you touch it. It is for Mr Pinnock. It is always for Mr Pinnock.'],
+  timer:['You press the timer switch. The light comes on, considers its position, and goes off again before you reach the top step.','Click. Forty seconds of light, by the landlord’s reckoning. Twenty-two, by everybody else’s.','The switch glows orange in the dark so you can find it. It is the only thing on this landing that works as intended.'],
   late:['Don’t mind me. I’m looking for my keys, and after that, the keyhole.','You didn’t see me. I wasn’t here. I’ve been in all evening.','Is it Tuesday? It felt like a Tuesday.','The night bus driver knows my name now. That is never a good sign.'],
   post:['Five letterboxes. Yours holds a takeaway menu, a bill and a postcard of a lighthouse with nothing written on it.','Number four’s box is full of catalogues for walking sticks. Number three’s has a note on it: “STOP PUTTING YOUR POST IN OUR BOX.”','A brown envelope with your name on it and “FINAL” in red. You put it back. It will keep.','Pizza menus, a free newspaper and a card from a man who will clear your gutters whether or not you have any.'],
   bike:['A bicycle chained to the gas pipe, and the gas pipe, you notice, padlocked to the wall. Trust is low in this building.','Nobody has ridden it in living memory. It is kept here as a warning, or possibly as a monument.'],
@@ -1176,6 +1424,11 @@ HOM.board=[
   ()=>`Your takings so far, totted up on the back of an envelope: ${fmtMoney(STAT.earned||0)}. The envelope is a gas bill, which seems about right.`
 ];
 // a look out of the first window on a wall of a room (stood .6 in front of it), or nothing when the wall has none
+// a look out of any window on these sides of a room, from wherever in front of one there is floor clear of other uses
+HOM.winAny=(c,room,sides,label,lines)=>{ const r=c.R(room); for(const side of sides){ for(const w of c.holesOn(room,side).holes){ if(w.kind!=='win') continue; const u=(w.u0+w.u1)/2;
+    // (and only where it can be got to: a spot boxed in behind the bed does not count)
+    for(const d of [.6,.9]){ const [x,z]=side==='back'?[r.x0+u,r.z0+d]:side==='front'?[r.x1-u,r.z1-d]:side==='left'?[r.x0+d,r.z1-u]:[r.x1-d,r.z0+u]; if(!HOM.clear(c,x,z,.75,true,1.2)) continue;
+      const n0=c.roomTrouble(room),q=VL.look(c,x,z,label,lines,{r:.9}); if(c.roomTrouble(room)<=n0) return q; c.uses.splice(c.uses.indexOf(q),1); c.ver++; } } } return null; };
 HOM.winLook=(c,room,side,label,lines)=>{ const r=c.R(room),g=c.holesOn(room,side),w=g.holes.find(q=>q.kind==='win'); if(!w) return null; const u=(w.u0+w.u1)/2;
   const [x,z]=side==='back'?[r.x0+u,r.z0+.6]:side==='front'?[r.x1-u,r.z1-.6]:side==='left'?[r.x0+.6,r.z1-u]:[r.x1-.6,r.z0+u]; return c.canStand(x,z,.25)?VL.look(c,x,z,label,lines,{r:.9}):null; };
 // the landing upstairs: the stairs and a strip beside them (lx0: its left wall), out to lz1 (the room or the flats in front)
@@ -1205,6 +1458,9 @@ HOM.low1=c=>{ const {x1,z0}=c,h=c.hour,night=h<7||h>=23,L=HOM.LSAY,sd=c.seed|0,r
   const out=h>=9&&h<17&&r()<.55,dace=h>=17&&h<22.5&&r()<.5;
   VL.door(c,LD,'front',VL.tOf(c,LD,'front',lx0+.7,lz1),{num:'3',col:0x23304a,lines:dace?L.dace3:night?[...L.argueNight,...L.argue.slice(0,2)]:L.argue}); VL.door(c,LD,'left',.55,{num:'4',col:0x5a3646,lines:out?L.pinnockOut:L.oldman});
   const sh=c.fit('hom_shoes',LD,'left',.2,{})||c.fit('hom_shoes',LD,'left',.85,{}); if(sh) HOM.lookAt(c,sh,0,'Look at the shoes',L.shoes,{d:.35});
+  // the telephone everybody shares, and the light switch on its stingy timer at the top of the stairs
+  const ph=c.hang('hom_payphone',LD,'left',.85,1.05)||c.hang('hom_payphone',LD,'left',.25,1.05)||c.hang('hom_payphone',LD,'back',.3,1.05)||c.hang('hom_payphone',LD,'front',.8,1.05); if(ph) HOM.lookFree(c,ph,'Use the telephone',L.phone,[.5,.7,.9],{sfx:'click'});
+  const sw=c.hang('hom_switch',LD,'back',.1,1.2)||c.hang('hom_switch',LD,'left',.06,1.2)||c.hang('hom_switch',LD,'front',.95,1.2)||c.hang('hom_switch',LD,'left',.95,1.2); if(sw) HOM.lookFree(c,sw,'Press the light switch',L.timer,[.45,.6,.8],{sfx:'click'});
   VL.corners(c,'plant',LD,{keep:false},['bl','lb']); c.hang('picture',LD,'back',.2,1.5,{w:.5,h:.4})||c.hang('picture',LD,'left',.3,1.5,{w:.5,h:.4}); HOM.winLook(c,LD,'back','Look out of the back window',L.yard)||HOM.winLook(c,LD,'right','Look out of the window',L.yard);
   if(out){ const s=VL.spot(c,LD); if(s) c.npc({x:s[0],z:s[1],yaw:c.rr(-PI,PI),pose:'stand',role:'Mr Pinnock',label:'Talk to Mr Pinnock',look:HOM.look(sd*7+13,{old:true,top:0x6b5a45,bot:0x4a4136}),lines:L.pinnock}); }
   if(dace){ const s=VL.spot(c,LD); if(s) c.npc({x:s[0],z:s[1],yaw:c.rr(-PI,PI),pose:'stand',role:'Mrs Dace',label:'Talk to Mrs Dace',look:HOM.look(sd*7+19,{old:true,top:0x8a3f4a,bot:0x3a3633}),lines:L.dace}); }
@@ -1241,7 +1497,7 @@ HOM.low2=c=>{ const {x0,x1,z0,z1}=c,h=c.hour,night=h<7||h>=21.5,L=HOM.LSAY,{lx0,
   const K=HOM.kitchen(c,KC,{col:0xd9c9a0,top:FM.wood,table:false,w:2.0,ts:[.75,.7,.8,.5,.3]}); if(K.kettle){ const [tx,tz]=HOM.at(c,K.units,K.kdx,.45); HOM.tea(c,tx,tz,{it:K.kettle,label:'Make a cup of tea',hp:10}); }
   const fr=K.fridge||VL.wall(c,'fridge',KC,['right','back','left'],{},[.2,.8,.5]); if(fr) HOM.lookAt(c,fr,0,'Look in the fridge',L.fridge);
   const ph=c.hang('picture',KC,'right',.5,1.45,{w:.5,h:.4,frame:0x1b1817})||c.hang('picture',RM,'back',tR(x1-.5),1.9,{w:.45,h:.35,frame:0x1b1817}); if(ph) VL.lookAt(c,ph,'Look at the photograph',L.photo,{d:.6});
-  HOM.bathLook(c,VL.bath(c,SR,{shower:true}),'Look round the shower room',L.shower);
+  HOM.bathLook(c,HOM.bath(c,SR,{shower:true}),'Look round the shower room',L.shower);
   const sh=VL.wall(c,'shelf',BX,['left','back','right'],{w:.9,d:.4,h:1.7},[.5,.3,.7]); if(sh) HOM.lookAt(c,sh,0,'Look in the cupboard',L.cupboard,{d:.35}); VL.wall(c,'hom_case',BX,['back','left','front'],{col:0x6b4630},[.8,.2,.5]); VL.wall(c,'hom_ironing',BX,['front','back','left'],{},[.5,.3,.7]);
   HOM.unguard(c,guard);
   // ---- the rest: a rug, a picture, a radiator under the window, plants; the coat hooks and the look at your door outside
