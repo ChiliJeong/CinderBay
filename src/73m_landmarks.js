@@ -124,7 +124,7 @@ const lmkPenthouse=c=>{ const {x0,x1,z0,z1}=c,after=vaneDown();
   if(set&&set.desk){ if(after){ c.npc({x:c.cx+1.2,z:c.cz-1.2,yaw:-PI/2,role:'Warden inspector',dress:'warden',pose:'work',lines:LMK.inspector}); VL.seats(c,[set.chair],1,'Sit in Vane’s chair'); }
     else VL.sitAt(c,set,{role:'Conrad Vane',dress:'suit',lines:LMK.vane,label:'Talk to Conrad Vane'}); }
   VL.seats(c,[v1,v2].filter(Boolean),1);
-  const bar=c.tryPut('backbar',x0+.5+.21,c.cz,PI/2,{w:2.4,col:FM.walnut}); if(bar) VL.on(c,bar,'Pour a drink',{act:()=>{ PL.hp=min(100,PL.hp+5); sfx.click&&sfx.click(); UI.say('','You pour a finger of something older than you are. It tastes of money and leaves you +5 health.'); }});
+  const bar=c.tryPut('backbar',x0+.5+.21,c.cz,PI/2,{w:2.4,col:FM.walnut}); if(bar) VL.on(c,bar,'Pour a drink',{act:()=>{ const h=VL.freeHeal(5); sfx.click&&sfx.click(); UI.say('','You pour a finger of something older than you are. It tastes of money'+(h?` and leaves you +${h} health.`:'.')); }});
   const sofa=c.tryPut('sofa',c.cx+2.6,z1-2.2,PI,{col:FM.leather}); if(sofa){ c.tryPut('coffeetable',c.cx+2.6,z1-3.2,0,{into:sofa,col:FM.granite,mag:1}); VL.seats(c,[sofa],1); }
   const gl=c.tryPut('globe',c.cx-4,z1-2.5,0); if(gl) VL.lookAt(c,gl,'Spin the globe',LMK.globe,{sfx:'whoosh'});
   const safe=c.tryPut('safe',x1-3.3,z0+.6,0); if(safe) VL.lookAt(c,safe,'Try the safe',after?LMK.safeAfter:LMK.safe,{sfx:'clank'});
@@ -172,7 +172,7 @@ VEN.towyard={name:'Tolliver Towing',door:'Tolliver Towing',ex:.85,
     const od=c.deskSet(x0+2.2,z0+2.1,0,{w:1.5,d:.75,col:FM.wood,phone:true,papers:true,mug:true}); if(od&&od.chair) VL.seats(c,[od.chair],1,'Sit at Mags’ desk');
     c.fit('filing',off,'back',.75); c.fit('filing',off,'back',.88); c.fit('sofa',off,'front',.7,{n:2,col:FM.olive});
     const kettle=first([.55,.62,.45],t=>c.fit('table',off,'right',t,{w:.8,d:.5,col:FM.wood}));
-    if(kettle){ c.build(m=>{ const [x,z]=c.at(kettle,0,0); m.cyl(x,.77,z,.08,.07,.18,10,FM.chrome); m.cyl(x+.2,.77,z+.05,.04,.04,.1,8,FM.white); }); VL.on(c,kettle,'Make a cup of tea',{act:()=>{ PL.hp=min(100,PL.hp+5); sfx.pickup&&sfx.pickup(); UI.say('',c.pick(LMK.tea)+' (+5 health)'); }}); }
+    if(kettle){ c.build(m=>{ const [x,z]=c.at(kettle,0,0); m.cyl(x,.77,z,.08,.07,.18,10,FM.chrome); m.cyl(x+.2,.77,z+.05,.04,.04,.1,8,FM.white); }); VL.on(c,kettle,'Make a cup of tea',{act:()=>{ const h=VL.freeHeal(5); sfx.pickup&&sfx.pickup(); UI.say('',c.pick(LMK.tea)+(h?` (+${h} health)`:'')); }}); }
     const keys=first([['right',.85],['right',.15],['front',.35]],([s,t])=>c.hang('keyrack',off,s,t,1.3,{})); if(keys) VL.lookAt(c,keys,'Look at the keys',LMK.keys);
     const nb=first([['front',.8],['front',.6],['right',.25]],([s,t])=>c.hang('noticeboard',off,s,t,1.25,{w:1.2})); if(nb) VL.lookAt(c,nb,'Read the noticeboard',LMK.notices);
     const ph=first([['back',.85],['back',.78],['right',.3]],([s,t])=>c.hang('picture',off,s,t,1.45,{w:.9,h:.6})); if(ph) VL.lookAt(c,ph,'Look at the photographs',LMK.photos);

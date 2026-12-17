@@ -265,6 +265,24 @@ class Ctx{
   // what you should be able to get to but cannot, from a reach (see reachAll): [x,z] of each such use, person or seat
   lost(g,R){ const L=[]; for(const u of this.uses){ if(u.seat){ if(g.dist(R,u.x,u.z,1.9)==null) L.push([u.x,u.z]); continue; } const r=u.exit?.9:max(.5,(u.r||1.25)-.15); if(!g.near(R,u.x,u.z,r)) L.push([u.x,u.z]); }
     for(const n of this.npcs) if((n.lines||n.menu||n.talk)&&!g.near(R,n.x,n.z,1.45)) L.push([n.x,n.z]); return L; }
+  // what can't be had from the prompt: a use, or someone to talk to, that from everywhere you can stand within its reach, whichever way you
+  // face, loses to another (INT.spot: pickScore, and the earlier use wins a tie). Losing only to its own kind is fine (another seat, another
+  // person, the same label), since pressing E again walks through those, or a person to a seat beside them (sit down and talk), and so is a
+  // seat losing to anything: there are other seats, and it
+  // comes up once you've used what's in front of it. [label, x, z, what wins]; uses nobody gets near are the reach checks' job
+  shadowed(g,R){ const C=[],out=[],{nx,nz,S,X0,Z0}=g,F=[]; for(let k=0;k<16;k++) F.push([sin(k*TAU/16),cos(k*TAU/16)]);
+    for(const u of this.uses) C.push({x:u.x,z:u.z,r:u.r,label:u.label,seat:!!u.seat,fx:u.seat?sin(u.seat.yaw):0,fz:u.seat?cos(u.seat.yaw):0});
+    for(const n of this.npcs) if((n.lines||n.menu||n.talk)&&n.pose!=='wander') C.push({x:n.x,z:n.z,r:1.7,label:n.label||`Talk to the ${(n.role||'person').toLowerCase()}`,ped:true});
+    const same=(u,v)=>u.label===v.label||u.ped&&v.ped||u.seat&&v.seat||u.ped&&v.seat&&len2(v.x-u.x,v.z-u.z)<SEAT_TALK-.05&&(u.x-v.x)*v.fx+(u.z-v.z)*v.fz>=0;   // (sit there and talk)
+    const pick=(u,N)=>{ let any=false; const by=new Map(); const i0=max(0,floor((u.x-u.r-X0)/S)),i1=min(nx-1,floor((u.x+u.r-X0)/S)),j0=max(0,floor((u.z-u.r-Z0)/S)),j1=min(nz-1,floor((u.z+u.r-Z0)/S));
+      for(let j=j0;j<=j1;j++) for(let i=i0;i<=i1;i++){ if(!R[j*nx+i]) continue; const px=X0+(i+.5)*S,pz=Z0+(j+.5)*S,dx=u.x-px,dz=u.z-pz,d=len2(dx,dz); if(d>u.r) continue; any=true;
+        for(let q=-1;q<16;q++){ const [fx,fz]=q<0?(d?[dx/d,dz/d]:[0,1]):F[q],su=pickScore(d,dx,dz,fx,fz,u.seat); let win=true;
+          for(const [v,first] of N){ const ex=v.x-px,ez=v.z-pz,e=len2(ex,ez); if(e>v.r) continue; const sv=pickScore(e,ex,ez,fx,fz,v.seat); if(first?sv<=su:sv<su){ win=false; by.set(v,(by.get(v)||0)+1); break; } }
+          if(win) return [true,true,null]; } }
+      let w=null,n=0; for(const [v,k] of by) if(k>n){ n=k; w=v; } return [false,any,w]; };   // (what wins most often)
+    for(let a=0;a<C.length;a++){ const u=C[a],N=[]; if(u.seat) continue; for(let b=0;b<C.length;b++){ const v=C[b]; if(b!==a&&len2(v.x-u.x,v.z-u.z)<u.r+v.r) N.push([v,b<a]); } if(!N.length) continue;
+      const [ok,any,by]=pick(u,N); if(ok||!any) continue; const N2=N.filter(([v])=>!same(u,v)); if(N2.length<N.length&&pick(u,N2)[0]) continue; out.push([u.label,u.x,u.z,by?by.label:'?']); }
+    return out; }
   // spare furniture: the engine may take it away if it walls something off. {opt:true} marks a piece spare, {opt:false} never;
   // by default small loose pieces are spare (plants, lamps, coffee tables, armchairs, stools, crates...) unless someone sits on
   // them or you press E at them for something other than sitting
@@ -312,6 +330,8 @@ class Ctx{
       for(const u of this.uses){ const r=u.seat?max(.75,(u.r||1.15)-.3):u.exit?.9:max(.5,(u.r||1.25)-.15); if(!g.near(R,u.x,u.z,r)) W.push(`"${u.label}" at ${f(u.x)},${f(u.z)} cannot be reached`); }
       for(const u of this.unseat||[]) W.push(`"${u.label}" at ${f(u.x)},${f(u.z)} cannot be reached (nobody can get within 1.9 m)`);
       for(const n of this.npcs) if((n.lines||n.menu||n.talk)&&!g.near(R,n.x,n.z,1.45)) W.push(`${n.role||'someone'} at ${f(n.x)},${f(n.z)} cannot be reached to talk to`);
+      for(const u of this.uses) if(!(u.r>0)) W.push(`"${u.label}" at ${f(u.x)},${f(u.z)} has no reach (r)`);
+      for(const [l,x,z,by] of this.shadowed(g,R)) W.push(`"${l}" at ${f(x)},${f(z)} can never be picked (it loses to "${by}")`);
       const fr=g.share(R); if(fr<.25&&this.rooms.length) W.push(`only ${round(fr*100)}% of the floor can be walked on`); }
     return W; }
   // a 0.2 m grid of where you can stand (inside the walls, clear of colliders, through doorways). o.area [x0,z0,x1,z1] limits it
@@ -490,7 +510,12 @@ function fakeDoor(m,ax,az,bx,bz,h,dep,kind,seed=0){ reveal(m,ax,az,bx,bz,h,dep,{
   if(kind==='roller'){ wallBox(m,ax,az,bx,bz,h.u0,h.u1,0,h.v1,-k-.05,-k,{c:hex(0x8d918f),m:MAT.BOX}); wallBox(m,ax,az,bx,bz,h.u0,h.u1,h.v1-.3,h.v1,-k,-k+.25,{c:hex(0x5d605f)}); return; }
   doorLeaf(m,ax,az,bx,bz,h,k,seed+1); }
 function doorFrame(m,ax,az,bx,bz,h,T,k){ const fr={c:hex(0xe7e0d2)},w=.06; wallBox(m,ax,az,bx,bz,h.u0-w,h.u0,0,h.v1+w,-T-.02,.02,fr); wallBox(m,ax,az,bx,bz,h.u1,h.u1+w,0,h.v1+w,-T-.02,.02,fr); wallBox(m,ax,az,bx,bz,h.u0-w,h.u1+w,h.v1,h.v1+w,-T-.02,.02,fr);
-  if(k.door){ const leaf={c:hex(typeof k.door==='number'?k.door:0xd8cdb8)},L=h.u1-h.u0; wallBox(m,ax,az,bx,bz,h.u1-.02,h.u1+.02,0,h.v1-.02,-T-.04,-T-.04-L+.04,leaf); } }
+  // the door stands open into the room against its jamb (a wide doorway gets a pair, which also keeps them inside the space kept clear in
+  // front of it), with four panels and a handle on each face so it reads as a door and not a stray bit of wall
+  if(k.door){ const leaf={c:hex(typeof k.door==='number'?k.door:0xd8cdb8)},pan={c:mulc(leaf.c,.9)},kn={c:hex(0xc9a640),m:MAT.GLOSS,a:.6},L=h.u1-h.u0,two=L>1.25,W=(two?L/2:L)-.04,H=h.v1-.02,d0=-T-.04,d1=d0-W;
+    for(const u of two?[h.u1,h.u0]:[h.u1]){ wallBox(m,ax,az,bx,bz,u-.02,u+.02,0,H,d0,d1,leaf);
+      for(const s of [-1,1]){ const a=u+s*.02; for(const [p,q,v0,v1] of [[.12,.44,.1,.44],[.56,.88,.1,.44],[.12,.44,.54,.9],[.56,.88,.54,.9]]) wallBox(m,ax,az,bx,bz,min(a,a+s*.008),max(a,a+s*.008),H*v0,H*v1,d0-W*p,d0-W*q,pan);
+        wallBox(m,ax,az,bx,bz,min(a,a+s*.05),max(a,a+s*.05),.97,1.03,d1+.05,d1+.14,kn); } } } }
 function lightsFor(c,r,mb){ const L={...c.light,...(r.light||{})}; if(L.kind==='none') return; const w=r.x1-r.x0,d=r.z1-r.z0,sp=L.sp||3.1,nx=L.n?L.n[0]:max(1,round(w/sp)),nz=L.n?L.n[1]:max(1,round(d/sp)),H=c.H,col=Array.isArray(L.col)?L.col:LIGHTC[L.col]||LIGHTC.neutral;
   for(let i=0;i<nx;i++) for(let j=0;j<nz;j++){ const x=r.x0+w*(i+.5)/nx,z=r.z0+d*(j+.5)/nz; if(c.choles.some(h=>x>h.x0-.4&&x<h.x1+.4&&z>h.z0-.4&&z<h.z1+.4)) continue; FIX[L.kind]?.(mb,x,z,H,col,L); c.lamps.push({x,z,y:H-(L.kind==='pendant'?.7:.05),k:L.k??1.5,col,r:L.r??3.4,room:r.id}); } }
 const FIX={
@@ -583,13 +608,22 @@ INT.update=dt=>{ const F=INT.fade; if(F){ F.t+=dt; if(F.t<.32) GFX.fade=1-F.t/.3
   if(PL.y+1.86>INT.yF+INT.H&&PL.vy>0) PL.vy=0;
 };
 INT.out=()=>{ const d=INT.door,o=d.b; return LW(o,d.lx,(o.fz??o.hz)+.9); };
-function standUp(){ const s=PL.seat; if(!s) return; PL.seat=null; INT.seat=null; if(s.back){ PL.x=s.back[0]; PL.z=s.back[1]; } PL.y=INT.yF; PL.vx=PL.vz=0; }
+function standUp(){ const s=PL.seat; if(!s) return; const u=INT.uses.find(q=>q.seat===INT.seat); if(u) u.usedT=GAME.t; PL.seat=null; INT.seat=null; if(s.back){ PL.x=s.back[0]; PL.z=s.back[1]; } PL.y=INT.yF; PL.vx=PL.vz=0; }
 // the next thing to do, for the E prompt
-INT.spot=()=>{ if(!INT.on||PL.seat) return PL.seat?{label:'Stand up',act:standUp}:null; let best=null,bs=1e9; const fx=sin(PL.yaw),fz=cos(PL.yaw);
-  for(const u of INT.uses){ let x=u.x,z=u.z; if(u.ped){ if(u.ped.gone||u.ped.down||u.ped.state==='cower') continue; x=u.ped.x; z=u.ped.z; } const dx=x-PL.x,dz=z-PL.z,d=len2(dx,dz); if(d>u.r||abs(u.y-PL.y)>1.6) continue; const s=d-.45*(dx*fx+dz*fz)/(d||1); if(s<bs){ bs=s; best=u; } } return best; };
+// what E does here: the use in reach with the lowest score, its distance less .45 × how squarely you face it (pickScore). A seat counts
+// SEAT_LAG further off, so a free seat beside someone doesn't hide them; whatever you've just used counts USED_LAG further off for
+// USED_T seconds, so pressing E again offers the next thing in reach (a booth's inner seat, the second person at a table). Seated, you can
+// talk to anyone at the table with you: within SEAT_TALK, in front of you or beside you (not the next booth behind your back)
+const SEAT_LAG=.35,USED_LAG=.9,USED_T=6,SEAT_TALK=1.25,pickScore=(d,dx,dz,fx,fz,seat)=>d-.45*(dx*fx+dz*fz)/(d||1)+(seat?SEAT_LAG:0);
+INT.spot=()=>{ if(!INT.on) return null; let best=null,bs=1e9; const fx=sin(PL.yaw),fz=cos(PL.yaw),t=GAME.t,fresh=u=>u.usedT!==undefined&&t>=u.usedT&&t-u.usedT<USED_T;
+  // sitting down: E talks to whoever is at the table with you (once each, then it offers to get up; any step gets you up anyway)
+  if(PL.seat){ for(const u of INT.uses){ const p=u.ped; if(!p||p.gone||p.down||p.state==='cower'||fresh(u)) continue; const dx=p.x-PL.x,dz=p.z-PL.z,d=len2(dx,dz); if(d>SEAT_TALK||dx*fx+dz*fz<-.1*d||abs(u.y-PL.y)>1.6) continue;
+      const s=pickScore(d,dx,dz,fx,fz); if(s<bs){ bs=s; best=u; } } return best||{label:'Stand up',act:standUp}; }
+  for(const u of INT.uses){ let x=u.x,z=u.z; if(u.ped){ if(u.ped.gone||u.ped.down||u.ped.state==='cower') continue; x=u.ped.x; z=u.ped.z; } const dx=x-PL.x,dz=z-PL.z,d=len2(dx,dz); if(d>u.r||abs(u.y-PL.y)>1.6) continue;
+    const s=pickScore(d,dx,dz,fx,fz,u.seat)+(fresh(u)?USED_LAG:0); if(s<bs){ bs=s; best=u; } } return best; };
 // (a recipe's action that throws must not take the rest of the game with it)
 const useAct=u=>{ try{ u.act(); }catch(e){ console.error('use',u.label,e); } };
-INT.use=u=>{ if(u.seat){ const s=u.seat; PL.seat={...s,back:[PL.x,PL.z]}; PL.x=s.x; PL.z=s.z; PL.yaw=s.yaw; PL.vx=PL.vz=0; INT.seat=s; if(u.act) useAct(u); return; } if(u.menu){ UI.menu(u.menu); return; } if(u.act) useAct(u); };
+INT.use=u=>{ if(!u.seat) u.usedT=GAME.t; if(u.seat){ const s=u.seat; PL.seat={...s,back:[PL.x,PL.z]}; PL.x=s.x; PL.z=s.z; PL.yaw=s.yaw; PL.vx=PL.vz=0; INT.seat=s; if(u.act) useAct(u); return; } if(u.menu){ UI.menu(u.menu); return; } if(u.act) useAct(u); };
 // once a frame before drawing: tell the shaders about the room and let the eye adjust
 INT.frame=dt=>{ const u=INV.u; if(!INT.on){ INT.k=0; return; } INT.k=min(1,INT.k+dt*1.6); const R=INT.R,S=SKY,L=INT.lit||{avg:1,day:.2},dl=(1-S.night*.92),day=[(S.ambU[0]*.85+S.sunC[0]*.10)*dl,(S.ambU[1]*.85+S.sunC[1]*.10)*dl,(S.ambU[2]*.85+S.sunC[2]*.10)*dl],fs=INT.fs;
   const a=.016+L.avg*fs*.10,amb=[a+day[0]*L.day*.16,a*.96+day[1]*L.day*.16,a*.9+day[2]*L.day*.16];
