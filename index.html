@@ -2562,6 +2562,14 @@ class Ctx{
     return W; }
   // a 0.2 m grid of where you can stand (inside the walls, clear of colliders, through doorways). o.area [x0,z0,x1,z1] limits it
   // to part of the floor; o.room to one room, the doorways out of it and a strip of any room it opens into
+  // the room under every cell of a walk grid (roomAt for each cell), kept while the rooms stay exactly as they are: a big open
+  // floor asks for its grid again after every piece it fits, and finding the rooms was most of that work
+  cellRooms(X0,Z0,nx,nz,S){ const R=this.rooms,C=this._cr||(this._cr={rk:[],m:new Map()}),q=C.rk; let same=q.length===R.length*5;
+    if(same) for(let i=0;i<R.length;i++){ const r=R[i]; if(q[i*5]!==r||q[i*5+1]!==r.x0||q[i*5+2]!==r.z0||q[i*5+3]!==r.x1||q[i*5+4]!==r.z1){ same=false; break; } }
+    if(!same){ C.rk=[]; for(const r of R) C.rk.push(r,r.x0,r.z0,r.x1,r.z1); C.m.clear(); }
+    const key=X0+','+Z0+','+nx+','+nz; let g=C.m.get(key); if(g) return g; const ix=new Map(R.map((r,i)=>[r,i])); g=new Int16Array(nx*nz);
+    for(let j=0;j<nz;j++) for(let i=0;i<nx;i++){ const r=this.roomAt(X0+(i+.5)*S,Z0+(j+.5)*S); g[j*nx+i]=r?ix.get(r):-1; }
+    C.m.set(key,g); return g; }
   walkGrid(o={}){ const S=.2,pr=.22,A=o.area||[this.x0,this.z0,this.x1,this.z1],X0=A[0],Z0=A[1],nx=max(1,ceil((A[2]-A[0])/S)),nz=max(1,ceil((A[3]-A[1])/S)),ok=new Uint8Array(nx*nz),cols=[],rm=o.room;
     for(const it of this.items){ const F=it.F; if(it.o.nocol) continue; if(o.area&&(it.x<A[0]-3||it.x>A[2]+3||it.z<A[1]-3||it.z>A[3]+3)) continue; const cc=typeof F.col==='function'?F.col(it.o):F.col===false?[]:F.col||[[0,0,(it.o.w??F.w??1)/2,(it.o.d??F.d??.5)/2,it.o.h??F.h??1]]; for(const b of cc){ if(it.y+(b[5]||0)>1.6||it.y+b[4]<.25) continue; const [x,z]=this.at(it,b[0],b[1]); cols.push({x,z,hx:b[2]+pr,hz:b[3]+pr,yaw:it.yaw}); } }
     for(const q of this.solid) cols.push({x:q[0],z:q[1],hx:q[2]+pr,hz:q[3]+pr,yaw:0});
@@ -2569,7 +2577,7 @@ class Ctx{
     // mark the cells each piece covers (testing only the cells under its bounding box), so big floors with hundreds of pieces stay quick
     const blk=new Uint8Array(nx*nz); for(const b of cols){ const c=abs(cos(b.yaw)),s=abs(sin(b.yaw)),ex=c*b.hx+s*b.hz,ez=s*b.hx+c*b.hz,i0=max(0,floor((b.x-ex-X0)/S-.5)),i1=min(nx-1,ceil((b.x+ex-X0)/S-.5)),j0=max(0,floor((b.z-ez-Z0)/S-.5)),j1=min(nz-1,ceil((b.z+ez-Z0)/S-.5));
       for(let j=j0;j<=j1;j++) for(let i=i0;i<=i1;i++){ const k=j*nx+i; if(!blk[k]&&ptInObb(X0+(i+.5)*S,Z0+(j+.5)*S,b,0)) blk[k]=1; } }
-    for(let j=0;j<nz;j++) for(let i=0;i<nx;i++){ const x=X0+(i+.5)*S,z=Z0+(j+.5)*S; let r=this.roomAt(x,z);
+    const CR=this.cellRooms(X0,Z0,nx,nz,S); for(let j=0;j<nz;j++) for(let i=0;i<nx;i++){ const x=X0+(i+.5)*S,z=Z0+(j+.5)*S,ri=CR[j*nx+i]; let r=ri<0?null:this.rooms[ri];
       // in one-room mode another room counts only as the strip just past an opening into ours
       if(r&&R0&&r!==R0){ const near=x>R0.x0-.3&&x<R0.x1+.3&&z>R0.z0-.3&&z<R0.z1+.3; r=near&&opens.some(k=>k.a===r.id||k.b===r.id)?r:null; if(!r) continue; }
       if(!r){ for(const d of dw) if(d.hor?abs(z-d.L)<.2&&abs(x-d.at)<d.k.w/2-.12:abs(x-d.L)<.2&&abs(z-d.at)<d.k.w/2-.12){ r=1; break; }
@@ -2608,8 +2616,11 @@ class Ctx{
 const OPT_KINDS=new Set(['plant','bigplant','flowers','lamp','coffeetable','armchair','chair','cafechair','officechair','stool','barstool','bench','crate','barrel','pallet','tyres','luggage','coatrack','aboard','trolley','ivstand','globe','watercooler']);
 // 2D boxes {x,z,hx,hz,yaw} in the building's frame (hx along its own x, hz along its own z)
 function obbCorners(A){ const c=cos(A.yaw),s=sin(A.yaw); return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[A.x+a*A.hx*c+b*A.hz*s,A.z-a*A.hx*s+b*A.hz*c]); }
-function boxHit(A,B,gap=0){ const ax=[[cos(A.yaw),-sin(A.yaw)],[sin(A.yaw),cos(A.yaw)],[cos(B.yaw),-sin(B.yaw)],[sin(B.yaw),cos(B.yaw)]],dx=B.x-A.x,dz=B.z-A.z;
-  for(const [nx,nz] of ax){ const ra=A.hx*abs(nx*cos(A.yaw)-nz*sin(A.yaw))+A.hz*abs(nx*sin(A.yaw)+nz*cos(A.yaw)),rb=B.hx*abs(nx*cos(B.yaw)-nz*sin(B.yaw))+B.hz*abs(nx*sin(B.yaw)+nz*cos(B.yaw)); if(abs(dx*nx+dz*nz)>=ra+rb+gap) return false; } return true; }
+// do two yawed boxes overlap (by more than -gap)? Tested along the four face normals [cA,-sA], [sA,cA], [cB,-sB], [sB,cB]; it runs
+// thousands of times per floor, so each sine and cosine is worked out once and no arrays are built
+function boxHit(A,B,gap=0){ const cA=cos(A.yaw),sA=sin(A.yaw),cB=cos(B.yaw),sB=sin(B.yaw),dx=B.x-A.x,dz=B.z-A.z;
+  for(let k=0;k<4;k++){ const nx=k===0?cA:k===1?sA:k===2?cB:sB,nz=k===0?-sA:k===1?cA:k===2?-sB:cB;
+    const ra=A.hx*abs(nx*cA-nz*sA)+A.hz*abs(nx*sA+nz*cA),rb=B.hx*abs(nx*cB-nz*sB)+B.hz*abs(nx*sB+nz*cB); if(abs(dx*nx+dz*nz)>=ra+rb+gap) return false; } return true; }
 function ptInObb(x,z,A,m=0){ const dx=x-A.x,dz=z-A.z,c=cos(A.yaw),s=sin(A.yaw); return abs(dx*c-dz*s)<A.hx+m&&abs(dx*s+dz*c)<A.hz+m; }
 const titleCase=s=>s.toLowerCase().replace(/(^|[\s(&.-])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\bSt\. /,'St. ');
 
@@ -3027,7 +3038,8 @@ const FURN={
   forklift:{w:1.2,d:2.6,h:2.2,build(m){ const Y=FM.yellow; m.box(0,.25,-.3,.55,.75,.9,Y); m.box(0,1.0,-.55,.5,.35,.4,FM.dgrey); for(const [a,b] of [[-.5,.5],[.5,.5],[-.5,-.9],[.5,-.9]]) m.tube([a-.08,.28,b],[a+.08,.28,b],.28,10,FM.rubber); for(const s of [-1,1]) m.box(s*.45,1.0,-.1,.03,1.2,.03,FM.dgrey,0,15); m.box(0,2.15,-.35,.5,.04,.4,FM.dgrey,0,63); for(const s of [-1,1]) m.box(s*.3,.0,.95,.06,1.9,.04,FM.dgrey); for(const s of [-1,1]) m.box(s*.3,.05,1.3,.06,.04,.4,FM.dgrey,0,31); m.cyl(-.15,1.3,-.1,.15,.15,.03,10,FM.black); }},
   carlift:{w:2.8,d:4.6,h:2.4,col:[[-1.35,0,.12,.25,2.4],[1.35,0,.12,.25,2.4]],build(m,o){ for(const s of [-1,1]){ m.box(s*1.35,0,0,.12,2.4,.22,FM.red); m.box(s*1.35,2.3,0,.13,.1,.23,FM.dgrey); m.box(s*.95,.05,-.2,.4,.06,.08,FM.dgrey); m.box(s*.95,.05,.6,.4,.06,.08,FM.dgrey); } m.box(0,0,0,1.25,.02,.06,FM.yellow,0,16); }},
   tyres:{w:.7,d:.7,h:1.2,col:[[0,0,.33,.33,1.2]],build(m,o){ const n=o.n||4; for(let i=0;i<n;i++){ m.cyl(0,i*.24,0,.33,.33,.22,12,FM.rubber); m.cyl(0,i*.24+.2205,0,.18,.18,.002,10,FM.dgrey); } }},
-  carbody:{w:1.9,d:4.2,h:1.4,build(m,o){ const P=fc(o.col||0x2f5d8a,'GLOSS',{a:.45}),y=o.y0||0; m.box(0,y+.3,0,.9,.5,2.05,P); m.box(0,y+.8,-.25,.78,.48,1.05,P); m.box(0,y+.84,.82,.74,.4,.004,fc(0x2a3036,'GLOSS',{a:.8}),0,1); m.box(0,y+.84,-1.31,.72,.38,.004,fc(0x2a3036,'GLOSS',{a:.8}),0,2); for(const s of [-1,1]) m.box(s*.781,y+.86,-.25,.004,.36,.95,fc(0x2a3036,'GLOSS',{a:.8}),0,s>0?4:8); for(const [a,b] of [[-.82,1.3],[.82,1.3],[-.82,-1.3],[.82,-1.3]]) m.tube([a-.12,y+.33,b],[a+.12,y+.33,b],.32,10,FM.rubber); m.box(0,y+.45,2.051,.7,.12,.004,FM.chrome,0,1); for(const s of [-1,1]) m.box(s*.6,y+.6,2.052,.14,.08,.003,FM.bulb,0,1); }},
+  carbody:{w:1.9,d:4.2,h:1.4,build(m,o){ const P=fc(o.col||0x2f5d8a,'GLOSS',{a:.45}),y=o.y0||0; m.box(0,y+.3,0,.9,.5,2.05,P); m.box(0,y+.8,-.25,.78,.48,1.05,P); m.box(0,y+.84,.82,.74,.4,.004,fc(0x2a3036,'GLOSS',{a:.8}),0,1); m.box(0,y+.84,-1.31,.72,.38,.004,fc(0x2a3036,'GLOSS',{a:.8}),0,2); for(const s of [-1,1]) m.box(s*.781,y+.86,-.25,.004,.36,.95,fc(0x2a3036,'GLOSS',{a:.8}),0,s>0?4:8); for(const [a,b] of [[-.82,1.3],[.82,1.3],[-.82,-1.3],[.82,-1.3]]){ m.tube([a-.12,y+.33,b],[a+.12,y+.33,b],.32,10,FM.rubber); for(const s of [-1,1]){ const X=a+s*.12,out=s*a>0;   // a tube is open, so each tyre gets its two side walls, and the outer one a hub
+      for(const [x,r,M] of out?[[X,.32,FM.rubber],[X+s*.006,.17,FM.chrome]]:[[X,.32,FM.rubber]]) for(let i=0;i<10;i++){ const t0=s*i/10*TAU,t1=s*(i+1)/10*TAU; m.tri([x,y+.33,b],[x,y+.33+cos(t0)*r,b+sin(t0)*r],[x,y+.33+cos(t1)*r,b+sin(t1)*r],M); } } } m.box(0,y+.45,2.051,.7,.12,.004,FM.chrome,0,1); for(const s of [-1,1]) m.box(s*.6,y+.6,2.052,.14,.08,.003,FM.bulb,0,1); }},
   washbrush:{w:1.0,d:1.0,h:2.6,col:[[0,0,.45,.45,2.6]],build(m,o){ const C=fc(o.col||0x2f5d8a); m.box(0,2.55,0,.1,.1,.1,FM.steel); m.tube([0,0,0],[0,2.6,0],.04,6,FM.steel); for(let i=0;i<14;i++){ const a=i/14*TAU; m.box(cos(a)*.3,.2,sin(a)*.3,.17,2.2,.035,i%2?C:fc(0xc2452a),a,15); } }},
   globe:{w:.4,d:.4,h:1.0,col:false,build(m){ m.cyl(0,0,0,.16,.12,.04,8,FM.dark); m.tube([0,0,0],[0,.75,0],.015,4,FM.dark); m.blob(0,.86,0,.16,.16,.16,fc(0x3f7a9a),2,.0,1); m.blob(.05,.92,.06,.09,.07,.08,fc(0x6b8f3a),5,.3,0); }},
   copier:{w:1.0,d:.7,h:1.2,build(m){ m.box(0,0,0,.5,.95,.35,FM.lgrey); m.box(0,.95,-.05,.48,.2,.3,FM.lgrey); m.box(-.2,1.15,.08,.2,.05,.15,FM.dgrey); m.box(.3,1.0,.351,.12,.08,.004,{c:[.4,.8,1],m:MAT.SCREEN,s:5,q:1},0,1); m.box(.48,.8,0,.08,.03,.2,FM.white,0,31); }},
