@@ -186,8 +186,15 @@ VL.fixtures=(c,P,orders)=>{ let best=null,top=0; for(const k in P) top+=P[k][0];
     if(!best||sc>best.sc) best={sc,specs:Object.entries(got).map(([k,it])=>[k,it.kind,it.x,it.z,it.yaw,it.o])}; for(const it of Object.values(got).reverse()) c.drop(it); if(sc>=top) break; }
   const got={}; if(best) for(const [k,kind,x,z,yaw,o] of best.specs) got[k]=c.put(kind,x,z,yaw,o); return got; };
 VL.wc=(c,room,o={})=>{ const P={toilet:[8,()=>VL.wall(c,'toilet',room,['back','right','left','front'],{},[.5,.3,.7,.15,.85])],basin:[4,()=>VL.wall(c,'basin',room,['left','right','front','back'],{},[.5,.3,.7,.15,.85])]};
-  const g=VL.fixtures(c,P,[['toilet','basin'],['basin','toilet']]),t=g.toilet||null,b=g.basin||null; if(b) VL.above(c,b,'mirror',1.15,{w:.5,h:.6});
-  if(o.lines!==false) VL.lookAt(c,b||t,b?'Wash your hands':'Look around',VL.SAY.wc); return {toilet:t,basin:b}; };
+  const g=VL.fixtures(c,P,[['toilet','basin'],['basin','toilet']]);
+  // no wall for the basin: try it at finer spots, then the toilet into a corner to make room, else the toilet goes back where it was
+  if(g.toilet&&!g.basin){ const TS=[.62,.38,.58,.42,.66,.34,.7,.3,.75,.25,.8,.2,.92,.08],bas=()=>VL.wall(c,'basin',room,['left','right','front','back'],{},TS); let b=bas();
+    if(!b){ const t0=g.toilet,keep=[t0.x,t0.z,t0.yaw,t0.o]; c.drop(t0); g.toilet=null;
+      for(const s of ['back','left','right']){ for(const t of [.8,.2,.75,.25]){ const t1=c.fit('toilet',room,s,t,{}); if(!t1) continue; b=bas(); if(b){ g.toilet=t1; break; } c.drop(t1); } if(b) break; }
+      if(!g.toilet) g.toilet=c.put('toilet',keep[0],keep[1],keep[2],keep[3]); }
+    if(b) g.basin=b; }
+  const t=g.toilet||null,b=g.basin||null; if(b) VL.above(c,b,'mirror',1.15,{w:.5,h:.6});
+  if(o.lines!==false) VL.lookAt(c,b||t,b?'Wash your hands':'Look around',b?VL.SAY.wc:VL.SAY.loo); return {toilet:t,basin:b}; };
 // a bathroom: a bath in a corner if there is room (else a shower), toilet, basin and mirror, a radiator
 VL.bath=(c,room,o={})=>{ const r=c.R(room),big=min(r.x1-r.x0,r.z1-r.z0)>=1.9&&max(r.x1-r.x0,r.z1-r.z0)>=2.5,tubs=big&&!o.shower;
   const P={toilet:[8,()=>VL.wall(c,'toilet',room,['back','right','left','front'],{},[.5,.3,.7,.15,.85])],basin:[4,()=>VL.wall(c,'basin',room,['left','right','front','back'],{},[.5,.3,.7,.15,.85])],
@@ -272,6 +279,7 @@ VL.SAY={
   tourist:['Is this the way to the lighthouse? Everyone keeps pointing up.','We came for the volcano. Nobody said it would be so warm.','Excuse me, which one of these is the famous one?'],
   door:['Nobody’s home! …That was a recording.','Go away, I’m in the bath.','If you’re the plumber, you’re late. If you’re not, also late.','(A dog barks. Then, quieter, a man barks.)','We gave at the office.','Is that you, Dennis? It had better not be you, Dennis.',
     '(Someone turns the radio up.)','Leave it on the mat!','I can see you through the peephole. You need a haircut.','(Footsteps come to the door, think about it, and go away again.)'],
+  loo:['A toilet, a cistern and a hook on the door. That is the whole room, and the room knows it.','There is no basin in here. There is, however, a framed instruction to use one.','The cistern refills with the patience of the sea.'],
   wc:['You wash your hands. Somebody has to.','The soap has a hair on it. It is not your hair.','The mirror is honest. Too honest.','The hand dryer roars, achieves nothing, and stops.'],
   bath:['You splash some water on your face. Bracing.','Three toothbrushes, four people. Don’t think about it.','The shower curtain has seen things.'],
 };

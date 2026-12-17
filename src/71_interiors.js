@@ -181,7 +181,7 @@ class Ctx{
     if(u-w/2<.08||u+w/2>g.L-.08||g.holes.some(q=>q.u1>u-w/2-.06&&q.u0<u+w/2+.06&&q.v0<y+h+.05&&q.v1>y-.05)) return null;
     // not over something already hung there, nor behind furniture that stands taller than its bottom edge
     if(this.hung.some(q=>q.room===room&&q.side===side&&q.u1>u-w/2-.05&&q.u0<u+w/2+.05&&q.v1>y-.05&&q.v0<y+h+.05)) return null;
-    const P={x:x+sin(yaw)*.25,z:z+cos(yaw)*.25,hx:w/2,hz:.25,yaw}; for(const it of this.items){ if(it.y>.3||it.y+(it.o.h??it.F.h??1)<y+.02) continue; for(const A of this.obbs(it)) if(boxHit(A,P,0)) return null; }
+    const P={x:x+sin(yaw)*.25,z:z+cos(yaw)*.25,hx:w/2,hz:.25,yaw}; for(const it of this.items){ if(it.y>.3||it.y+(it.o.h??(it.F.wallH?it.F.wallH(it.o):it.F.h)??1)<y+.02) continue; for(const A of this.obbs(it)) if(boxHit(A,P,0)) return null; }          // (wallH: what a piece carries up the wall, a kitchen's cupboards)
     const it=this.put(kind,x,z,yaw,{...o,y}); this.hung.push({room,side,u0:u-w/2,u1:u+w/2,v0:y,v1:y+h,it}); return it; }
   // as many as fit in a row along a wall (opts: from,to 0..1 of the wall, gap between pieces, max); o: the pieces' options (or i=>options)
   along(kind,room,side,opts={},o={}){ const F=FURN[kind]; if(!F) return []; const r=this.rooms[room],oi=i=>typeof o==='function'?o(i):o,w=oi(0).w??F.w??1,L=side==='back'||side==='front'?r.x1-r.x0:r.z1-r.z0,step=w+(opts.gap??.06),pad=opts.pad??.12;
@@ -273,7 +273,7 @@ class Ctx{
   shadowed(g,R){ const C=[],out=[],{nx,nz,S,X0,Z0}=g,F=[]; for(let k=0;k<16;k++) F.push([sin(k*TAU/16),cos(k*TAU/16)]);
     for(const u of this.uses) C.push({x:u.x,z:u.z,r:u.r,label:u.label,seat:!!u.seat,fx:u.seat?sin(u.seat.yaw):0,fz:u.seat?cos(u.seat.yaw):0});
     for(const n of this.npcs) if((n.lines||n.menu||n.talk)&&n.pose!=='wander') C.push({x:n.x,z:n.z,r:1.7,label:n.label||`Talk to the ${(n.role||'person').toLowerCase()}`,ped:true});
-    const same=(u,v)=>u.label===v.label||u.ped&&v.ped||u.seat&&v.seat||u.ped&&v.seat&&len2(v.x-u.x,v.z-u.z)<SEAT_TALK-.05&&(u.x-v.x)*v.fx+(u.z-v.z)*v.fz>=0;   // (sit there and talk)
+    const same=(u,v)=>u.label===v.label||u.ped&&v.ped||u.seat&&v.seat||u.ped&&v.seat&&len2(v.x-u.x,v.z-u.z)<SEAT_TALK-.05&&(u.x-v.x)*v.fx+(u.z-v.z)*v.fz>=-.05*len2(v.x-u.x,v.z-u.z);   // (sit there and talk: as the seated picker, beside you counts)
     const pick=(u,N)=>{ let any=false; const by=new Map(); const i0=max(0,floor((u.x-u.r-X0)/S)),i1=min(nx-1,floor((u.x+u.r-X0)/S)),j0=max(0,floor((u.z-u.r-Z0)/S)),j1=min(nz-1,floor((u.z+u.r-Z0)/S));
       for(let j=j0;j<=j1;j++) for(let i=i0;i<=i1;i++){ if(!R[j*nx+i]) continue; const px=X0+(i+.5)*S,pz=Z0+(j+.5)*S,dx=u.x-px,dz=u.z-pz,d=len2(dx,dz); if(d>u.r) continue; any=true;
         for(let q=-1;q<16;q++){ const [fx,fz]=q<0?(d?[dx/d,dz/d]:[0,1]):F[q],su=pickScore(d,dx,dz,fx,fz,u.seat); let win=true;
