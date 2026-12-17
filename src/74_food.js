@@ -62,11 +62,18 @@ FOOD.tset=(c,x,z,o)=>{ const rd=!!o.round,w=o.w||(rd?.84:1.2),d=o.d||(rd?.84:.8)
   else { hx=n>4?w/2+.6:w/2+.06; hz=n===1?d/2+.06:d/2+.56; }
   if(!c.fitsBox(x,z,hx,hz,o.yaw||0)) return null; return c.tableSet(x,z,o); };
 // fill a stretch [xa..xb] x [za..zb] with tables: columns of fours where it is wide enough, else a column of twos;
-// o: {four, two: tableSet options, step4, step2, front: true to start the rows at the street end}
+// o: {four, two: tableSet options, step4, step2, fill2: where the grid's own table will not go, a table for two
+// (either way round) anywhere inside that table's share of the floor}
 FOOD.zone=(c,xa,xb,za,zb,o)=>{ const w=xb-xa,out=[]; if(w<.92||zb-za<1.3) return out; const big=w>=(o.need4??2.2)&&o.four,cols=big?max(1,floor(w/(o.need4??2.2))):1,step=big?(o.step4??2.3):(o.step2??2.0),rows=max(1,floor((zb-za+.2)/step));
-  for(let i=0;i<cols;i++){ const x=big?xa+w*(i+.5)/cols:(o.wall==='right'?xb-.52:o.wall==='left'?xa+.52:(xa+xb)/2);
-    for(let j=0;j<rows;j++){ const z=zb-(zb-za)*(j+.5)/rows; for(const [a,b] of FOOD.NUDGE){ const s=FOOD.tset(c,x+(big?a:0),z+b,big?o.four:o.two); if(s){ out.push(s); break; } } } } return out; };
-FOOD.NUDGE=[[0,0],[0,-.35],[.3,0],[-.3,0],[0,.35],[.3,-.35],[-.3,-.35]];
+  const one=(x,z,t,k=1,lim=.3)=>{ for(const [a,b] of FOOD.NUDGE) if(abs(a)<=lim&&(k||!a)){ const s=FOOD.tset(c,x+a*k,z+b,t); if(s) return s; } return null; },lim=big&&cols===1?max(.3,w/2-.9):.3,ch=(zb-za)/rows/2;
+  for(let i=0;i<cols;i++){ const x=big?xa+w*(i+.5)/cols:(o.wall==='right'?xb-.52:o.wall==='left'?xa+.52:(xa+xb)/2),cx0=big?xa+w*i/cols:xa,cx1=big?xa+w*(i+1)/cols:xb;
+    for(let j=0;j<rows;j++){ const z=zb-(zb-za)*(j+.5)/rows; let s=one(x,z,big?o.four:o.two,big?1:0,lim);
+      if(!s&&o.fill2&&o.two) s=FOOD.cell(c,x,z,cx0,cx1,z-ch,z+ch,o.two);
+      if(s) out.push(s); } } return out; };
+// a table for two near x,z kept inside the box [xa..xb] x [za..zb], tried both ways round
+FOOD.cell=(c,x,z,xa,xb,za,zb,t)=>{ const hx=(t.w||1.2)/2+.06,hz=(t.d||.8)/2+.56,O=[0,-.3,.3,-.6,.6,-.9,.9];
+  for(const yw of [0,PI/2]){ const ex=yw?hz:hx,ez=yw?hx:hz; for(const dz of O){ const Z=z+dz; if(Z-ez<za-.1||Z+ez>zb+.1) continue; for(const dx of O){ const X=x+dx; if(X-ex<xa-.1||X+ex>xb+.1) continue; const s=FOOD.tset(c,X,Z,{...t,yaw:yw}); if(s) return s; } } } return null; };
+FOOD.NUDGE=[[0,0],[0,-.35],[.3,0],[-.3,0],[0,.35],[.3,-.35],[-.3,-.35],[.5,0],[-.5,0],[.5,-.35],[-.5,-.35],[.7,0],[-.7,0]];          // (beyond .3 only for a lone column with room to slide)
 // a candle in a glass on a table that has no candle of its own (lit: no light of its own, only the flame)
 FOOD.candle=(c,t)=>{ if(!t) return; const h=t.kind==='roundtable'?.756:(t.o.h||.76)+.006; c.build(m=>{ m.cyl(t.x,h,t.z,.036,.03,.075,8,fc(0xb8ccc8,'GLOSS',{a:.7}),false); m.cyl(t.x,h,t.z,.024,.024,.06,6,FM.cream); m.box(t.x,h+.068,t.z,.007,.02,.007,{c:[1,.7,.3],m:MAT.GLOW,p:80},0,63); }); };
 // the books spread over a table: a ledger, receipts, a calculator, a cold cup of tea
@@ -86,9 +93,9 @@ FOOD.checks=(c,set,ink=0xf4f2ec)=>{ const t=set&&set.table; if(!t||t.kind!=='tab
 // a sign hung over a doorway in a wall: on room's `side` above x (or z)
 FOOD.sign=(c,room,side,u,text,o={})=>{ const r=c.R(room),t=side==='back'||side==='front'?VL.tOf(c,room,side,u,side==='back'?r.z0:r.z1):VL.tOf(c,room,side,side==='left'?r.x0:r.x1,u); return c.hang('sign',room,side,t,min(2.2,c.H-.4),{w:o.w||.5,h:.14,col:o.col||0x23304a,ink:o.ink||0xf4efe6}); };
 // the board you read: hung on the first wall where its reading spot is free to stand on
-FOOD.near=(c,it)=>[.5,.85,1.2].some(d=>{ const [x,z]=VL.front(c,it,d); return c.canStand(x,z,.2); });          // can you stand somewhere in front of it?
-FOOD.board=(c,room,sides,ts,y,o,label,lines,who='')=>{ for(const s of sides) for(const t of ts){ const it=c.hang(o.kind==='neon'?'neon':o.piece||'board',room,s,t,y,o); if(!it) continue;
-    if(FOOD.near(c,it)){ VL.look(c,...VL.front(c,it,.5),label,lines,{it,who,r:1.45}); return it; } c.drop(it); } return null; };
+FOOD.near=(c,it)=>[.5,.85,1.2].some(d=>{ const [x,z]=VL.front(c,it,d); return c.canWalk(x,z,.2); });          // can you stand somewhere in front of it? (a doorway's floor will do)
+FOOD.hangAt=(c,room,sides,ts,y,kind,o={})=>{ for(const s of sides) for(const t of ts){ const it=c.hang(kind,room,s,t,y,o); if(!it) continue; if(FOOD.near(c,it)) return it; c.drop(it); } return null; };
+FOOD.board=(c,room,sides,ts,y,o,label,lines,who='')=>{ const it=FOOD.hangAt(c,room,sides,ts,y,o.kind==='neon'?'neon':o.piece||'board',o); if(it) VL.look(c,...VL.front(c,it,.5),label,lines,{it,who,r:1.45}); return it; };
 // a framed thing on a wall above the furniture, read from wherever you can get near it
 FOOD.frame=(c,room,sides,ts,y,o,label,lines)=>FOOD.board(c,room,sides,ts,y,{piece:'picture',...o},label,lines);
 // an open pass between a kitchen and the room in front of it: a steel counter along the shared wall with the staff's way
@@ -104,11 +111,21 @@ FOOD.pass=(c,kit,din,o={})=>{ const K=c.R(kit),Dn=c.R(din),zl=K.z1,a=max(K.x0,Dn
     if(o.plates!==false&&o.on!==false) for(let x=xa+.35;x<xb-.3;x+=.62){ m.cyl(x,1.04,zl+.08,.12,.13,.014,10,FM.porcelain); m.blob(x,1.07,zl+.08,.06,.025,.05,fc(o.food||0xc98b5a),floor(x*9),.3,0); }
     for(let x=xa+.2;x<xb-.1;x+=.24) m.box(x,y0-.2,zl+WALL_T/2+.005,.04,.075,.002,FM.paper,(x*13%2-1)*.08,1); });
   if(o.on!==false) c.lamp((xa+xb)/2,zl+.1,1.5,{k:.5,col:[1,.5,.3],r:1.6,room:din}); return it; };
+// a loo's fittings (VL.wc), with another go at the basin where VL.wc's few places along the walls all missed (a painted
+// door on the street side, the swing of the loo's own door): more places, then the toilet moved into a corner to make
+// room; and the one use to match what it got
+FOOD.wc=(c,room,lines)=>{ const g=VL.wc(c,room,{lines:false}),TS=[.62,.38,.58,.42,.66,.34,.7,.3,.75,.25,.8,.2,.92,.08],bas=()=>VL.wall(c,'basin',room,['left','right','front','back'],{},TS);
+  if(g.toilet&&!g.basin){ let b=bas();
+    if(!b){ const t0=g.toilet,keep=[t0.x,t0.z,t0.yaw,t0.o]; c.drop(t0); g.toilet=null;
+      for(const s of ['back','left','right']){ for(const t of [.8,.2,.75,.25]){ const t1=c.fit('toilet',room,s,t,{}); if(!t1) continue; b=bas(); if(b){ g.toilet=t1; break; } c.drop(t1); } if(b) break; }
+      if(!g.toilet) g.toilet=c.put('toilet',keep[0],keep[1],keep[2],keep[3]); }
+    if(b){ g.basin=b; VL.above(c,b,'mirror',1.15,{w:.5,h:.6}); } }
+  if(g.basin) VL.lookAt(c,g.basin,'Wash your hands',lines||VL.SAY.wc); else if(g.toilet) VL.lookAt(c,g.toilet,'Look around',FOOD.SAY.loo); return g; };
 // one or two loos side by side across [x0..x1] x [z0..z1], each with a door onto the room in front of them (din) and a
 // sign over it. o: {n, signs, floor, wall, lines}. Returns the ids.
 FOOD.loos=(c,x0,z0,x1,z1,din,o={})=>{ const n=o.n??(x1-x0>=2.7?2:1),w=(x1-x0)/n,out=[],S=o.signs||(n>1?['LADIES','GENTS']:['TOILET']);
   for(let i=0;i<n;i++){ const a=x0+i*w,id=c.room(a,z0,a+w,z1,{name:'WC',floor:o.floor||'tile',wall:o.wall||'white',light:{kind:'bulb',col:'soft',k:1.1,n:[1,1]}}); c.link(id,din,{door:o.door??true,w:.8,at:a+w/2}); out.push(id); }
-  for(let i=0;i<n;i++){ const g=VL.wc(c,out[i],{lines:false}); if(g.basin||g.toilet) VL.lookAt(c,g.basin||g.toilet,g.basin?'Wash your hands':'Look around',o.lines||VL.SAY.wc); FOOD.sign(c,din,'back',x0+(i+.5)*w,S[i],{col:o.signCol}); }
+  for(let i=0;i<n;i++){ FOOD.wc(c,out[i],o.lines); FOOD.sign(c,din,'back',x0+(i+.5)*w,S[i],{col:o.signCol}); }
   return out; };
 // the business end of a kitchen: a range and units along the back wall, the fridge and shelves on a side wall, a steel
 // prep table when deep enough, and the cooks. o: {range: width, cooks, lines, dress, prep: false, units: false}
@@ -119,7 +136,10 @@ FOOD.kitchen=(c,kit,o={})=>{ const K=c.R(kit),kw=K.x1-K.x0,kd=K.z1-K.z0,out={},h
   out.fridge=VL.wall(c,'fridge',kit,['left','right','back'],{col:FM.steel},[.15,.85,.5,.3,.7]);
   if(o.shelf!==false&&kd>=2.6) out.shelf=VL.wall(c,'shelf',kit,['left','right'],{w:min(1.6,kd-1.3),d:.42,h:min(2,c.H-.4),goods:o.goods||'jars',col:FM.steel},[.5,.25,.75]);
   if(o.prep!==false&&kd>=3.9&&kw>=3.2&&out.range&&VL.sideOf(out.range)==='back'){ const z=out.range.z+.43+.85+.38; out.prep=c.tryPut('counter',K.x0+kw/2,z,PI,{w:min(2,kw-1.8),d:.7,h:.92,col:FM.steel,top:FM.steel,panels:false,stuff:true}); }
-  if(!out.units&&!out.prep&&o.prep!==false) out.prep=VL.mid(c,'counter',kit,0,{w:min(1.6,kw-1.6),d:.7,h:.92,col:FM.steel,top:FM.steel,panels:false,stuff:true,dz:o.front?-o.front/2:0});
+  if(!out.units&&!out.prep&&o.prep!==false){ out.prep=VL.mid(c,'counter',kit,0,{w:min(1.6,kw-1.6),d:.7,h:.92,col:FM.steel,top:FM.steel,panels:false,stuff:true,dz:o.front?-o.front/2:0});
+    // (else a steel table end on wherever the floor allows: a kitchen walled in by windows)
+    const P={w:min(1.2,kd-1.3),d:.62,h:.92,col:FM.steel,top:FM.steel,panels:false,stuff:true,keep:true},cz=(K.z0+K.z1)/2-(o.front?o.front/2:0);
+    if(kd>=2.4) for(const [x,yw] of [[K.x1-.61,-PI/2],[K.x0+.61,PI/2],[(K.x0+K.x1)/2,-PI/2],[(K.x0+K.x1)/2,PI/2]]){ for(const dz of [-.4,-.2,0,.2,-.6]){ out.prep=c.tryPut('counter',x,cz+dz,yw,P); if(out.prep) break; } if(out.prep) break; } }
   if(hold) c.drop(hold); const cooks=[]; if(o.cooks!==0&&out.range){ const [x,z]=c.at(out.range,0,.43+.42); if(c.canStand(x,z)) cooks.push(c.npc({x,z,yaw:out.range.yaw+PI,role:o.role||'Cook',dress:o.dress||'cook',pose:'work',lines:o.lines})); }
   if((o.cooks??2)>1&&out.units){ const [x,z]=c.at(out.units,-out.units.o.w/2+.4,.31+.42); if(c.canStand(x,z)) cooks.push(c.npc({x,z,yaw:out.units.yaw+PI,role:o.role2||'Kitchen porter',dress:'cook',pose:'work',lines:o.lines2||FOOD.SAY.porter})); }
   out.cooks=cooks; return out; };
@@ -127,6 +147,7 @@ FOOD.kitchen=(c,kit,o={})=>{ const K=c.R(kit),kw=K.x1-K.x0,kd=K.z1-K.z0,out={},h
 FOOD.SAY={
   porter:['I wash the pans. The pans come back. It’s a cycle.','Mind the floor. It’s either wet or about to be.','Chef says I’m the backbone of this kitchen. Then he shouts at the backbone.','Ten years at this sink. I’ve seen every pan there is. Some twice.'],
   shut:['We’re shut. Come back when the lights are on and so are we.','Closed, I’m afraid. Even the kettle’s gone home.','We’re not open. I’m only here because I forgot my keys. Inside. Where I am.'],
+  loo:['A cistern with a chain, a cracked tile, a calendar from a year nobody liked. It does the job.','No basin. A sign asks you to wash your hands. It does not say where.','Somebody has written a phone number on the wall. Somebody else has corrected it.'],
 };
 
 // ---------------------------------------------------------------- what the staff wear (the shared 'vest' is a high-visibility one, so none here)
@@ -263,35 +284,44 @@ FURN.food_station={w:1.1,d:.5,h:.92,front:.5,build(m,o,it,c){ const w=o.w||1.1,W
 
 VEN.restaurant={name:'Restaurant',ex:.8,hours:VL.open(12,23),busy:VL.busy.meals,build(c){
   const T=FOOD.restT(c),{x0,x1,z0,z1,W,D}=c,open=c.isOpen,h=c.hour,eve=h>=18||h<4,prep=!open&&h>=9&&h<12,late=!open&&!prep,d0=c.doors[0],lx=d0?d0.lx:(x0+x1)/2;
-  const kd=W>=4.6?clamp(D*.3,2.9,4.0):2.6,zk=z0+kd,RO={name:'dining room',floor:T.floor,wall:T.wall,light:{kind:'pendant',col:'warm',k:open?(eve?1.0:1.3):prep?.9:.35,shade:T.shade,n:FOOD.lgrid(W,D-kd,3.3)}};
+  const kd=W>=4.3?clamp(D*.3,2.9,4.0):2.6,zk=z0+kd,RO={name:'dining room',floor:T.floor,wall:T.wall,light:{kind:'pendant',col:'warm',k:open?(eve?1.0:1.3):prep?.9:.35,shade:T.shade,n:FOOD.lgrid(W,D-kd,3.3)}};
   const KO={name:'kitchen',floor:'tile',wall:'white',light:{kind:'tube',col:'cool',k:open||prep?1.6:.3,n:[clamp(round(W/4),1,2),1]}};
   const menu=VL.menu(c.name||'Restaurant',T.sub,[...T.dishes.map(([t,p,hp,s])=>VL.food(t,p,hp,s)),VL.food(T.wine[0],T.wine[1],5,T.wine[2])]);
   const four={round:true,w:.9,n:4,a0:0,cloth:late?0:T.cloth,col:T.wood,chair:'chair',chairCol:T.wood,seat:T.seat},two={w:.72,d:.72,n:2,cloth:late?0:T.cloth,col:T.wood,chair:'chair',chairCol:T.wood,seat:T.seat};
   let din,kit,pass=null,stand=null,aisle,za,side=null; const sets=[];
-  if(W>=4.6){ // the kitchen across the back with the loos beside it; the pass between kitchen and dining room
+  if(W>=4.3){ // the kitchen across the back with the loos beside it; the pass between kitchen and dining room
     const wide=W>=8.2,bw=wide?2.8:1.5,wcL=FOOD.sp(c,[true,false],3);
     din=c.room(x0,zk,x1,z1,RO); kit=c.room(wcL?x0+bw:x0,z0,wcL?x1:x1-bw,zk,KO);
     FOOD.loos(c,wcL?x0:x1-bw,z0,wcL?x0+bw:x1,zk,din,{signCol:T.shade});
     pass=FOOD.pass(c,kit,din,{gapAt:wcL?'right':'left',wall:T.wall,food:T.food,on:!late});
+    // the tables go either side of an aisle that runs from the front to the pass, the aisle put where the most tables go
+    // (nearest the door of the equals: half a seat more per table, as more, smaller tables fill awkward corners better)
+    const band=z1-.3-zk-1.12,seatsIn=w=>w>=2.2?floor(w/2.2)*floor((band+.2)/2.3)*4.5:w>=.92?floor((band+.2)/2)*2.5:0; let best=-1; aisle=clamp(lx,x0+1.2,x1-1.2);
+    for(let a=x0+1.2;a<=x1-1.2+1e-6;a+=.1){ const s=seatsIn(a-.7-x0)+seatsIn(x1-a-.7)-abs(a-lx)*.05; if(s>best+1e-6){ best=s; aisle=a; } }
+    const slack=w=>w>=2.2?w-2.2*floor(w/2.2):w>=.92?w-.92:9,sL=slack(aisle-.7-x0),sR=slack(x1-aisle-.7);
     // the host's stand by the door, on the roomier side
     if(d0) for(const s of lx-x0>x1-lx?[-1,1]:[1,-1]){ const x=lx+s*(d0.w/2+.78); if(x<x0+.5||x>x1-.5) continue; stand=c.tryPut('lectern',x,z1-1.4,0,{}); if(stand){ side=s; break; } }
     if(stand) VL.lookAt(c,stand,'Read the guest book',FOOD.SAY.guests);
-    // wine on one side wall, the waiters' station on the other, both towards the back
-    const rk=[wcL?'right':'left',wcL?'left':'right'],tb=s=>s==='left'?[.78,.62,.45]:[.22,.38,.55];
-    const rack=VL.wall(c,'food_winerack',din,rk[0],{col:T.wood},tb(rk[0]))||VL.wall(c,'food_winerack',din,rk[1],{col:T.wood},tb(rk[1]));
+    // the wine on the side wall whose tables have room to move over for it (away from the loos when either will do);
+    // a waiters' station on the other side in a room wide enough to spare the wall
+    const near=abs(sL-sR)<.25,rk=near?[wcL?'right':'left',wcL?'left':'right']:sL>sR?['left','right']:['right','left'],tb=s=>s==='left'?[.78,.62,.45,.3]:[.22,.38,.55,.7];
+    let rack=VL.wall(c,'food_winerack',din,rk[0],{col:T.wood},tb(rk[0]))||VL.wall(c,'food_winerack',din,rk[1],{col:T.wood},tb(rk[1]));
+    const sd=rack?(VL.sideOf(rack)==='left'?'right':'left'):rk[1]; if(W>=6) VL.wall(c,'food_station',din,sd,{col:T.wood},tb(sd));
+    za=zk+1.12; const zb=z1-.3,zo={four,two,fill2:true},lay=()=>[...FOOD.zone(c,x0+.1,aisle-.6,za,zb,{...zo,wall:'left'}),...FOOD.zone(c,aisle+.6,x1-.1,za,zb,{...zo,wall:'right'})];
+    // the tables first, then the wine on whatever wall they leave; only where none is left do they make room for it
+    let L; if(rack){ const keep=[rack.x,rack.z,rack.yaw],T2=[.1,.2,.3,.4,.5,.6,.7,.8,.9]; c.drop(rack); L=lay(); rack=VL.wall(c,'food_winerack',din,rk[0],{col:T.wood},T2)||VL.wall(c,'food_winerack',din,rk[1],{col:T.wood},T2);
+      if(!rack){ for(const s of L){ c.drop(s.table); for(const ch of s.chairs) c.drop(ch); } rack=c.put('food_winerack',keep[0],keep[1],keep[2],{col:T.wood}); L=lay(); } } else L=lay();
     if(rack) VL.lookAt(c,rack,'Look at the wine',FOOD.SAY.wine);
-    const sd=rack?(VL.sideOf(rack)==='left'?'right':'left'):rk[1]; VL.wall(c,'food_station',din,sd,{col:T.wood},tb(sd));
-    // tables either side of an aisle that runs from the door to the pass
-    aisle=clamp(lx,x0+1.2,x1-1.2); za=zk+1.12; const zb=z1-.3;
-    sets.push(...FOOD.zone(c,x0+.1,aisle-.6,za,zb,{four,two,wall:'left'}),...FOOD.zone(c,aisle+.6,x1-.1,za,zb,{four,two,wall:'right'}));
+    sets.push(...L);
   } else { // a narrow one: the kitchen across the back behind a door, the loo in a corner off the way to it, tables for two down one wall
     const wl=FOOD.sp(c,[true,false],3),N=VL.carve(c,wl?'bl':'br',1.5,1.9,RO,{name:'WC',floor:'tile',wall:'white',light:{kind:'bulb',col:'soft',k:1.1,n:[1,1]}},[x0,zk,x1,z1]); VL.dress(c,N.beside,{light:{...RO.light,n:[1,1]}});
     din=N.rest; kit=c.room(x0,z0,x1,zk,KO); c.link(kit,N.beside,{door:true,w:.9}); c.link(N.nook,N.beside,{door:true,w:.75});
-    const g=VL.wc(c,N.nook,{lines:false}); if(g.basin||g.toilet) VL.lookAt(c,g.basin||g.toilet,g.basin?'Wash your hands':'Look around',VL.SAY.wc);
+    FOOD.wc(c,N.nook);
     const R=c.R(din); aisle=wl?x1-.6:x0+.6; za=R.z0+.15;
     sets.push(...FOOD.zone(c,wl?x0+.1:x1-1.1,wl?x0+1.1:x1-.1,za,z1-1.75,{two:{...two,w:.62,d:.62},wall:wl?'left':'right',step2:1.7}));
     const rack=VL.wall(c,'food_winerack',din,wl?'right':'left',{col:T.wood,w:.8},wl?[.12,.25,.5]:[.88,.75,.5])||VL.wall(c,'food_winerack',din,wl?'left':'right',{col:T.wood,w:.8},[.5,.25,.75]);
     if(rack) VL.lookAt(c,rack,'Look at the wine',FOOD.SAY.wine);
+    else FOOD.board(c,din,[wl?'left':'right',wl?'right':'left'],[.5,.3,.7],1.25,{piece:'food_bottles',w:1.2,col:T.wood},'Look at the wine',FOOD.SAY.wine);          // no floor to spare: a shelf of it over the tables
   }
   if(pass&&pass.hold) c.drop(pass.hold);
   // the tables laid (not after closing), a candle on each in the evening
@@ -375,6 +405,9 @@ Object.assign(FOOD.SAY,{
   pipes:['The pipes knock and hiss. Somewhere far off a valve gives up.','A brass plate on the pipe reads “Do not touch. Do not lean. Do not name.”','The pipe is warm. Someone has drawn a face on it in chalk.'],
   carvings:['Carved in the table: “J.T. was here.” Under it: “So was P.L.” Under that: “P.L. never left.”','Someone has carved a very detailed eel into the tabletop. It took them years.','“Mind the step” is carved into the table. There is no step. There never was.'],
   oche:['Darts players stand at the line and squint, as if the board owes them money.','The oche is a strip of brass worn bright by a hundred years of toes.'],
+  pubCleaner:['Mind the floor. It’s had a long night and it remembers all of it.','Beer mats, crisps, one shoe. Every morning, one shoe. Never the other one.','I found a false tooth under table four. It’s in lost property, with the others.'],
+  racing:['The racing, with the sound down. A horse called Second Thoughts is leading. Nobody here backed it.','The three-fifteen. A man at the bar says “go on” very quietly, then very loudly, then tears up a slip.',
+    'Snooker, with no sound. Somebody at the bar is doing the commentary under his breath, badly.','The football. Nobody is watching it, and everybody knows the score.'],
 });
 FOOD.jukebox=VL.menu('Jukebox','A dollar a song. It plays what it likes.',[['Sea shanty number nine','Everyone joins in for the chorus, then nobody remembers the verses.'],['The Ferryman’s Lament','Twelve minutes long. Somebody always cries at minute nine.'],
   ['Volcano Love Song','Hot, slow and slightly alarming.'],['Something with an accordion','It is very much something with an accordion.']].map(([t,s])=>VL.buy(t,1,'One play',()=>{ sfx.click(); return s; })));
@@ -396,12 +429,17 @@ FOOD.bottleCandle=(c,t)=>{ if(!t) return; const h=t.kind==='roundtable'?.75:t.ki
 // shelves of bottles on the wall behind a bar where there is no room for a back bar (hang it, o.y about 1.15)
 FURN.food_bottles={w:1.6,d:.22,h:.9,col:false,build(m,o,it,c){ const w=o.w||1.6,W=fc(o.col||FM.walnut); m.box(0,0,-.1,w/2,.9,.01,FM.mirror,0,1);
   for(const y of [0,.45]){ m.box(0,y,0,w/2,.025,.11,W,0,63); bottles(m,-w/2+.1,w/2-.1,y+.025,0,c); } for(const s of [-1,1]) m.box(s*(w/2-.015),0,-.02,.015,.85,.09,W); }};
+// a jukebox wall-box: the pub's jukebox where there is no floor for a whole one (hang it about 1.2 up)
+FURN.food_wallbox={w:.46,d:.2,h:.56,col:false,light:o=>[[0,.3,.18,.1,[1,.75,.45],.9]],build(m,o){ const C=fc(o.col||0x8a2a28,'GLOSS',{a:.35});
+  m.box(0,0,-.02,.22,.5,.08,C); m.box(0,.5,-.02,.23,.03,.085,FM.chrome,0,63); m.box(0,0,-.02,.23,.025,.085,FM.chrome,0,63); for(const s of [-1,1]) m.box(s*.22,0,-.02,.012,.5,.085,FM.chrome,0,1|2|4|8);
+  m.box(0,.2,.062,.17,.24,.002,{c:[1,.86,.6],m:MAT.GLOW,p:45},0,1); for(let i=0;i<5;i++) for(const s of [-1,1]) m.box(s*.085,.23+i*.04,.065,.07,.012,.001,FM.paper,0,1);
+  for(let i=0;i<10;i++) m.box(-.16+i*.035,.1,.064,.012,.016,.008,FM.chrome); m.box(.16,.46,.062,.018,.025,.002,FM.dark,0,1); }};
 // a ship's bell on a bracket (hang it)
 FURN.food_bell={w:.4,d:.35,h:.55,col:false,build(m){ m.box(0,.05,-.165,.09,.5,.01,FM.dark); m.box(0,.46,-.08,.025,.025,.1,FM.iron,0,63); m.cyl(0,.1,0,.14,.075,.26,12,FM.brass,false); m.cyl(0,.36,0,.075,.04,.05,10,FM.brass);
   m.tube([0,.12,0],[0,-.12,.02],.007,3,fc(0xe9dcc2)); m.blob(0,-.14,.02,.022,.03,.022,fc(0xe9dcc2),1,0,0); }};
 
 VEN.bar={name:'Bar',ex:.78,hours:VL.open(12,2),busy:VL.busy.night,build(c){
-  const T=FOOD.barT(c),{x0,x1,z0,z1,W,D}=c,open=c.isOpen,h=c.hour,prep=!open&&h>=9,count=!open&&h>=2&&h<4,d0=c.doors[0],lx=d0?d0.lx:(x0+x1)/2;
+  const T=FOOD.barT(c),{x0,x1,z0,z1,W,D}=c,open=c.isOpen,h=c.hour,prep=!open&&h>=7,count=!open&&h>=2&&h<4,d0=c.doors[0],lx=d0?d0.lx:(x0+x1)/2;
   const LO={...T.light,k:T.light.k*(open?1:prep?.75:.3),n:FOOD.lgrid(W,D>=9?D-clamp(D*.2,2.2,3.0):D,T.light.sp||3.1,T.light.sp?4:3)},MO={name:'bar',floor:T.floor,wall:T.wall,ceil:T.ceil,light:LO},menu=FOOD.barMenu(c,T);
   // the bar goes down a side wall without windows (the far side from the door when both will do)
   const ok=['left','right'].filter(s=>!c.ext[s]),sb=ok.length===2?FOOD.sp(c,ok,9):ok[0]||FOOD.sp(c,['left','right'],9),e=sb==='left'?1:-1,xw=sb==='left'?x0:x1,other=sb==='left'?'right':'left';
@@ -411,8 +449,9 @@ VEN.bar={name:'Bar',ex:.78,hours:VL.open(12,2),busy:VL.busy.night,build(c){
     c.link(cellar,main,{door:true,w:.8,at:xw+e*.55}); FOOD.loos(c,sb==='left'?x1-ww:x0,z0,sb==='left'?x1:x0+ww,zb,main,{signCol:T.seat}); zs=zb+.95; ze=min(z1-2.2,zs+(big?6:4.4)); }
   else { // shallow: the loo in a back corner behind the bar; the staff get round the front end of the bar; a hatch down to the cellar
     const N=VL.carve(c,sb==='left'?'bl':'br',1.7,2.0,MO,{name:'WC',floor:'tile',wall:'white',light:{kind:'bulb',col:'soft',k:1.1,n:[1,1]}}); VL.dress(c,N.beside,{light:{...LO,n:[max(1,round((W-1.7)/3.1)),1]}});
-    main=N.rest; c.link(N.nook,N.beside,{door:true,w:.75}); const g=VL.wc(c,N.nook,{lines:false}); if(g.basin||g.toilet) VL.lookAt(c,g.basin||g.toilet,g.basin?'Wash your hands':'Look around',VL.SAY.wc);
+    main=N.rest; c.link(N.nook,N.beside,{door:true,w:.75}); FOOD.wc(c,N.nook);
     zs=c.R(main).z0+.1; ze=z1-1.0; }
+  if(W<3.6) ze=min(ze,max(zs+3.2,z1-4.2));          // a narrow pub's bar stops short, to leave room past its end for the seats, the jukebox and the eels
   const M=c.R(main),dB=big?.65:.55,off=big?.42+.95+dB/2:.85+dB/2,L=ze-zs;
   // the bar itself, its stools, and the bottles behind it
   const bar=L>=1.4?c.tryPut('bar',xw+e*off,(zs+ze)/2,e*PI/2,{w:L,d:dB,col:T.wood,top:T.top,taps:L>3?4:3,tapx:L/2-.9*1}):null,stools=[];
@@ -428,35 +467,67 @@ VEN.bar={name:'Bar',ex:.78,hours:VL.open(12,2),busy:VL.busy.night,build(c){
   if(bd) VL.wall(c,'shelf',cellar,['back'],{w:1.6,d:.45,h:min(2,c.H-.4),goods:'bottles',col:FM.steel,keep:false},[.5,.25,.75]);
   // where the drinkers go: the other side of the room, from the stools to the far wall
   const ax=xw+e*(off+dB/2+.32+.21+.85),R2=sb==='left'?[ax,M.z0+.15,x1-.1,z1-.3]:[x0+.1,M.z0+.15,ax,z1-.3],sets=[];
+  // a barrel to stand a drink on, a stool each side of it (al: one at each end, for a strip too narrow for that)
+  const barrel=(x,z,al)=>{ if(!c.fitsBox(x,z,al?.45:.95,al?.95:.45)) return null; const b=c.tryPut('barrel',x,z,0,{col:0x6b4630}); if(!b) return null; const ch=[];
+    for(const s of [-1,1]){ const st=al?c.tryPut('barstool',x,z+s*.62,s>0?PI:0,{col:T.seat}):c.tryPut('barstool',x+s*.62,z,s>0?-PI/2:PI/2,{col:T.seat}); if(st) ch.push(st); } const q={table:b,chairs:ch}; sets.push(q); return q; };
   // the theme pieces first
-  if(T.tank){ const tk=VL.wall(c,'fishtank',main,[other,'back'],{},[.25,.5,.75]); if(tk){ VL.lookAt(c,tk,'Look at the eels',FOOD.SAY.tank); c.build(m=>{ for(let k=0;k<2;k++){ const P=[]; for(let i=0;i<7;i++){ const [px,pz]=c.at(tk,-.42+i*.13,.224); P.push([px,.95+k*.2+.05*sin(i*1.3+k*2),pz]); } for(let i=0;i<6;i++) m.tube(P[i],P[i+1],.025-.002*abs(i-3),5,fc(k?0x3a3a24:0x2a2e1e)); } }); } }
+  // (the wall past the street end of the bar, keeping a way round the end of it: ts for a piece hw wide each side of its middle)
+  const bend=(us,hw,g=.75)=>bar?us.map(u=>VL.tOf(c,main,sb,xw,ze+g+hw+u*max(0,z1-ze-.9-g-2*hw))).filter(t=>t>.02&&t<.98):[];
+  // (with a cellar door behind the bar the staff can do without a way round its street end, so the eels may close it)
+  if(T.tank){ const tk=VL.wall(c,'fishtank',main,[other,'back'],{},[.25,.5,.75])||VL.wall(c,'fishtank',main,[sb],{},bend([0,.5,1],.6))||(bd?VL.wall(c,'fishtank',main,[sb],{},bend([0,.25,.5],.6,.4)):null); if(tk){ VL.lookAt(c,tk,'Look at the eels',FOOD.SAY.tank); c.build(m=>{ for(let k=0;k<2;k++){ const P=[]; for(let i=0;i<7;i++){ const [px,pz]=c.at(tk,-.42+i*.13,.224); P.push([px,.95+k*.2+.05*sin(i*1.3+k*2),pz]); } for(let i=0;i<6;i++) m.tube(P[i],P[i+1],.025-.002*abs(i-3),5,fc(k?0x3a3a24:0x2a2e1e)); } }); } }
   if(T.bell){ const bl=c.hang('food_bell',main,'back',VL.tOf(c,main,'back',xw+e*1.55,M.z0),1.55,{}); if(bl) VL.look(c,...VL.front(c,bl,.55),'Ring the bell',FOOD.SAY.bellPull,{it:bl,sfx:'ping',r:1.3}); }
   if(T.pipes){ const yy=c.H-.22; c.build(m=>{ for(const [a,r] of [[.18,.09],[.42,.06]]) m.tube([sb==='left'?x1-a:x0+a,yy-r,M.z0+.05],[sb==='left'?x1-a:x0+a,yy-r,z1-.05],r,8,FM.iron); m.tube([(x0+x1)/2,yy-.12,M.z0+.2],[(x0+x1)/2,yy-.12,z1-.2],.05,6,fc(0x8a4a2a,'GLOSS',{a:.3})); });
     const pp=VL.wall(c,'food_pipe',main,[other,'front'],{keep:false},[.3,.5,.7,.15]); if(pp) VL.lookAt(c,pp,'Listen to the pipes',FOOD.SAY.pipes); }
-  // darts on a wall with the throwing line clear in front of it; a pool table if the room is big enough
-  let dart=null; for(const [s,t] of [['back',sb==='left'?.8:.2],[other,.25],[other,.5],['back',.5],[other,.75]]){ const it=c.hang('dartboard',main,s,t,1.5,{}); if(!it) continue; const [ox,oz]=VL.front(c,it,2.37),[mx,mz]=VL.front(c,it,1.2); if(c.canStand(ox,oz,.3)&&c.canStand(mx,mz,.3)){ dart=it; break; } c.drop(it); }
+  // darts on a wall with the throwing line clear in front of it (and the floor to it kept clear while the seats go down)
+  // (last of all, a narrow pub's: the wall past the street end of its bar, throwing across the room)
+  let dart=null; for(const [s,t] of [['back',sb==='left'?.8:.2],[other,.25],[other,.5],['back',.5],[other,.75],['back',sb==='left'?.62:.38],[other,.12],[other,.88],...bend([.2,.5,.8,1],.25).map(t=>[sb,t])]){ const it=c.hang('dartboard',main,s,t,1.5,{}); if(!it) continue; const [ox,oz]=VL.front(c,it,2.37),[mx,mz]=VL.front(c,it,1.2); if(c.canStand(ox,oz,.3)&&c.canStand(mx,mz,.3)){ dart=it; break; } c.drop(it); }
   if(dart){ const [ox,oz]=VL.front(c,dart,2.37),hold=c.put('crate',...VL.front(c,dart,1.25),dart.yaw,{w:.9,d:2.3,nocol:true}); VL.look(c,ox,oz,'Throw some darts',FOOD.SAY.darts,{it:dart,sfx:'thump',r:1.1}); c.build(m=>{ m.box(ox,.002,oz,.35,.004,.025,FM.brass,dart.yaw,16); }); dart.hold=hold; }
-  if(R2[2]-R2[0]>=4.4&&R2[3]-R2[1]>=5.2){ const px=(R2[0]+R2[2])/2,pz=R2[1]+2.4; if(c.fitsBox(px,pz,2.1,1.5)){ const pt=c.tryPut('pooltable',px,pz,0,{col:T.wood}); if(pt){ VL.look(c,px,pz+1.25,'Play a frame of pool',FOOD.SAY.pool,{it:pt,sfx:'click',r:1.2}); FOOD.hold(c,px,pz,2.0,1.45).pool=true; } } }
-  const jb=VL.wall(c,'jukebox',main,[other,'front','back'],{},[.15,.85,.5]); if(jb) VL.on(c,jb,'Choose a song',{menu:FOOD.jukebox});
-  FOOD.board(c,main,[other,'back',sb],[.5,.3,.7,.85,.15],1.35,{w:.8,h:.6,kind:'black'},'Read the price list',FOOD.SAY.prices);
-  // seats: benches and tables along the far wall, round tables (or barrels to stand at) in the middle
-  const room2=abs((sb==='left'?x1:x0)-ax)+.85;
-  if(room2>=2.6){ for(const t of [.12,.3,.48,.66,.84]){ const s=FOOD.pubSeat(c,main,other,t,{col:T.wood}); if(s) sets.push(s); } for(const t of sb==='left'?[.12,.32]:[.88,.68]){ const s=FOOD.pubSeat(c,main,'front',t,{col:T.wood}); if(s) sets.push(s); } }
+  // a pool table where the drinkers' side has room for it and the cues (across the room if it is wide enough, else down
+  // it), as far back as it goes clear of the darts and the doors; the far wall beside it is the pool table's
+  const R2w=R2[2]-R2[0],R2d=R2[3]-R2[1],px=(R2[0]+R2[2])/2; let pool=null;
+  if(R2w>=3.5&&R2d>=5.4) for(const yw of R2w>=4.6?[0,PI/2]:[PI/2]){ const hx=yw?1.55:2.1,hz=yw?2.1:1.5;
+    for(let pz=R2[1]+hz-.05;pz<=R2[3]-hz-.4&&!pool;pz+=.45){ if(!c.fitsBox(px,pz,hx,hz)) continue; pool=c.tryPut('pooltable',px,pz,yw,{col:T.wood}); if(!pool) continue;
+      VL.look(c,...c.at(pool,0,1.25),'Play a frame of pool',FOOD.SAY.pool,{it:pool,sfx:'click',r:1.2}); FOOD.hold(c,px,pz,hx-.1,hz-.05).pool=true; } if(pool) break; }
+  // seats: benches and tables all along the far wall where it is free, and on the street wall clear of the corner (so
+  // every seat can be got at); a drinking shelf where the far side is too narrow for tables
+  const fw=sb==='left'?x1:x0,room2=abs(fw-ax)+.85,pd=1.75;
+  let farN=0; if(room2>=2.45){ let last=-99; for(let z=M.z0+.75;z<=z1-.75;z+=.4){ if(z-last<1.9) continue; const s=FOOD.pubSeat(c,main,other,VL.tOf(c,main,other,fw,z),{col:T.wood}); if(s){ sets.push(s); last=z; farN++; } }
+    for(const k of [0,1]){ const x=fw+(sb==='left'?-1:1)*(pd+.75+.65+k*1.45),t=VL.tOf(c,main,'front',x,z1); if(t<=.02||t>=.98) continue; const s=FOOD.pubSeat(c,main,'front',t,{col:T.wood}); if(s) sets.push(s); } }
   else if(room2>=1.3) for(const t of [.3,.65]){ const lg=c.fit('counter',main,other,t,{w:1.4,d:.3,h:1.05,col:T.wood,top:T.wood,panels:false}); if(lg) sets.ledges=(sets.ledges||[]).concat(lg); }
-  if(T.barrels){
-    for(let z=R2[3]-1.0;z>R2[1]+.6;z-=1.9){ const x=(R2[0]+R2[2])/2; if(!c.fitsBox(x,z,.95,.45)) continue; const b=c.tryPut('barrel',x,z,0,{col:0x6b4630}); if(!b) continue; const ch=[]; for(const s of [-1,1]){ const st=c.tryPut('barstool',x+s*.62,z,s>0?-PI/2:PI/2,{col:T.seat}); if(st) ch.push(st); } sets.push({table:b,chairs:ch}); } }
-  else sets.push(...FOOD.zone(c,R2[0],R2[2],R2[1],R2[3],{four:{round:true,w:.72,n:3,a0:0,col:T.wood,chair:'stool',chairCol:T.wood},two:{round:true,w:.66,n:2,a0:PI/2,col:T.wood,chair:'stool',chairCol:T.wood},need4:2.3,step4:2.1,step2:1.9}));
+  // a narrow pub sits its drinkers past the street end of the bar: a bench under the window, and little tables round the door
+  if(!farN&&bar&&W<4.4&&z1-ze>=2.6){ const za=ze+.95; for(const t of [.12,.88,.3,.7]){ const s=FOOD.pubSeat(c,main,'front',t,{col:T.wood}); if(s){ sets.push(s); break; } }
+    if(!T.barrels){ for(let z=za+.7;z<=z1-.75;z+=.3){ const s=FOOD.pubSeat(c,main,other,VL.tOf(c,main,other,fw,z),{col:T.wood}); if(s){ sets.push(s); break; } }
+      sets.push(...FOOD.zone(c,x0+.1,x1-.1,za,z1-.3,{two:{round:true,w:.66,n:2,a0:PI/2,col:T.wood,chair:'stool',chairCol:T.wood},step2:1.3,fill2:true})); }
+    else { const P=[]; for(let z=z1-1.3;z>=ze+1.25&&P.length<3;z-=.3) for(let x=x0+.85;x<=x1-.85+1e-6&&P.length<3;x+=.3) if(P.every(([a,b])=>abs(a-x)>1.9||abs(b-z)>2.2)&&(barrel(x,z,true)||barrel(x,z,false))) P.push([x,z]); } }
+  // the jukebox: on the far or back wall, else by the street end of the bar (a cellar behind lets the staff out that way),
+  // else a little wall-box over the seats where there is no floor for a whole one
+  const jt=[.15,.85,.5,.3,.7,.4,.6],jb=VL.wall(c,'jukebox',main,[other,'back'],{},jt)||VL.wall(c,'jukebox',main,[sb],{},bend([0,.5,1],.4))||VL.wall(c,'jukebox',main,['front'],{},[.08,.92,.2,.8])
+    ||FOOD.hangAt(c,main,[other,'back','front'],[.5,.3,.7,.15,.85,.4,.6],1.2,'food_wallbox')||FOOD.hangAt(c,main,[sb],bend([0,.5,1],.25),1.2,'food_wallbox');
+  if(jb) VL.on(c,jb,'Choose a song',{menu:FOOD.jukebox,d:.5,r:1.45});
+  FOOD.board(c,main,[other,'back',sb],[.5,.3,.7,.85,.15],1.35,{w:.8,h:.6,kind:'black'},'Read the price list',FOOD.SAY.prices);
+  if(!dart||FOOD.sp(c,[0,1,1],11)) FOOD.board(c,main,[other,'back','front'],[.5,.3,.7,.15,.85],min(1.9,c.H-.75),{piece:'tvwall',w:.8,tint:[.55,.8,.5],s:7},'Watch the racing',FOOD.SAY.racing);
+  // the middle: what is left between the seats along the far wall and the way along the stools
+  const mx0=sb==='left'?ax:(farN?x0+pd+.7:R2[0]),mx1=sb==='left'?(farN?x1-pd-.7:R2[2]):ax;
+  if(T.barrels){ const x=(mx0+mx1)/2,al=mx1-mx0<1.95;          // (too narrow for a stool each side: one at each end instead)
+    for(let z=R2[3]-1.0,last=99;z>R2[1]+.6;z-=.3) if(last-z>=(al?2.2:1.9)&&barrel(x,z,al)) last=z; }
+  else if(mx1-mx0>=1.9) sets.push(...FOOD.zone(c,mx0,mx1,R2[1],R2[3],{four:{round:true,w:.72,n:3,a0:0,col:T.wood,chair:'stool',chairCol:T.wood},two:{round:true,w:.66,n:2,a0:PI/2,col:T.wood,chair:'stool',chairCol:T.wood},need4:2.3,step4:2.1,step2:1.9,fill2:true}));
+  else if(mx1-mx0>=.8) sets.push(...FOOD.zone(c,mx0,mx1,R2[1],R2[3],{two:{w:.6,d:.6,h:1.05,n:2,col:T.wood,chair:'barstool',chairCol:T.seat},step2:2.0}));
+  // and tables along the far wall wherever its benches could not go (windows to the floor, the pool table's end)
+  const ZO={four:{round:true,w:.72,n:3,a0:0,col:T.wood,chair:'stool',chairCol:T.wood},two:{round:true,w:.66,n:2,a0:PI/2,col:T.wood,chair:'stool',chairCol:T.wood},need4:2.3,step4:2.1,step2:1.9};
+  if(farN&&!T.barrels){ const a=sb==='left'?x1-pd-.6:x0+.1,b=sb==='left'?x1-.1:x0+pd+.6; sets.push(...FOOD.zone(c,a,b,R2[1],R2[3],ZO)); }
+  // a pool table that has left the drinkers hardly anywhere to sit goes, and tables stand where it was
+  if(pool&&sets.reduce((n,s)=>n+s.chairs.length,0)<8){ c.drop(pool); pool=null; for(const it of [...c.items]) if(it.pool) c.drop(it); if(!T.barrels) sets.push(...FOOD.zone(c,R2[0],R2[2],R2[1],R2[3],ZO)); }
   if(dart&&dart.hold) c.drop(dart.hold); for(const it of [...c.items]) if(it.pool) c.drop(it);
   if(T.candles) for(const s of sets) if(s.table) FOOD.bottleCandle(c,s.table);
   if(T.key==='cellar'&&sets.length){ const s=sets[0]; VL.look(c,...c.at(s.table,0,.9),'Read the carvings',FOOD.SAY.carvings,{it:s.table,r:1.3}); }
   if(bd){ for(const k of [0,1,2,3]){ const p=VL.spot(c,cellar); if(!p) break; c.tryPut(k%3===2?'crate':'barrel',p[0],p[1],0,{col:0x6b4630,s:.85}); } }
   VL.decor(c,main,{n:c.ri(2,4),hang:T.key==='boiler'?['picture','clock']:['picture','picture','mirror','clock'],plantP:T.key==='boiler'||T.key==='cellar'?0:.5});
   // people
-  const who=(k=.4)=>T.who&&c.chance(k)?T.who:undefined,mix=()=>{ const d=who(.25); return d?PEDLOOK[d]:undefined; },regL=[...T.reg,...FOOD.SAY.regular];
+  const who=(k=.4)=>T.who&&c.chance(k)?T.who:undefined,mix=()=>{ const d=who(.25); return d?PEDLOOK[d]:undefined; },regL=[...T.reg,...FOOD.SAY.regular],LL=FOOD.sp(c,['Landlord','Landlady'],15);          // (the same one on every visit)
   if(open){
-    const boss=bar?VL.behind(c,bar,{dx:-L/4,role:c.chance(.5)?'Landlord':'Landlady',dress:'food_landlord',menu,verb:'Order from'}):null;
+    const boss=bar?VL.behind(c,bar,{dx:-L/4,role:LL,dress:'food_landlord',menu,verb:'Order from'}):null;
     if(bar&&c.busy>.45&&L>3) VL.behind(c,bar,{dx:L/4,role:'Barmaid',dress:'food_barman',menu,verb:'Order from'});
-    if(!boss){ const p=VL.spot(c,main); if(p) c.npc({x:p[0],z:p[1],yaw:0,role:'Landlord',dress:'food_landlord',menu,verb:'Order from'}); }
+    if(!boss){ const p=VL.spot(c,main); if(p) c.npc({x:p[0],z:p[1],yaw:0,role:LL,dress:'food_landlord',menu,verb:'Order from'}); }
     const nReg=round(stools.length*min(.85,.2+c.busy*.7)); for(const st of FOOD.shuffle(c,stools).slice(0,nReg)) FOOD.sitAs(c,st,0,{role:'Regular',lines:regL,dress:who()||'food_civvy'},FOOD.drink);
     if((h>=23||h<2)&&sets.length){ const s=c.pick(sets),ch=s.chairs.find(q=>q&&q.kind!=='bench'&&!(q.taken&&q.taken.size)); if(ch) FOOD.sitAs(c,ch,0,{role:'Regular',lines:FOOD.SAY.drunk,dress:'food_civvy'},FOOD.slump); }
     const nSeat=sets.reduce((a,q)=>a+q.chairs.reduce((b,ch)=>b+(ch?ch.seats.length:0),0),0); c.fill(sets,min(.5,11/max(1,nSeat)),{role:'Drinker',lines:regL,look:mix,dress:'food_civvy'});
@@ -464,9 +535,10 @@ VEN.bar={name:'Bar',ex:.78,hours:VL.open(12,2),busy:VL.busy.night,build(c){
     if(dart&&c.busy>.35){ const [ox,oz]=VL.front(c,dart,2.6); if(c.canStand(ox,oz)) c.npc({x:ox,z:oz,yaw:dart.yaw+PI,role:'Darts player',pose:'work',lines:['Shh. I’m on a double.','Thirty years I’ve played. I’ve hit the board most of them.','Stand back. Not that far. Further.']}); }
     VL.seats(c,[...sets,...stools.map(s=>({chair:s}))],.9);
   } else if(prep||count){
-    if(cellar&&prep){ const p=VL.spot(c,cellar); if(p) c.npc({x:p[0],z:p[1],yaw:c.rr(-PI,PI),role:'Landlord',dress:'food_landlord',pose:'work',lines:FOOD.SAY.cellarman}); }
-    if(prep){ const p=VL.spot(c,main,R2); if(p) c.npc({x:p[0],z:p[1],yaw:c.rr(-PI,PI),role:'Cleaner',dress:'cleaner',pose:'work',lines:FOOD.SAY.cleaner}); }
-    if(count&&sets.length){ const s=sets.find(q=>q.table&&q.table.kind!=='barrel')||sets[0],ch=s.chairs.find(q=>q&&!(q.taken&&q.taken.size)); if(ch){ c.sit(ch,0,{role:'Landlord',dress:'food_landlord',lines:FOOD.SAY.barShut}); FOOD.paperwork(c,s.table); } }
+    if(prep){ const p=cellar&&VL.spot(c,cellar); if(p) c.npc({x:p[0],z:p[1],yaw:c.rr(-PI,PI),role:LL,dress:'food_landlord',pose:'work',lines:FOOD.SAY.cellarman}); else if(bar) VL.behind(c,bar,{role:LL,dress:'food_landlord',pose:'work',lines:FOOD.SAY.cellarman}); }
+    if(prep){ const p=VL.spot(c,main,R2)||VL.spot(c,main); if(p) c.npc({x:p[0],z:p[1],yaw:c.rr(-PI,PI),role:'Cleaner',dress:'cleaner',pose:'work',lines:FOOD.SAY.pubCleaner}); }
+    let counted=false; if(count&&sets.length){ const s=sets.find(q=>q.table&&q.table.kind!=='barrel')||sets[0],ch=s.chairs.find(q=>q&&!(q.taken&&q.taken.size)); if(ch){ counted=!!c.sit(ch,0,{role:LL,dress:'food_landlord',lines:FOOD.SAY.barShut}); FOOD.paperwork(c,s.table); } }
+    if(count&&!counted&&bar) VL.behind(c,bar,{role:LL,dress:'food_landlord',lines:FOOD.SAY.barShut});          // no table: the takings counted on the bar
     VL.seats(c,sets,.5);
   } else VL.seats(c,sets,.4);
 }};
@@ -612,7 +684,7 @@ VEN.pizza={name:'Pizza',ex:.8,hours:VL.open(11,24),busy:h=>h<11?.1:.3+.7*max(exp
   let store=null; if(zk>z0){ const wc=W>=6?1.5:0; store=c.room(sd==='left'?x0:x0+wc,z0,sd==='left'?x1-wc:x1,zk,{name:'store room',floor:'concrete',wall:'grey',light:{kind:'tube',col:'cool',k:open||prep?1.2:.25,n:[1,1]}});
     c.link(store,main,{door:true,w:.85,at:xs+e*.6}); let wcr=null;
     if(wc){ wcr=c.room(sd==='left'?x1-wc:x0,z0,sd==='left'?x1:x0+wc,zk,{name:'WC',floor:'tile',wall:'white',light:{kind:'bulb',col:'soft',k:1.1,n:[1,1]}}); c.link(store,wcr,{door:true,w:.75}); }
-    VL.store(c,store,{goods:'cans',crates:1,max:2}); VL.corners(c,'food_sacks',store,{keep:true},['br','bl','fr','fl']); if(wcr!==null) VL.wc(c,wcr); }
+    VL.store(c,store,{goods:'cans',crates:1,max:2}); VL.corners(c,'food_sacks',store,{keep:true},['br','bl','fr','fl']); if(wcr!==null) FOOD.wc(c,wcr); }
   // the counter run across the room from the staff gap: the till, the slices under glass, the pizzaiolo's bench
   const M=c.R(main),zc=M.z0+.06+1.6+1.0+.35,ca=xs+e*1.0,room=W-1.1,wl=W>=6.4,parts=[['counter',1.2],...(wl?[['food_slices',1.2]]:[]),['food_dough',1.8]];
   const out={}; let x=ca; for(const [k,w] of parts){ if(abs(x-xs)+w>W-.05) break; out[k]=c.tryPut(k,x+e*w/2,zc,0,k==='counter'?{w,d:.7,till:e*(-w/2+.4),col:FM.dark,top:FM.marble,stuff:false}:{w}); x+=e*w; }
@@ -682,8 +754,8 @@ Object.assign(FOOD.SAY,{
   specials:['TODAY: Meat loaf. Fish on Friday. Soup: “Yes.”','“All-day breakfast — ask about our all-night breakfast.” Underneath: “We don’t have an all-night breakfast.”','Pie of the day: the pie we have.'],
 });
 FOOD.dinerJuke=VL.menu('Jukebox','Chrome, coloured lights and a dent where someone kicked it in nineteen sixty-one.',[['Rock Around the Lighthouse','The whole diner taps one foot. The cook taps a spatula.'],['Blue Plate Special','A slow one. The waitress sways as she pours.'],['Twelve Bar Breakfast','You eat a little faster without meaning to.'],['Number 47','Nobody knows its name. Everybody knows the words.']].map(([t,d])=>VL.buy(t,1,'',()=>{ sfx.click&&sfx.click(); return d; })));
-FOOD.dinerMenu=(c,T)=>VL.menu(c.name||'Diner',T.sub,[VL.food('All-day breakfast',9,100,'Eggs, bacon, sausage, beans, toast, mushrooms and a tomato for your conscience.'),
-  VL.food('Mug of coffee',2,6,'Refilled until you leave or stop them. Nobody stops them.',{spice:25,d:'+6 health, and you sprint faster for a while'}),VL.food('Slice of pie',4,20,'Warm, with cream or ice cream. Saying “both” is allowed here.'),
+FOOD.dinerMenu=(c,T)=>VL.menu(c.name||'Diner',T.sub,[VL.food('All-day breakfast',11,100,'Eggs, bacon, sausage, beans, toast, mushrooms and a tomato for your conscience.'),
+  VL.food('Mug of coffee',3,6,'Refilled until you leave or stop them. Nobody stops them.',{spice:25,d:'+6 health, and you sprint faster for a while'}),VL.food('Slice of pie',4,20,'Warm, with cream or ice cream. Saying “both” is allowed here.'),
   VL.food('Milkshake',4,12,'So thick the straw stands up on its own and refuses to leave.'),VL.food('Fried egg sandwich',5,30,'The yolk breaks on the first bite. Your shirt was always going to be part of this.')]);
 VEN.diner={name:'Diner',ex:.8,hours:VL.open(6,24),busy:h=>h<6?.08:.25+.75*max(exp(-((h-8)**2)/2),exp(-((h-13)**2)/2),.7*exp(-((h-19.5)**2)/3)),build(c){
   const nm=(c.name||'').toUpperCase(),T=FOOD.DINER[nm.includes('COPPER')?'copper':nm.includes('LUNCH')?'lunch':FOOD.sp(c,['copper','lunch'],5)],{x0,x1,z0,z1,W,D}=c,h=c.hour,open=c.isOpen,prep=!open&&h>=5;
@@ -694,36 +766,47 @@ VEN.diner={name:'Diner',ex:.8,hours:VL.open(6,24),busy:h=>h<6?.08:.25+.75*max(ex
   if(bd){ main=c.room(x0,zb,x1,z1,MO); kit=c.room(sb==='left'?x0:x0+ww,z0,sb==='left'?x1-ww:x1,zb,{name:'kitchen',floor:'tile',wall:'white',light:{kind:'tube',col:'cool',k:open||prep?1.5:.25,n:[1,1]}});
     c.link(kit,main,{door:true,w:.85,at:xw+e*.55}); FOOD.loos(c,sb==='left'?x1-ww:x0,z0,sb==='left'?x1:x0+ww,zb,main,{signCol:T.booth}); zs=zb+.95; }
   else { const N=VL.carve(c,sb==='left'?'br':'bl',1.6,2.0,MO,{name:'WC',floor:'tile',wall:'white',light:{kind:'bulb',col:'soft',k:1.1,n:[1,1]}}); VL.dress(c,N.beside,{light:{...LO,n:[max(1,round((W-1.6)/3.3)),1]}});
-    main=N.rest; c.link(N.nook,N.beside,{door:true,w:.75}); const g=VL.wc(c,N.nook,{lines:false}); if(g.basin||g.toilet) VL.lookAt(c,g.basin||g.toilet,g.basin?'Wash your hands':'Look around',VL.SAY.wc); zs=z0+.95; }
-  const M=c.R(main); ze=min(z1-2.2,zs+7.2); const L=ze-zs,xb=xw+e*(.06+.31),xc=xw+e*(.06+.62+.95+.35);
+    main=N.rest; c.link(N.nook,N.beside,{door:true,w:.75}); FOOD.wc(c,N.nook); zs=z0+.95; }
+  const M=c.R(main); ze=min(z1-2.2,zs+7.2); if(W<4.85) ze=min(ze,zs+max(3.6,D*.35));          // (too narrow for booths beside the counter: they go past its end)
+  const L=ze-zs,xb=xw+e*(.06+.31),xc=xw+e*(.06+.62+.95+.35);
   // behind the counter: the griddle, the coffee, the sink and the fridge, along the wall
   const back=[]; let z=zs+.1; for(const [k,w,o] of [['food_griddle',1.2,{}],['kitchen',1.2,{d:.62,sink:false,hob:false,stuff:true,col:FM.steel,top:FM.steel}],['kitchen',1.2,{d:.62,sink:true,hob:false,col:FM.steel,top:FM.steel}],['fridge',.66,{col:FM.steel}],['kitchen',1.2,{d:.62,col:FM.steel,top:FM.steel}]]){
-    if(z+w>ze+.3) break; const it=c.tryPut(k,xb,z+w/2,e*PI/2,{w,...o}); if(it) back.push(it); z+=w+.02; }
+    if(z+w>ze+.3) break; const it=c.tryPut(k,xb,z+w/2,e*PI/2,{w,...o,...(k==='kitchen'?{h:2.15}:{})}); if(it) back.push(it); z+=w+.02; }          // (h: the units carry their cupboards up the wall)
   const grid=back.find(q=>q.kind==='food_griddle'),coffee=back.find(q=>q.kind==='kitchen');
   if(coffee){ const [bx,bz]=c.at(coffee,-.25,-.08); c.put('food_brewer',bx,bz,coffee.yaw,{y:.92}); const [cx2,cz2]=c.at(coffee,.3,-.05); c.put('food_brewer',cx2,cz2,coffee.yaw,{y:.92}); }
   // the counter itself, its stools, the pies and the sauce bottles on it
-  const counter=L>=1.6?c.tryPut('counter',xc,(zs+ze)/2,e*PI/2,{w:L,d:.7,h:1.0,col:T.front,top:T.top,panels:true,stuff:false}):null,stools=[];
-  if(counter){ for(let u=-L/2+.4;u<=L/2-.3;u+=.66){ const [sx,sz]=c.at(counter,u,.35+.34); const st=c.tryPut('barstool',sx,sz,counter.yaw+PI,{into:counter,col:T.booth}); if(st) stools.push(st); }
-    const [px,pz]=c.at(counter,L/2-.45,.05); c.put('food_piestand',px,pz,counter.yaw,{y:1.0,pie:0xc8843a,fill:0x8a2a2a}); if(L>3){ const [qx,qz]=c.at(counter,L/2-.95,.05); c.put('food_piestand',qx,qz,counter.yaw,{y:1.0,pie:0xe8d27a,fill:0xf3ecd8}); }
-    VL.look(c,...c.at(counter,L/2-.7,.35+.7),'Look at the pies',FOOD.SAY.pies,{it:counter,r:1.2});
-    c.build(m=>{ for(let u=-L/2+.7;u<L/2-1.2;u+=1.32){ const [x,zz]=c.at(counter,u,.1); FOOD.condiments(m,x,1.0,zz,counter.yaw); } }); }
-  if(grid&&counter) VL.look(c,...c.at(counter,(grid.z-counter.z)*e*-1,.35+.7),open||prep?'Watch the griddle':'Look at the griddle',open||prep?FOOD.SAY.griddle:FOOD.SAY.griddleCold,{it:grid,r:1.2});
-  // the specials on the wall over the back counter, read from the stools
-  const sp=c.hang('board',main,sb,VL.tOf(c,main,sb,xw,(zs+ze)/2),1.45,{w:min(1.6,L*.4),h:.6,kind:'black'})||c.hang('board',main,sb,VL.tOf(c,main,sb,xw,(zs+ze)/2+1.2),1.45,{w:1.0,h:.6,kind:'black'});
-  if(sp&&counter) VL.look(c,...c.at(counter,(sp.z-counter.z)*e*-1,.35+.75),'Read the specials',FOOD.SAY.specials,{it:sp,r:1.25});
+  // (shortened from the back where its full length will not go: a passage through, say)
+  let counter=null,cz=zs; while(ze-cz>=1.6&&!(counter=c.tryPut('counter',xc,(cz+ze)/2,e*PI/2,{w:ze-cz,d:.7,h:1.0,col:T.front,top:T.top,panels:true,stuff:false}))) cz+=.3;
+  // along the counter, s runs from its kitchen end (by the griddle) to its street end (the pies and the till, no stools: what
+  // you look at there is not behind somebody's back); u=pe*(s-Lc/2) is the same place in the counter's own terms
+  const Lc=ze-cz,stools=[],pe=-e,U=s=>pe*(s-Lc/2),pz0=Lc>3?1.2:.8;
+  if(counter){ for(let s=.4;s<=Lc-pz0+1e-6;s+=.66){ const [sx,sz]=c.at(counter,U(s),.35+.34); const st=c.tryPut('barstool',sx,sz,counter.yaw+PI,{into:counter,col:T.booth}); if(st) stools.push(st); }
+    const [px,pz]=c.at(counter,U(Lc-.45),.05); c.put('food_piestand',px,pz,counter.yaw,{y:1.0,pie:0xc8843a,fill:0x8a2a2a}); if(Lc>3){ const [qx,qz]=c.at(counter,U(Lc-.95),.05); c.put('food_piestand',qx,qz,counter.yaw,{y:1.0,pie:0xe8d27a,fill:0xf3ecd8}); }
+    VL.look(c,...c.at(counter,U(Lc-(Lc>3?.7:.45)),.35+.55),'Look at the pies',FOOD.SAY.pies,{it:counter,r:1.2});
+    c.build(m=>{ for(let s=.7;s<Lc-1.25;s+=1.32){ const [x,zz]=c.at(counter,U(s),.1); FOOD.condiments(m,x,1.0,zz,counter.yaw); } }); }
+  // the griddle is watched from the counter's kitchen end (in front, the stools are taken at breakfast)
+  if(grid&&counter) VL.look(c,...c.at(counter,U(-.3),.35),open||prep?'Watch the griddle':'Look at the griddle',open||prep?FOOD.SAY.griddle:FOOD.SAY.griddleCold,{it:grid,r:1.3});
+  // the specials on the wall over the back counter, read from the stools: up above its wall cupboards (which the units
+  // behind the counter carry up to 2.15 m), the middle of the counter, else either side of it
+  const yb=max(2.18,c.H-.66),hb=min(.55,c.H-yb-.06); let sp=null;
+  if(hb>=.3) for(const [dz,w] of [[0,min(2.2,L*.4)],[0,1.2],[1.2,1.0],[-1.1,1.0],[2.1,1.0],[-2.0,1.0]]){ const zz=(cz+ze)/2+dz; if(abs(dz)>max(0,(ze-cz)/2-.4)) continue; sp=c.hang('board',main,sb,VL.tOf(c,main,sb,xw,zz),yb,{w,h:hb,kind:'black'}); if(sp) break; }
+  if(sp&&counter) VL.look(c,...c.at(counter,U(Lc+.3),.35),'Read the specials',FOOD.SAY.specials,{it:sp,r:1.3});          // (from the street end of the counter: it is a big board)
   // booths down the other wall (under the windows too: a diner booth is meant to look out)
   const booths=[]; for(let zz=M.z0+.15+.85;zz+.85<=z1-.35;zz+=1.74){ const bt=c.tryPut('food_booth',xo-e*(.06+.63),zz,-e*PI/2,{col:T.booth,top:T.top}); if(bt) booths.push(bt); }
   c.build(m=>{ for(const bt of booths){ const [x,zz]=c.at(bt,0,-.3); FOOD.condiments(m,x,.76,zz,bt.yaw+PI/2); } });
   // the middle: tables for two in a wide diner; the jukebox near the front
   const mx0=sb==='left'?xc+.35+.6+.6:xo+1.3+.6,mx1=sb==='left'?xo-1.3-.6:xc-.35-.6-.6,sets=[];
   if(mx1-mx0>=1.0) sets.push(...FOOD.zone(c,mx0-.2,mx1+.2,M.z0+.6,z1-1.9,{two:{w:.7,d:.7,n:2,col:FM.chrome,chair:'cafechair',chairCol:T.booth},four:null}));
-  const jb=VL.wall(c,'jukebox',main,[sb,'front',other],{keep:false},[.12,.18,.88,.25]); if(jb) VL.on(c,jb,'Choose a song',{menu:FOOD.dinerJuke});
+  // the jukebox by the door, else against the back wall, else a wall-box (the kind with the song cards behind glass)
+  const jb=VL.wall(c,'jukebox',main,[sb,'front',other],{keep:false},[.12,.18,.88,.25])||VL.wall(c,'jukebox',main,['back'],{keep:false},[.5,.4,.6,.3,.7])
+    ||FOOD.hangAt(c,main,['front',other,'back',sb],[.15,.85,.3,.7,.5,.4,.6],1.2,'food_wallbox',{col:T.booth}); if(jb) VL.on(c,jb,'Choose a song',{menu:FOOD.dinerJuke,d:.5,r:1.45});
   VL.decor(c,main,{n:c.ri(1,3),hang:['picture','clock','mirror'],plantP:.2});
   if(kit!==null) FOOD.kitchen(c,kit,{front:.9,cooks:open||prep?1:0,role:'Kitchen porter',lines:FOOD.SAY.porter,units:true});
   // people
   if(open){
-    const ws=counter?VL.behind(c,counter,{role:'Waitress',dress:'food_waitress',menu,verb:'Order from',dx:-L/4,gap:.45}):null; if(!ws&&counter) VL.on(c,counter,'Order',{menu});
     if(grid){ const [gx,gz]=VL.front(c,grid,.42); if(c.canStand(gx,gz,.24)) c.npc({role:'Cook',dress:'cook',pose:'work',x:gx,z:gz,yaw:grid.yaw+PI,lines:FOOD.SAY.shortorder}); }
+    // (the waitress works the far end of the counter from the cook)
+    const gu=grid&&counter?(grid.z-counter.z)*-e:1,ws=counter?VL.behind(c,counter,{role:'Waitress',dress:'food_waitress',menu,verb:'Order from',dx:(gu>0?-1:1)*Lc/4,gap:.45}):null; if(!ws&&counter) VL.on(c,counter,'Order',{menu});
     if(c.busy>.5){ const p=VL.spot(c,main,[min(mx0,mx1+.1),M.z0+.8,max(mx1,mx0-.1),z1-1.5]); if(p) c.npc({role:'Waitress',dress:'food_waitress',x:p[0],z:p[1],yaw:0,pose:'wander',area:[min(mx0,mx1),M.z0+.8,max(mx0,mx1),z1-1.6],lines:FOOD.SAY.waitress}); }
     const nReg=min(6,round(stools.length*min(.7,.1+c.busy*.5))); for(const st of FOOD.shuffle(c,stools).slice(0,nReg)) c.sit(st,0,{role:'Regular',lines:FOOD.SAY.dinerQ,dress:'food_civvy'});
     c.fill([...booths,...sets],min(.55,9/max(1,booths.length*4+sets.length*2)),{role:'Customer',lines:FOOD.SAY.dinerQ,dress:'food_civvy'}); VL.seats(c,[...booths,...sets,...stools.map(s=>({chair:s}))],.9);
@@ -774,7 +857,7 @@ FOOD.innBar=c=>VL.menu(c.name||'Inn','The taproom. Ale from the yard, stew from 
   VL.food('Bowl of stew',6,40,'Thick enough to moor a boat to. The dumpling is the size of a fist.'),VL.food('Glass of port',6,6,'Ruby, sweet, and passed to the left out of habit.'),
   VL.food('Pickled egg',1,4,'From the jar on the bar. Nobody knows how long the jar has been there. The jar knows.'),FOOD.room35()]);
 FOOD.innDesk=c=>VL.menu(c.name||'Inn','Reception. Ring the bell, sign the book, mind the dog.',[FOOD.room35(),VL.food('Pot of tea',3,8,'Strong enough to stand the spoon in. The spoon is part of the service.'),
-  VL.food('Kipper breakfast',7,60,'A kipper, looking at you with mild reproach, and a rack of toast.'),VL.free('Sign the guest book','',()=>'You sign it. Your handwriting looks as if it is trying to escape.')]);
+  c.hour>=6&&c.hour<11?VL.food('Kipper breakfast',7,60,'A kipper, looking at you with mild reproach, and a rack of toast.'):VL.food('Cheese and pickle sandwich',4,25,'Cut into triangles, as a courtesy. The pickle has been in the family longer than the cheese.'),VL.free('Sign the guest book','',()=>'You sign it. Your handwriting looks as if it is trying to escape.')]);
 // the open guest room: a made bed, a lamp by it, a wardrobe, a washbasin
 FOOD.guestRoom=(c,id,o={})=>{ const r=c.R(id),w=min(r.x1-r.x0,r.z1-r.z0)>=2.6?1.35:.95,bo={w,sheet:0xf4f2ec,cover:FOOD.sp(c,[0x8a3f4a,0x3f5d7a,0x5d7a4a,0xc99a2e],12)};
   // the bed's head against the back wall, on the side away from the door when the door is in a corner
@@ -800,7 +883,7 @@ VEN.inn={name:'Inn',ex:.8,hours:()=>true,busy:h=>h<7?.08:h<11?.3:.25+.75*exp(-((
   if(!narrow){ const back=clamp(D*.3,3.0,3.8),zh0=z0+back; zt=zh0+1.3;
     tap=c.room(x0,zt,x1,z1,{name:'taproom',floor:fl,wall:wl,ceil:0xe6d6ae,light:{...TL,n:FOOD.lgrid(W,z1-zt,3.6)}});
     hall=c.room(x0,zh0,x1,zt,{name:'corridor',floor:fl,wall:'cream',light:{kind:'bulb',col:'warm',k:night?.5:.9,n:[clamp(round(W/4),1,2),1]}}); c.link(tap,hall,{door:true,w:.9,at:(x0+x1)/2});
-    const cuts=VL.cuts(c,x0,x1,3.2,'x',2.4),n=cuts.length-1,openI=FOOD.sp(c,[...Array(n).keys()],8),bathI=n>=3?(openI===n-1?0:n-1):-1;
+    const cuts=VL.cuts(c,x0,x1,W<4.8?W/2:3.2,'x',2.2),n=cuts.length-1,openI=FOOD.sp(c,[...Array(n).keys()],8),bathI=n>=3?(openI===n-1?0:n-1):-1;
     for(let i=0;i<n;i++){ const rect=[cuts[i],z0,cuts[i+1],zh0];
       if(i===openI){ const id=VL.unit(c,hall,rect,{name:'guest room',floor:'carpet',wall:FOOD.sp(c,['rose','sky','sage','cream'],11),light:{kind:'pendant',col:'warm',k:1.1,n:[1,1]}}); rooms.push(id); }
       else if(i===bathI){ const id=VL.unit(c,hall,rect,{name:'bathroom',floor:'tile',wall:'white',light:{kind:'bulb',col:'neutral',k:1.2,n:[1,1]}}); VL.bath(c,id); }
@@ -816,30 +899,37 @@ VEN.inn={name:'Inn',ex:.8,hours:()=>true,busy:h=>h<7?.08:h<11?.3:.25+.75*exp(-((
   const counter=c.tryPut('bar',xA+e*off,(zs+ze)/2,e*PI/2,{w:Lb,d:dB,col:FM.walnut,top:0x2a1a10,taps:Lb>2.5?3:2,tapx:Lb/2-.7}),stools=[];
   if(counter){ for(let u=-Lb/2+.4;u<=Lb/2-.3;u+=.64){ const [sx,sz]=c.at(counter,u,dB/2+.32); const st=c.tryPut('barstool',sx,sz,counter.yaw+PI,{into:counter,col:0x5a2a22}); if(st) stools.push(st); }
     const tb=VL.tOf(c,tap,sb,xA,(zs+ze)/2); if(big) VL.wall(c,'backbar',tap,sb,{w:min(Lb-.3,3),col:FM.walnut,keep:false},[tb,tb+.04,tb-.04]); else c.hang('food_bottles',tap,sb,tb,1.15,{w:min(1.6,Lb-.4),col:FM.walnut}); }
-  // the reception desk (wide inns): its own corner by the corridor door, the keys on the wall behind the innkeeper
-  let desk=null; if(!narrow){ desk=c.tryPut('reception',xB-e*(.06+.95+.35),zt+.25+.8,-e*PI/2,{w:1.5,d:.7,col:FM.walnut,top:FM.dark,bell:true});
-    if(desk){ c.hang('keyrack',tap,sB,VL.tOf(c,tap,sB,xB,desk.z),1.3,{}); VL.lookAt(c,desk,'Ring the bell',FOOD.SAY.innBell,{sfx:'ping',d:.5}); } }
-  if(narrow&&counter){ c.hang('keyrack',tap,sb,VL.tOf(c,tap,sb,xA,zt+1.0),1.3,{}); { const [bx,bz]=c.at(counter,e*(Lb/2-.3),dB/2+.5); VL.look(c,bx,bz,'Ring the bell',FOOD.SAY.innBell,{it:counter,sfx:'ping',r:.9}); } }
+  // the reception desk: its own corner by the corridor door (further towards the street where the bar leaves no room there;
+  // a little one in a narrow inn), the keys on the wall behind the innkeeper. No room at all: the bar is the desk
+  let desk=null,keys=null; const dO={col:FM.walnut,top:FM.dark,bell:true};
+  const barDesk=()=>{ if(!counter) return; c.hang('keyrack',tap,sb,VL.tOf(c,tap,sb,xA,zt+1.0),1.3,{}); const [bx,bz]=c.at(counter,e*(Lb/2-.3),dB/2+.5); VL.look(c,bx,bz,'Ring the bell',FOOD.SAY.innBell,{it:counter,sfx:'ping',r:.9}); };
+  if(!narrow) for(let z=zt+1.05;!desk&&z<=z1-1.6;z+=.3) desk=c.tryPut('reception',xB-e*(.06+.95+.35),z,-e*PI/2,{w:1.5,d:.7,...dO});
+  else desk=c.tryPut('reception',xB-e*(.06+.6+.3),zt+.9,-e*PI/2,{w:1.0,d:.6,...dO})||c.tryPut('reception',xB-e*(.06+.6+.28),zt+.85,-e*PI/2,{w:.9,d:.56,...dO});
+  if(desk){ keys=c.hang('keyrack',tap,sB,VL.tOf(c,tap,sB,xB,desk.z),1.3,{}); VL.lookAt(c,desk,'Ring the bell',FOOD.SAY.innBell,{sfx:'ping',d:.5}); } else barDesk();
   FOOD.board(c,tap,[sB,'back',sb],desk?[VL.tOf(c,tap,sB,xB,desk.z+1.1),.5,.7]:[.3,.5,.7],1.4,{w:.6,h:.45,kind:'cork'},'Read the room prices',FOOD.SAY.roomBoard);
   // the fire: the far side wall past the desk, else the back wall, else wherever a chimney could go
-  let fire=null; const fz=desk?desk.z+.75+.5+.75:zt+1.2,cx=(x0+x1)/2,FC=narrow?[['back',xB-e*.75],['back',xB-e*.85],[sb,ze+1.0]]:[[sB,fz],[sB,fz+.6],[sB,fz+1.2],['back',cx+e*(.45+.95)],['back',cx-e*(.45+.95)],[sb,ze+1.3]];
-  for(const [s,u] of FC){ const t=s==='back'?VL.tOf(c,tap,'back',u,T0.z0):VL.tOf(c,tap,s,s===sB?xB:xA,u); fire=c.fit('food_fireplace',tap,s,t,{w:narrow?1.3:1.5,wall:wl,keep:false}); if(fire) break; }
-  if(!fire) fire=c.tryPut('food_fireplace',xB-e*(.06+.31),min(z1-1.6,fz),-e*PI/2,{w:1.3,wall:wl});
+  let fire=null; const fz=desk?desk.z+.75+.5+.75:zt+1.2,cx=(x0+x1)/2,FC=narrow?[['back',xB-e*.75],['back',xB-e*.85],[sb,ze+1.0],[sb,ze+1.3],[sb,ze+1.6]]:[[sB,fz],[sB,fz+.6],[sB,fz+1.2],['back',cx+e*(.45+.95)],['back',cx-e*(.45+.95)],[sb,ze+1.3]];
+  const fireAt=()=>{ for(const [s,u] of FC){ const t=s==='back'?VL.tOf(c,tap,'back',u,T0.z0):VL.tOf(c,tap,s,s===sB?xB:xA,u); fire=c.fit('food_fireplace',tap,s,t,{w:narrow?1.3:1.5,wall:wl,keep:false}); if(fire) return; }
+    fire=c.tryPut('food_fireplace',xB-e*(.06+.31),narrow?z1-1.6:min(z1-1.6,fz),-e*PI/2,{w:1.3,wall:wl}); };
+  fireAt(); if(!fire&&narrow&&desk){ c.drop(desk); if(keys) c.drop(keys); desk=null; fireAt(); barDesk(); }          // (a narrow inn's little desk gives up the fireside corner: the bar takes the bookings)
   if(fire){ VL.lookAt(c,fire,'Warm your hands by the fire',FOOD.SAY.fire,{d:.65}); { const [rx,rz]=c.at(fire,0,.31+.55); c.put('rug',rx,rz,fire.yaw,{w:narrow?1.2:1.7,d:.9,col:0x7a3a34}); } for(const s of narrow?[]:[-1,1]){ const [ax,az]=c.at(fire,s*.75,1.25); const ac=c.tryPut('armchair',ax,az,fire.yaw+PI-s*.5,{col:FOOD.sp(c,[FM.leather,FM.green,0x7a2a28],13)}); if(ac) sets.push({chairs:[ac]}); } }
   // tables, benches under the front window, the ropes and old photographs on the walls
-  if(!narrow){ for(const t of sb==='left'?[.15,.35]:[.85,.65]){ const s=FOOD.pubSeat(c,tap,'front',t,{col:FM.walnut}); if(s) sets.push(s); } }
+  if(!narrow){ let k=0; for(const t of sb==='left'?[.15,.35,.85,.65]:[.85,.65,.15,.35]){ const s=k<2&&FOOD.pubSeat(c,tap,'front',t,{col:FM.walnut}); if(s){ sets.push(s); k++; } } }
   const ax=xA+e*(off+dB/2+.32+.21+.8);
   { const xa=min(ax,xB-e*.06),xb=max(ax,xB-e*.06),TO={round:true,w:.8,n:3,a0:0,col:FM.walnut,chair:'chair',chairCol:FM.walnut,seat:0x5a2a22},n0=sets.length;
     sets.push(...FOOD.scan(c,xa,xb,zt+.2,z1-.1,TO,clamp(round((xb-xa)*(z1-zt)/7),1,5)));
-    if(sets.length===n0) sets.push(...FOOD.scan(c,xa,xb,zt+.2,z1-.1,{...TO,w:.66,n:2,a0:PI/2},2,1.8)); }
+    if(sets.length===n0) sets.push(...FOOD.scan(c,xa,xb,zt+.2,z1-.1,{...TO,w:.66,n:2,a0:PI/2},2,1.8));
+    // and the floor past the street end of the bar (keeping the way out from behind it)
+    const wb=off+dB/2+.53,hb=counter?FOOD.hold(c,xA+e*wb/2,ze+.4,wb/2,.4):null,F=narrow?[]:FOOD.scan(c,x0+.1,x1-.1,ze,z1-.1,TO,2); sets.push(...F);
+    if(!F.length) sets.push(...FOOD.scan(c,x0+.1,x1-.1,ze,z1-.1,{...TO,w:.66,n:2,a0:PI/2},2,1.8)); if(hb) c.drop(hb); }
   for(const k of [0,1,2]) c.hang('food_rope',tap,c.pick(['back','front',sB]),c.rr(.15,.85),1.5,{});
   FOOD.board(c,tap,['back',sB,sb],[.3,.7,.5,.85],1.35,{piece:'food_photos'},'Look at the old photographs',FOOD.SAY.ropes);
   VL.decor(c,tap,{n:1,hang:['clock'],plant:false});
   for(const id of rooms) FOOD.guestRoom(c,id,{door:doorAt});
   // people: the innkeeper (or the night porter) always; the bar from eleven
-  const keeper=night?{role:'Night porter',dress:'food_suit',menu:menuD,verb:'Talk to'}:{role:c.chance(.5)?'Innkeeper':'Innkeeper’s wife',dress:'food_landlord',menu:menuD,verb:'Talk to'};
+  const keeper=night?{role:'Night porter',dress:'food_suit',menu:menuD,verb:'Talk to'}:{role:FOOD.sp(c,['Innkeeper','Innkeeper’s wife'],16),dress:'food_landlord',menu:menuD,verb:'Talk to'};
   if(desk) VL.behind(c,desk,keeper); else if(counter&&!bar) VL.behind(c,counter,keeper);
-  if(bar&&counter){ VL.behind(c,counter,{role:narrow?'Innkeeper':'Barman',dress:'food_barman',menu:menuB,verb:'Order from',dx:-Lb/5});
+  if(bar&&counter){ VL.behind(c,counter,{role:narrow&&!desk?'Innkeeper':'Barman',dress:'food_barman',menu:menuB,verb:'Order from',dx:-Lb/5});
     const nReg=round(stools.length*min(.8,.15+c.busy*.7)); for(const st of FOOD.shuffle(c,stools).slice(0,nReg)) FOOD.sitAs(c,st,0,{role:'Regular',lines:[...FOOD.SAY.regular,...FOOD.SAY.innGuest.slice(0,2)],dress:'food_civvy'},FOOD.drink);
     c.fill(sets,min(.5,9/max(1,sets.length*2.6)),{role:'Drinker',lines:[...FOOD.SAY.innGuest,...FOOD.SAY.regular],look:FOOD.civvy(c)}); }
   else if(bfast){ const tb=sets.filter(s=>s.table); let k=0; for(const s of FOOD.shuffle(c,tb).slice(0,2)){ const ch=s.chairs.find(q=>q&&!(q.taken&&q.taken.size)); if(ch){ c.sit(ch,0,{role:'Guest',lines:FOOD.SAY.innGuest,dress:'food_civvy'}); FOOD.places(c,{table:s.table,chairs:[ch]},{glass:false}); k++; } }
@@ -892,6 +982,8 @@ Object.assign(FOOD.SAY,{
     'Grandpa says he’s resting his eyes. His eyes have been resting since lunch.','I’m not allowed in the kitchen till I’m twelve. Or tall. Whichever is first.'],
   shrine:['A small family shrine: oranges, two red candles, and a photograph of a stern old woman holding a ladle.','The incense smells of sandalwood and, very faintly, of broth.','Someone has left a single perfect noodle on the altar. Out of respect, presumably.'],
   shopPhotos:['The shop in 1962: the same sign, the same pot, and a much younger Auntie Sunday glaring at the camera.','The great flood of ’78. The shop stayed open. Customers came by boat.','A framed first dollar, slightly greasy, and a note: “Never spend this. Spend the others.”'],
+  tags:['Wooden tags, one dish to a tag, in Auntie Sunday’s brushwork: PORK BONE. BEEF. WONTON. THE USUAL.','One tag has hung upside down since the day it went up. Fixing it is not permitted.',
+    'The prices have been painted over so often that the newest numbers stand proud of the wood.'],
   pots:['The pots roll and steam. A cook drops in a fistful of noodles like a man feeding a dragon.','You breathe in: pork bones, star anise, ginger, and something you will never be told.','The steam fogs the windows. The whole street can smell it. That is the advertising.'],
   pullNoodles:['Slap, stretch, fold. One rope of dough becomes two, four, eight, a hundred.','The flour hangs in the air like weather.','The noodle-puller never looks down. The dough does what it is told.'],
   dryNoodles:['Rows of fresh noodles drying on the poles, like a very edible harp.','Each pole is chalked: THIN, THICK, SUNDAY’S. Nobody but Sunday touches the last one.','They sway when the door opens, like a bead curtain that went into catering.'],
@@ -916,7 +1008,7 @@ FOOD.noodle0=c=>{ const {x0,z0,z1,D}=c,h=c.hour,open=c.isOpen,prep=!open&&h>=6&&
   // along the kitchen’s back wall: the fridge, the two noodle boilers, the range and sink, a shelf of bowls
   let bx=x0+.06; const back=(kind,w,o={})=>{ if(bx+w>LW-.06) return null; const it=c.fit(kind,kit,'back',VL.tOf(c,kit,'back',bx+w/2,z0),{w,...o}); bx+=w+.04; return it; };
   back('fridge',.64,{col:FM.steel}); const boil=[back('food_boiler',1.6),back('food_boiler',1.6)].filter(Boolean),ku=back('kitchen',2.0,{sink:true,hob:true,col:FM.steel,top:FM.steel}); back('shelf',min(1.6,LW-bx-.1),{goods:'jars',h:1.8});
-  if(boil.length) c.hang('food_tags',kit,'back',VL.tOf(c,kit,'back',(boil[0].x+boil[boil.length-1].x)/2,z0),1.72,{w:min(3.2,boil.length*1.6)});
+  const tags=boil.length?c.hang('food_tags',kit,'back',VL.tOf(c,kit,'back',(boil[0].x+boil[boil.length-1].x)/2,z0),1.72,{w:min(3.2,boil.length*1.6)}):null;
   const steam=[]; for(const b of boil) for(const px of [-.53,0,.53]){ const [x,z]=c.at(b,px,0); steam.push([x,z,1.25]); } if(on) FOOD.steam(c,steam);
   // the counter across the front of the kitchen, a gap at the end by the stairs for the staff; stools before it
   const zc=z0+kd-.4,ce=LW-1.0,cl=ce-x0,n=max(1,round(cl/2.4)),segs=[],stools=[];
@@ -924,6 +1016,7 @@ FOOD.noodle0=c=>{ const {x0,z0,z1,D}=c,h=c.hour,open=c.isOpen,prep=!open&&h>=6&&
     for(let u=-w/2+.36;u<=w/2-.3;u+=.62){ const [sx,sz]=c.at(it,u,.3+.42); const st=c.tryPut('barstool',sx,sz,PI,{into:it,col:0xa8201a}); if(st) stools.push(st); } }
   c.build(m=>{ for(const sg of segs) for(let u=-sg.o.w/2+.66;u<sg.o.w/2-.3;u+=1.24){ const [x,z]=c.at(sg,u,.12); FOOD.cond(m,x,1.05,z); } });
   if(boil.length) VL.look(c,boil[0].x+.8,z0+kd+.95,'Watch the pots',FOOD.SAY.pots,{it:boil[0],r:1.3});
+  if(tags){ const tx=boil[0].x-.75>x0+.5?boil[0].x-.75:boil[boil.length-1].x+.85; VL.look(c,tx,z0+kd+.95,'Read the menu tags',FOOD.SAY.tags,{it:tags,r:1.1}); }
   // lanterns over the counter, two of them lit
   for(let i=0,x=x0+1.2;x<ce;i++,x+=2.3) c.put('food_lantern',x,z0+kd-.05,0,{y:c.H-.6,cord:.36,dark:i%2===1});
   // tables at the front, a bench by the second door for the takeaways
