@@ -57,7 +57,7 @@ Object.assign(PEDLOOK,{
   wrk_overall:()=>{ const c=pick([0x2f4f7a,0x3a4a3a,0x23304a,0x5a4a3a],R); return makeLook({top:c,bot:c,shoe:0x1b1817,acc:0xd9a62e,wear:['trouser','sleeve',R()<.5?'cap':R()<.5?'beanie':'hairS']}); },
   wrk_welder:()=>makeLook({top:0x5a4a3a,bot:0x2b2e31,shoe:0x1b1817,acc:0x3a3633,wear:['trouser','sleeve','whelm']}),
   wrk_white:()=>makeLook({top:0xf2f2ee,bot:0xf2f2ee,shoe:0xf4f4f0,acc:0x2f6f9a,wear:['trouser','sleeve','cap']}),
-  wrk_tackle:()=>makeLook({top:pick([0x3f5d3a,0x6b5a3a,0x2f4f5a],R),bot:pick([0x4a4136,0x3a3f46],R),shoe:0x3a2a1e,acc:0x6b6a3a,wear:['trouser','vest','sleeve',R()<.5?'beanie':'hairS']}),
+  wrk_tackle:()=>makeLook({top:pick([0x3f5d3a,0x6b5a3a,0x2f4f5a],R),bot:pick([0x4a4136,0x3a3f46],R),shoe:0x3a2a1e,acc:0x6b6a3a,wear:['trouser','waist','sleeve',R()<.5?'beanie':'hairS']}),
 });
 
 // ---------------------------------------------------------------- furniture for work

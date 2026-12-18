@@ -28,7 +28,7 @@ class MB{
   }
   t(a,b,c){ if(this.ni+3>this.ix.length){ const n=new Uint32Array(this.ix.length*2); n.set(this.ix); this.ix=n; } this.ix[this.ni++]=a;this.ix[this.ni++]=b;this.ix[this.ni++]=c; }
   // quad: bottom-left, bottom-right, top-right, top-left seen from outside
-  q(a,b,c,d,o,u0=0,v0=0,u1=1,v1=1){
+  q(a,b,c,d,o,u0=0,v0=0,u1=1,v1=1){ if(this.G&&o.t){ const G=this.G; G.M=this.M; G.bone=this.bone; return G.q(a,b,c,d,o,u0,v0,u1,v1); }
     const ex=b[0]-a[0],ey=b[1]-a[1],ez=b[2]-a[2]; let fx=c[0]-a[0],fy=c[1]-a[1],fz=c[2]-a[2];
     let nx=ey*fz-ez*fy,ny=ez*fx-ex*fz,nz=ex*fy-ey*fx,l=len3(nx,ny,nz);
     if(l<1e-9){ fx=d[0]-a[0];fy=d[1]-a[1];fz=d[2]-a[2]; nx=ey*fz-ez*fy;ny=ez*fx-ex*fz;nz=ex*fy-ey*fx;l=len3(nx,ny,nz)||1; }
@@ -36,13 +36,13 @@ class MB{
     const i=this.v(a[0],a[1],a[2],nx,ny,nz,o,u0,v0); this.v(b[0],b[1],b[2],nx,ny,nz,o,u1,v0); this.v(c[0],c[1],c[2],nx,ny,nz,o,u1,v1); this.v(d[0],d[1],d[2],nx,ny,nz,o,u0,v1);
     this.t(i,i+1,i+2); this.t(i,i+2,i+3);
   }
-  tri(a,b,c,o,ua=[0,0],ub=[1,0],uc=[0,1]){
+  tri(a,b,c,o,ua=[0,0],ub=[1,0],uc=[0,1]){ if(this.G&&o.t){ const G=this.G; G.M=this.M; G.bone=this.bone; return G.tri(a,b,c,o,ua,ub,uc); }
     const ex=b[0]-a[0],ey=b[1]-a[1],ez=b[2]-a[2],fx=c[0]-a[0],fy=c[1]-a[1],fz=c[2]-a[2];
     let nx=ey*fz-ez*fy,ny=ez*fx-ex*fz,nz=ex*fy-ey*fx; const l=len3(nx,ny,nz)||1; nx/=l;ny/=l;nz/=l;
     const i=this.v(a[0],a[1],a[2],nx,ny,nz,o,ua[0],ua[1]); this.v(b[0],b[1],b[2],nx,ny,nz,o,ub[0],ub[1]); this.v(c[0],c[1],c[2],nx,ny,nz,o,uc[0],uc[1]); this.t(i,i+1,i+2);
   }
   // box by centre x/z and y range. faces bitmask: 1 +z, 2 -z, 4 +x, 8 -x, 16 top, 32 bottom
-  box(x,y0,z,hx,h,hz,o,yaw=0,faces=31,top=null){
+  box(x,y0,z,hx,h,hz,o,yaw=0,faces=31,top=null){ if(this.G&&o.t){ const G=this.G; G.M=this.M; G.bone=this.bone; return G.box(x,y0,z,hx,h,hz,o,yaw,faces,top); }
     const c=cos(yaw),s=sin(yaw),y1=y0+h, P=(lx,y,lz)=>[x+lx*c+lz*s,y,z-lx*s+lz*c];
     const a=P(-hx,y0,hz),b=P(hx,y0,hz),d=P(hx,y0,-hz),e=P(-hx,y0,-hz), A=P(-hx,y1,hz),B=P(hx,y1,hz),D=P(hx,y1,-hz),E=P(-hx,y1,-hz);
     const w=hx*2,l=hz*2;
@@ -51,13 +51,13 @@ class MB{
     if(faces&16) this.q(A,B,D,E,top||o,0,0,w,l); if(faces&32) this.q(e,d,b,a,o,0,0,w,l);
   }
   // vertical (tapered) cylinder
-  cyl(x,y0,z,r0,r1,h,n,o,cap=true,capO=null){
+  cyl(x,y0,z,r0,r1,h,n,o,cap=true,capO=null){ if(this.G&&o.t){ const G=this.G; G.M=this.M; G.bone=this.bone; return G.cyl(x,y0,z,r0,r1,h,n,o,cap,capO); }
     let i0=-1; const y1=y0+h, sl=(r0-r1)/(h||1);
     for(let i=0;i<=n;i++){ const a=i/n*TAU,c=cos(a),s=sin(a),l=1/sqrt(1+sl*sl); const k=this.v(x+c*r0,y0,z+s*r0,c*l,sl*l,s*l,o,i/n*TAU*max(r0,r1),0); this.v(x+c*r1,y1,z+s*r1,c*l,sl*l,s*l,o,i/n*TAU*max(r0,r1),h); if(i>0){ this.t(k-2,k-1,k+1); this.t(k-2,k+1,k); } if(i===0)i0=k; }
     if(cap&&r1>.001){ const q=capO||o,m=this.v(x,y1,z,0,1,0,q); let p=-1; for(let i=0;i<=n;i++){ const a=i/n*TAU; const k=this.v(x+cos(a)*r1,y1,z+sin(a)*r1,0,1,0,q); if(p>=0) this.t(m,k,p); p=k; } }
   }
   // tube between two points
-  tube(a,b,r,n,o,r1=r){
+  tube(a,b,r,n,o,r1=r){ if(this.G&&o.t){ const G=this.G; G.M=this.M; G.bone=this.bone; return G.tube(a,b,r,n,o,r1); }
     let dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2]; const L=len3(dx,dy,dz)||1; dx/=L;dy/=L;dz/=L;
     let ux=abs(dy)<.9?0:1,uy=abs(dy)<.9?1:0,uz=0; let px=uy*dz-uz*dy,py=uz*dx-ux*dz,pz=ux*dy-uy*dx; const l=1/len3(px,py,pz); px*=l;py*=l;pz*=l;
     const qx=dy*pz-dz*py,qy=dz*px-dx*pz,qz=dx*py-dy*px;
@@ -65,7 +65,7 @@ class MB{
       const k=this.v(a[0]+nx*r,a[1]+ny*r,a[2]+nz*r,nx,ny,nz,o,i/n,0); this.v(b[0]+nx*r1,b[1]+ny*r1,b[2]+nz*r1,nx,ny,nz,o,i/n,L); if(i>0){ this.t(k-2,k,k+1); this.t(k-2,k+1,k-1); } }
   }
   // lumpy ellipsoid for leaves and rocks
-  blob(x,y,z,rx,ry,rz,o,seed=1,rough=.25,det=1,soft=.7){
+  blob(x,y,z,rx,ry,rz,o,seed=1,rough=.25,det=1,soft=.7){ if(this.G&&o.t){ const G=this.G; G.M=this.M; G.bone=this.bone; return G.blob(x,y,z,rx,ry,rz,o,seed,rough,det,soft); }
     const g=ICO[det], base=[];
     for(const p of g.v){ const k=1+rough*(hash2(round(p[0]*50)+seed*7,round(p[1]*50)*3+round(p[2]*50)*5+seed)*2-1); base.push([x+p[0]*rx*k,y+p[1]*ry*k,z+p[2]*rz*k]); }
     for(const f of g.f){ const a=base[f[0]],b=base[f[1]],c=base[f[2]];

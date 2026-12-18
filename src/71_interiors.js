@@ -10,7 +10,7 @@
 // PI faces the back wall, PI/2 faces +x and -PI/2 faces -x.
 
 const WALL_T=.12;                                  // inside walls
-const INT={on:false,b:null,u:null,bc:null,door:null,fl:0,nfl:1,R:null,ch:null,mesh:null,peds:[],uses:[],lamps:[],cols:[],plats:[],k:0,ex:.8,fs:1,amb:[.1,.1,.1],fade:null,yF:0,H:3,name:'',venue:null,seat:null,t:0,anim:[]};
+const INT={on:false,b:null,u:null,bc:null,door:null,fl:0,nfl:1,R:null,ch:null,mesh:null,glass:null,peds:[],uses:[],lamps:[],cols:[],plats:[],k:0,ex:.8,fs:1,amb:[.1,.1,.1],fade:null,yF:0,H:3,name:'',venue:null,seat:null,t:0,anim:[]};
 const VEN={};                                      // venue recipes: key -> {name, ex, light, build(ctx)}
 const DOORS=[], DGRID=new Grid(24);
 const SIGN_VEN=['restaurant','bar','spa','cafe','bar','rope','bakery','tailor','bar','laundry','pizza','books','bar','pianos','candles','restaurant',
@@ -441,7 +441,7 @@ function sideGeom(c,r,s){ const T=WALL_T,eps=.02,bnd=onBound(c,r,s),H=c.H; let [
     const p0=s===0||s===2?toU(c0,az):toU(ax,c0),p1=s===0||s===2?toU(c1,az):toU(ax,c1); holes.push({u0:min(p0,p1),u1:max(p0,p1),v0:0,v1:k.open?H:min(k.h||2.12,H-.1),link:k}); gaps.push([min(p0,p1),max(p0,p1)]); }
   return {ax,az,bx,bz,L,ux,uz,toU,holes,gaps,bnd}; }
 function buildRoom(c){
-  const o=c.o,F=c.F,mb=new MB(30000),H=c.H,cols=[],eps=.02,T=WALL_T;
+  const o=c.o,F=c.F,mb=new MB(30000),H=c.H,cols=[],eps=.02,T=WALL_T; mb.G=new MB(512);
   mb.M=frame(o.x,F.y,o.z,o.yaw);                    // the shell is built in the building's own frame
   const col=(x,z,hx,hz,yaw,h0=0,h1=H)=>{ const [wx,wz]=LW(o,x,z); cols.push([wx,wz,hx,hz,o.yaw+yaw,F.y+h0,F.y+h1]); };
   const colSeg=(ax,az,bx,bz,d0,d1,gaps)=>{ const L=len2(bx-ax,bz-az); if(L<.01) return; const ux=(bx-ax)/L,uz=(bz-az)/L,nx=-uz,nz=ux,yaw=atan2(-uz,ux); let a=0; const g=[...gaps].sort((p,q)=>p[0]-q[0]); g.push([L,L]);
@@ -516,16 +516,18 @@ function doorFrame(m,ax,az,bx,bz,h,T,k){ const fr={c:hex(0xe7e0d2)},w=.06; wallB
     for(const u of two?[h.u1,h.u0]:[h.u1]){ wallBox(m,ax,az,bx,bz,u-.02,u+.02,0,H,d0,d1,leaf);
       for(const s of [-1,1]){ const a=u+s*.02; for(const [p,q,v0,v1] of [[.12,.44,.1,.44],[.56,.88,.1,.44],[.12,.44,.54,.9],[.56,.88,.54,.9]]) wallBox(m,ax,az,bx,bz,min(a,a+s*.008),max(a,a+s*.008),H*v0,H*v1,d0-W*p,d0-W*q,pan);
         wallBox(m,ax,az,bx,bz,min(a,a+s*.05),max(a,a+s*.05),.97,1.03,d1+.05,d1+.14,kn); } } } }
-function lightsFor(c,r,mb){ const L={...c.light,...(r.light||{})}; if(L.kind==='none') return; const w=r.x1-r.x0,d=r.z1-r.z0,sp=L.sp||3.1,nx=L.n?L.n[0]:max(1,round(w/sp)),nz=L.n?L.n[1]:max(1,round(d/sp)),H=c.H,col=Array.isArray(L.col)?L.col:LIGHTC[L.col]||LIGHTC.neutral;
+function lightsFor(c,r,mb){ const L={...c.light,...(r.light||{})}; if(L.kind==='none') return; L.off=(L.k??1.5)<.45; const w=r.x1-r.x0,d=r.z1-r.z0,sp=L.sp||3.1,nx=L.n?L.n[0]:max(1,round(w/sp)),nz=L.n?L.n[1]:max(1,round(d/sp)),H=c.H,col=Array.isArray(L.col)?L.col:LIGHTC[L.col]||LIGHTC.neutral;
   for(let i=0;i<nx;i++) for(let j=0;j<nz;j++){ const x=r.x0+w*(i+.5)/nx,z=r.z0+d*(j+.5)/nz; if(c.choles.some(h=>x>h.x0-.4&&x<h.x1+.4&&z>h.z0-.4&&z<h.z1+.4)) continue; FIX[L.kind]?.(mb,x,z,H,col,L); c.lamps.push({x,z,y:H-(L.kind==='pendant'?.7:.05),k:L.k??1.5,col,r:L.r??3.4,room:r.id}); } }
+// a fitting glows only while its room's lights are on; switched off, the diffuser is a plain pale shade
+const glowM=(c,p,L)=>L&&L.off?{c:hex(0xcfccc4)}:{c,m:MAT.GLOW,p};
 const FIX={
-  panel(m,x,z,H,c){ m.box(x,H-.03,z,.34,.03,.34,{c:hex(0xdedbd4)},0,63); m.box(x,H-.035,z,.3,.006,.3,{c,m:MAT.GLOW,p:44},0,32); },
-  tube(m,x,z,H,c,L){ const a=L.rot?PI/2:0; m.box(x,H-.07,z,.72,.05,.07,{c:hex(0xcfcfcb)},a,63); m.box(x,H-.075,z,.66,.006,.035,{c,m:MAT.GLOW,p:50},a,32); m.tube([x,H-.07,z],[x,H,z],.006,3,{c:hex(0x333333)}); },
-  bulb(m,x,z,H,c){ m.tube([x,H-.42,z],[x,H,z],.006,3,{c:hex(0x222222)}); m.box(x,H-.48,z,.035,.07,.035,{c,m:MAT.GLOW,p:60},0,63); },
-  pendant(m,x,z,H,c,L){ m.tube([x,H-.62,z],[x,H,z],.007,3,{c:hex(0x1c1c1c)}); m.cyl(x,H-.82,z,.24,.07,.22,10,{c:hex(L.shade??0x2c3a36)},false); m.blob(x,H-.75,z,.06,.06,.06,{c,m:MAT.GLOW,p:56},1,0,0,1); },
-  spot(m,x,z,H,c){ m.cyl(x,H-.06,z,.07,.07,.06,8,{c:hex(0x1f1f1f)},false); m.cyl(x,H-.062,z,.045,.045,.003,8,{c,m:MAT.GLOW,p:70},false); },
-  globe(m,x,z,H,c){ m.tube([x,H-.5,z],[x,H,z],.01,3,{c:hex(0x6b5a3a)}); m.blob(x,H-.62,z,.16,.16,.16,{c,m:MAT.GLOW,p:30},1,0,1,1); },
-  strip(m,x,z,H,c,L){ m.box(x,H-.05,z,.04,.05,(L.len||1.6)/2,{c,m:MAT.GLOW,p:48},L.rot?PI/2:0,63); },
+  panel(m,x,z,H,c,L){ m.box(x,H-.03,z,.34,.03,.34,{c:hex(0xdedbd4)},0,63); m.box(x,H-.035,z,.3,.006,.3,glowM(c,44,L),0,32); },
+  tube(m,x,z,H,c,L){ const a=L.rot?PI/2:0; m.box(x,H-.07,z,.72,.05,.07,{c:hex(0xcfcfcb)},a,63); m.box(x,H-.075,z,.66,.006,.035,glowM(c,50,L),a,32); m.tube([x,H-.07,z],[x,H,z],.006,3,{c:hex(0x333333)}); },
+  bulb(m,x,z,H,c,L){ m.tube([x,H-.42,z],[x,H,z],.006,3,{c:hex(0x222222)}); m.box(x,H-.48,z,.035,.07,.035,glowM(c,60,L),0,63); },
+  pendant(m,x,z,H,c,L){ m.tube([x,H-.62,z],[x,H,z],.007,3,{c:hex(0x1c1c1c)}); m.cyl(x,H-.82,z,.24,.07,.22,10,{c:hex(L.shade??0x2c3a36)},false); m.blob(x,H-.75,z,.06,.06,.06,glowM(c,56,L),1,0,0,1); },
+  spot(m,x,z,H,c,L){ m.cyl(x,H-.06,z,.07,.07,.06,8,{c:hex(0x1f1f1f)},false); m.cyl(x,H-.062,z,.045,.045,.003,8,glowM(c,70,L),false); },
+  globe(m,x,z,H,c,L){ m.tube([x,H-.5,z],[x,H,z],.01,3,{c:hex(0x6b5a3a)}); m.blob(x,H-.62,z,.16,.16,.16,glowM(c,30,L),1,0,1,1); },
+  strip(m,x,z,H,c,L){ m.box(x,H-.05,z,.04,.05,(L.len||1.6)/2,glowM(c,48,L),L.rot?PI/2:0,63); },
 };
 // ---------------------------------------------------------------- light across the floor, baked once per room
 function bakeLight(c){ const N=128,d=new Uint8Array(N*N*4),W=c.W,D=c.D,rooms=c.rooms,lamps=c.lamps.map(l=>({...l,col:Array.isArray(l.col)?l.col:LIGHTC[l.col]||LIGHTC.warm})),wins=[];
@@ -548,17 +550,17 @@ function bakeLight(c){ const N=128,d=new Uint8Array(N*N*4),W=c.W,D=c.D,rooms=c.r
 // ---------------------------------------------------------------- building it, taking it down
 const PEDLOOK={staff:()=>makeLook({}),nurse:()=>makeLook({top:0xe8eef0,bot:0xe8eef0,shoe:0xf4f4f0,wear:['trouser','sleeve',R()<.5?'bun':'hairS']}),doctor:()=>makeLook({top:0xdfe8ee,bot:0x2f3338,shoe:0x1b1817,acc:0xf6f6f2,wear:['trouser','jacket','sleeve','hairS']}),
   warden:()=>LOOKW(),chef:()=>makeLook({top:0xf4f2ec,bot:0x2b2b2b,shoe:0x111111,wear:['trouser','sleeve','cap']}),suit:()=>{ const s=pick([0x2f3640,0x3b3f46,0x4a3c34,0x26313d],R); return makeLook({top:pick([0xf2efe6,0xdfe8ee,0xe9dcc2],R),bot:s,shoe:0x15130f,acc:s,wear:['trouser','jacket','sleeve',R()<.5?'hairS':'hairL']}); },
-  apron:(c=0x2f5a4e)=>makeLook({top:0xe9dcc2,bot:0x2e3440,acc:c,wear:['trouser','vest','sleeve',R()<.5?'hairS':'bun']}),kid:()=>makeLook({s:rr(.72,.8,R)}),worker:()=>makeLook({top:pick([0xd9a62e,0xc2452a,0x2f6f73],R),bot:0x3a3f46,wear:['trouser','sleeve','cap']})};
+  apron:(c=0x2f5a4e)=>makeLook({top:0xe9dcc2,bot:0x2e3440,acc:c,wear:['trouser','waist','sleeve',R()<.5?'hairS':'bun']}),kid:()=>makeLook({s:rr(.72,.8,R)}),worker:()=>makeLook({top:pick([0xd9a62e,0xc2452a,0x2f6f73],R),bot:0x3a3f46,wear:['trouser','sleeve','cap']})};
 function mkInt(d,f,via){
   const o=d.b,c=new Ctx(o,d.u,f,d),V=(c.U.lobby&&f===0?VEN.lobby:VEN[c.venue])||VEN.fallback; INT.ctx=c;
   try{ V.build(c); }catch(e){ console.error('room recipe failed',c.venue,e); c.rooms.length=0; c.links.length=0; c.items.length=0; c.npcs.length=0; c.uses.length=0; c.lamps.length=0; c.geo.length=0; c.anims.length=0; VEN.fallback.build(c); }
   if(!c.rooms.length) c.room(c.x0,c.z0,c.x1,c.z1,{});
   if(f===0) c.exits();
   c.settle();
-  const {mb,cols}=buildRoom(c); const mesh=mkMesh(mb); const ch={main:mesh,detail:null,b:mesh.b,cx:o.x,cz:o.z,h:max(o.hx,o.hz)+2,big:true,ns:true}; CHUNKS.push(ch);
+  const {mb,cols}=buildRoom(c); const mesh=mkMesh(mb),glass=mb.G.n?mkMesh(mb.G):null; mb.G=null; const ch={main:mesh,detail:null,b:mesh.b,cx:o.x,cz:o.z,h:max(o.hx,o.hz)+2,big:true,ns:true}; CHUNKS.push(ch);
   const [cx,cz]=LW(o,c.cx,c.cz),R={x:cx,z:cz,c:o.c,s:o.s,hx:c.W/2,hz:c.D/2};
   const sw=c.core&&!c.lifts,v0=c.F.y-(sw&&f>0?c.fh/2+.7:.35),v1=c.F.y+c.H+(sw&&f<c.top?1.95:.3);
-  Object.assign(INT,{on:true,b:o,u:d.u,bc:o.col,door:d,fl:f,nfl:c.floors,R,ch,mesh,yF:c.F.y,H:c.H,v0,v1,name:c.name,venue:c.venue,ex:V.ex??.82,fs:V.fs??1,anim:c.anims,t:0,peds:[],uses:[],cols:[],plats:[]});
+  Object.assign(INT,{on:true,b:o,u:d.u,bc:o.col,door:d,fl:f,nfl:c.floors,R,ch,mesh,glass,yF:c.F.y,H:c.H,v0,v1,name:c.name,venue:c.venue,ex:V.ex??.82,fs:V.fs??1,anim:c.anims,t:0,peds:[],uses:[],cols:[],plats:[]});
   // the floor to stand on, then the walls and furniture to bump into
   INT.plats.push(addPlat(cx,cz,c.W/2+.2,c.D/2+.2,o.yaw,c.F.y,c.F.y,.4)); INT.plats[0].inn=true;
   for(const q of cols){ const k=addCol(q[0],q[1],q[2],q[3],q[4],q[5],q[6],'inn'); INT.cols.push(k); }
@@ -583,7 +585,7 @@ function wanderer(p,a,o,spd){ let tx=null,tz=null,wait=R()*3,stuck=0; return dt=
   const dx=tx-p.x,dz=tz-p.z,l=len2(dx,dz); stuck+=dt; if(l<.5||stuck>9){ tx=null; wait=rr(1.5,6,R); return null; } return [dx/l,dz/l,1.1*spd]; }; }
 function talkTo(p){ p.talkT=GAME.t+2.8; if(p.yaw0!==undefined&&!p.sit&&!p.lie) p.face=atan2(PL.x-p.x,PL.z-p.z); if(p.menu){ UI.menu(typeof p.menu==='function'?p.menu:()=>p.menu); return; } if(p.talkFn){ p.talkFn(p); return; }
   const L=p.lines; if(!L||!L.length) return; p.li=((p.li??floor(R()*L.length))+1)%L.length; const s=typeof L[p.li]==='function'?L[p.li]():L[p.li]; UI.say(p.role||'',s,3400); }
-function dropInt(){ if(!INT.on) return; const i=CHUNKS.indexOf(INT.ch); if(i>=0) CHUNKS.splice(i,1); freeMesh(INT.mesh); INT.mesh=INT.ch=null;
+function dropInt(){ if(!INT.on) return; const i=CHUNKS.indexOf(INT.ch); if(i>=0) CHUNKS.splice(i,1); freeMesh(INT.mesh); if(INT.glass) freeMesh(INT.glass); INT.mesh=INT.ch=INT.glass=null;
   const o=INT.b,r=max(o.hx,o.hz)+3; COL.drop(o.x-r,o.z-r,o.x+r,o.z+r,q=>q.tag==='inn'); PLAT.drop(o.x-r,o.z-r,o.x+r,o.z+r,q=>!!q.inn);
   for(const p of INT.peds){ p.gone=true; const k=PEDS.indexOf(p); if(k>=0) PEDS.splice(k,1); } INT.peds=[]; INT.uses=[]; INT.anim=[]; INT.cols=[]; INT.plats=[];
   INT.on=false; INT.R=null; INT.bc=null; INT.seat=null; PL.seat=null; CAMR.cut=null; INV.u.fill(0); if(INV.tex){ gl.deleteTexture(INV.tex); INV.tex=null; } }
@@ -614,7 +616,8 @@ function standUp(){ const s=PL.seat; if(!s) return; const u=INT.uses.find(q=>q.s
 // SEAT_LAG further off, so a free seat beside someone doesn't hide them; whatever you've just used counts USED_LAG further off for
 // USED_T seconds, so pressing E again offers the next thing in reach (a booth's inner seat, the second person at a table). Seated, you can
 // talk to anyone at the table with you: within SEAT_TALK, in front of you or beside you (not the next booth behind your back)
-const SEAT_LAG=.35,USED_LAG=.9,USED_T=6,SEAT_TALK=1.25,pickScore=(d,dx,dz,fx,fz,seat)=>d-.45*(dx*fx+dz*fz)/(d||1)+(seat?SEAT_LAG:0);
+// (what you face squarely, within about 15 degrees, gets a head start: walk at the fish and you get the fish, even with a customer at your elbow)
+const SEAT_LAG=.35,USED_LAG=.9,USED_T=6,SEAT_TALK=1.25,AIM_COS=.966,AIM_BONUS=.3,pickScore=(d,dx,dz,fx,fz,seat)=>{ const k=(dx*fx+dz*fz)/(d||1); return d-.45*k-(k>AIM_COS?AIM_BONUS:0)+(seat?SEAT_LAG:0); };
 INT.spot=()=>{ if(!INT.on) return null; let best=null,bs=1e9; const fx=sin(PL.yaw),fz=cos(PL.yaw),t=GAME.t,fresh=u=>u.usedT!==undefined&&t>=u.usedT&&t-u.usedT<USED_T;
   // sitting down: E talks to whoever is at the table with you (once each, then it offers to get up; any step gets you up anyway)
   if(PL.seat){ for(const u of INT.uses){ const p=u.ped; if(!p||p.gone||p.down||p.state==='cower'||fresh(u)) continue; const dx=p.x-PL.x,dz=p.z-PL.z,d=len2(dx,dz); if(d>SEAT_TALK||dx*fx+dz*fz<-.1*d||abs(u.y-PL.y)>1.6) continue;
@@ -625,12 +628,16 @@ INT.spot=()=>{ if(!INT.on) return null; let best=null,bs=1e9; const fx=sin(PL.ya
 const useAct=u=>{ try{ u.act(); }catch(e){ console.error('use',u.label,e); } };
 INT.use=u=>{ if(!u.seat) u.usedT=GAME.t; if(u.seat){ const s=u.seat; PL.seat={...s,back:[PL.x,PL.z]}; PL.x=s.x; PL.z=s.z; PL.yaw=s.yaw; PL.vx=PL.vz=0; INT.seat=s; if(u.act) useAct(u); return; } if(u.menu){ UI.menu(u.menu); return; } if(u.act) useAct(u); };
 // once a frame before drawing: tell the shaders about the room and let the eye adjust
+const GLASS_M=M4.id();
 INT.frame=dt=>{ const u=INV.u; if(!INT.on){ INT.k=0; return; } INT.k=min(1,INT.k+dt*1.6); const R=INT.R,S=SKY,L=INT.lit||{avg:1,day:.2},dl=(1-S.night*.92),day=[(S.ambU[0]*.85+S.sunC[0]*.10)*dl,(S.ambU[1]*.85+S.sunC[1]*.10)*dl,(S.ambU[2]*.85+S.sunC[2]*.10)*dl],fs=INT.fs;
   const a=.016+L.avg*fs*.10,amb=[a+day[0]*L.day*.16,a*.96+day[1]*L.day*.16,a*.9+day[2]*L.day*.16];
   u[0]=R.x; u[1]=R.z; u[2]=R.c; u[3]=R.s; u[4]=R.hx; u[5]=R.hz; u[6]=INT.v0; u[7]=INT.v1; u[8]=amb[0]; u[9]=amb[1]; u[10]=amb[2]; u[11]=fs; u[12]=day[0]*1.6; u[13]=day[1]*1.6; u[14]=day[2]*1.6; u[15]=INT.yF;
   // the eye adapts: a room flooded by lamps and daylight is exposed down (never up) towards the same brightness as a softly lit one
-  const lum=L.avg*fs+(day[0]*.3+day[1]*.59+day[2]*.11)*2.25*L.day,norm=clamp(1.3/max(.05,lum),.38,1); INT.norm=norm;
-  GFX.exposure=lerp(GFX.exposure,INT.ex*norm*(1+.25*S.night),INT.k);
+  // and after dark a room with its lights off stays dark: no night lift, and the eye is kept down (a shut shop is lit by the street, not by day)
+  const lum=L.avg*fs+(day[0]*.3+day[1]*.59+day[2]*.11)*2.25*L.day,norm=clamp(1.3/max(.05,lum),.38,1),off=S.night*sat((.5-lum)/.3); INT.norm=norm; INT.off=off;
+  GFX.exposure=lerp(GFX.exposure,INT.ex*norm*(1+.25*S.night*(1-off))*(1-.35*off),INT.k);
+  // see-through glass: a faint tint over what lies behind it, as bright as the room around it (both faces of a pane draw)
+  if(INT.glass){ const g=clamp(.18+lum*.3,.1,.85),q=fxMesh(INT.glass,2,.84*g,.92*g,.95*g,.1); if(q) q.m.set(GLASS_M); }
   for(const f of INT.anim) try{ f(GAME.t,INT.ctx); }catch(e){ console.error(e); INT.anim=[]; break; } };
 
 // ---------------------------------------------------------------- for testing: walk straight into any venue and look about

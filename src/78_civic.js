@@ -35,7 +35,7 @@ CIV.U={
   porter:{top:0x3d4d6a,bot:0x2b2b2d,shoe:0x1b1817,wear:P=>['trouser','sleeve',P(['hairS','cap'])]},
   guard:{top:0x2b3136,bot:0x2b3136,shoe:0x111111,acc:0x2b3136,wear:['trouser','sleeve','cap']},
   clerk:{top:0xf2efe6,bot:0x2e3440,shoe:0x1b1817,wear:P=>['trouser','sleeve',P(['hairS','bun','hairL'])]},
-  cleaner:{top:0x2f6f73,bot:0x2e3440,acc:0x2f6f73,wear:['trouser','vest','sleeve','bun']},
+  cleaner:{top:0x2f6f73,bot:0x2e3440,acc:0x2f6f73,wear:['trouser','waist','sleeve','bun']},
   pharm:{top:0xf2efe6,bot:0x3f5568,shoe:0x1b1817,acc:0xf6f6f2,wear:P=>['trouser','jacket',P(['hairS','bun'])]},
   volunteer:{top:0x7c2f48,bot:0x4a4136,acc:0x7c2f48,wear:['skirt','sleeve','bun']},              // a maroon tabard: the old pink read as bare skin
 };

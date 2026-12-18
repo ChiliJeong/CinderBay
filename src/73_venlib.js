@@ -6,14 +6,14 @@
 
 // ---------------------------------------------------------------- what people wear: ctx.npc({dress:'waiter'})
 Object.assign(PEDLOOK,{
-  waiter:()=>makeLook({top:0xf4f2ec,bot:0x1f1f22,shoe:0x111111,acc:0x1f1f22,wear:['trouser','vest','sleeve',R()<.5?'hairS':'bun']}),
+  waiter:()=>makeLook({top:0xf4f2ec,bot:0x1f1f22,shoe:0x111111,acc:0x1f1f22,wear:['trouser','waist','sleeve',R()<.5?'hairS':'bun']}),
   cook:()=>makeLook({top:0xf4f2ec,bot:0x3a3a3a,shoe:0x111111,acc:0xf4f2ec,wear:['trouser','sleeve',R()<.6?'cap':'hairS']}),
   clerk:()=>makeLook({top:pick([0xdfe8ee,0xf2efe6,0xe9dcc2,0xc9d6dc,0xd8c4c4],R),bot:pick([0x2e3440,0x3f5568,0x4a4136,0x2b2b2d],R),shoe:0x1b1817,wear:['trouser','sleeve',pick(['hairS','bun','hairL'],R)]}),
   guard:()=>makeLook({top:0x2b3136,bot:0x2b3136,shoe:0x111111,acc:0xd9a62e,wear:['trouser','sleeve','cap']}),
   mechanic:()=>{ const c=pick([0x2f5d8a,0x3a4a3a,0xc2452a,0x4a4c4d],R); return makeLook({top:c,bot:c,shoe:0x1b1817,wear:['trouser','sleeve',R()<.5?'cap':'hairS']}); },
   scrubs:()=>{ const c=pick([0x6fa59a,0x5d86a8,0x8fb8b4],R); return makeLook({top:c,bot:c,shoe:0xf4f4f0,wear:['trouser',R()<.5?'bun':'hairS']}); },
   teacher:()=>makeLook({top:pick([0x8a5a3a,0x6d7f4a,0x5a4a6a,0xb98a6a],R),bot:pick([0x4a4136,0x2e3440,0x6b5a45],R),wear:['trouser','jacket','sleeve',R()<.5?'hairS':'bun']}),
-  cleaner:()=>makeLook({top:0x2f6f73,bot:0x2e3440,acc:0xd9a62e,wear:['trouser','vest','sleeve','bun']}),
+  cleaner:()=>makeLook({top:0x2f6f73,bot:0x2e3440,acc:0xd9a62e,wear:['trouser','waist','sleeve','bun']}),
   robe:()=>makeLook({top:0xf6f4ee,bot:0xf6f4ee,shoe:0xf6f4ee,wear:['sleeve','skirt',R()<.5?'bun':'hairS']}),
   gym:()=>makeLook({top:pick([0xc2452a,0x2f6f73,0x2b2b2d,0xd9a62e,0xf2efe6],R),bot:pick([0x1f1f22,0x2e3440,0x3f5568],R),shoe:0xe9e2d4,wear:[R()<.5?'hairS':'bun',R()<.5?'trouser':'skirt']}),
   old:()=>makeLook({hair:pick([0xc9b79a,0x8d8d8a,0xe6e2da],R),top:pick([0x8a5a3a,0x6d7f4a,0x9cb8b0,0xb98a6a,0x5a4a6a],R),bot:pick([0x4a4136,0x6b5a45,0x2e3440],R),wear:['trouser','sleeve','jacket',R()<.5?'hairS':'bun'],s:rr(.9,.97,R)}),
