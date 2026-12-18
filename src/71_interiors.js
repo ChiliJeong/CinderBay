@@ -396,7 +396,7 @@ function boxHit(A,B,gap=0){ const cA=cos(A.yaw),sA=sin(A.yaw),cB=cos(B.yaw),sB=s
   for(let k=0;k<4;k++){ const nx=k===0?cA:k===1?sA:k===2?cB:sB,nz=k===0?-sA:k===1?cA:k===2?-sB:cB;
     const ra=A.hx*abs(nx*cA-nz*sA)+A.hz*abs(nx*sA+nz*cA),rb=B.hx*abs(nx*cB-nz*sB)+B.hz*abs(nx*sB+nz*cB); if(abs(dx*nx+dz*nz)>=ra+rb+gap) return false; } return true; }
 function ptInObb(x,z,A,m=0){ const dx=x-A.x,dz=z-A.z,c=cos(A.yaw),s=sin(A.yaw); return abs(dx*c-dz*s)<A.hx+m&&abs(dx*s+dz*c)<A.hz+m; }
-const titleCase=s=>s.toLowerCase().replace(/(^|[\s(&.-])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\bSt\. /,'St. ');
+const titleCase=s=>s.toLowerCase().replace(/(^|[\s(&.-])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\bSt\. /,'St. ').replace(/\bFm\b/g,'FM');
 
 // ---------------------------------------------------------------- turning a recipe into a room
 function wallFace(m,ax,az,bx,bz,H,holes,mat,uo=0){
