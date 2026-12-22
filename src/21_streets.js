@@ -2,7 +2,7 @@
 const CH=112, CHM={};
 function chunk(x,z){ const i=floor((x+HALF)/CH),j=floor((z+HALF)/CH),k=i+j*64; return CHM[k]||(CHM[k]={m:new MB(6000),d:new MB(3000),cx:(i+.5)*CH-HALF,cz:(j+.5)*CH-HALF}); }
 const mainAt=(x,z)=>chunk(x,z).m, detAt=(x,z)=>chunk(x,z).d;
-function finishChunks(){ for(const k in CHM){ const c=CHM[k]; if(!c.m.n&&!c.d.n) continue; const main=c.m.n?mkMesh(c.m):null,detail=c.d.n?mkMesh(c.d):null,b=[1e9,1e9,1e9,-1e9,-1e9,-1e9]; for(const q of [main,detail]) if(q) for(let i=0;i<3;i++){ b[i]=min(b[i],q.b[i]); b[i+3]=max(b[i+3],q.b[i+3]); } CHUNKS.push({main,detail,b,cx:c.cx,cz:c.cz,h:CH/2}); delete CHM[k]; } }
+function finishChunks(){ for(const k in CHM){ const c=CHM[k]; if(!c.m.n&&!c.d.n) continue; const main=c.m.n?mkMesh(c.m):null,detail=c.d.n?mkMesh(c.d):null,b=[1e9,1e9,1e9,-1e9,-1e9,-1e9]; for(const q of [main,detail]) if(q) for(let i=0;i<3;i++){ b[i]=min(b[i],q.b[i]); b[i+3]=max(b[i+3],q.b[i+3]); } CHUNKS.push({main,detail,b,cx:c.cx,cz:c.cz,h:CH/2,big:c.big}); delete CHM[k]; } }
 const frame=(x,y,z,yaw=0,pitch=0,roll=0,s=1)=>M4.trs(new Float32Array(16),x,y,z,yaw,pitch,roll,s);
 function withM(mb,M,fn){ const s=mb.M; mb.M=M; fn(mb); mb.M=s; }
 

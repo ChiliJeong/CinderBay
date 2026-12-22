@@ -3,15 +3,15 @@ const SIGNS=['SALT & LEMON','TWO EELS BAR','PUMICE BATHS','OLD NET CAFE','THE BO
  'SLOW CLOCKS','SECOND ANCHOR','KELP!','TIN FISH CO.','MAGMA RECORDS','VELVET CRAB','BLUE KETTLE TEA','PAPER LANTERNS','GOOD KNIVES','UMBRELLA HOSPITAL','PEBBLE DENTAL','HARBOR CREDIT','LOUD SHOES','SPARE KEYS','WET PAINT CO.','CRUMB',
  'HUM RADIO REPAIR','GULL & DAUGHTER','LOST CARGO','SULFUR SPA','FERRY TICKETS','MIDNIGHT FRUIT','STEAM PRESS','COPPER PAN','BASALT GYM','ROPE WALK INN','SEA DOG VETS','CLAY & KILN','THE DAMP CELLAR','TIDE TABLES','LONG LUNCH','PICKLE EXCHANGE','BUTTON MUSEUM','NIGHT PHARMACY','BARNACLE BARBER','HARDER WARE'];
 const SPECIAL_SIGNS=['TOLLIVER TOWING','SUDS CAR WASH','SPANNER & CO.','BAIT & TACKLE','SUNDAY NOODLES','POLICE STATION','ST. ELMO HOSPITAL','VANE HOLDINGS','FUMAROLE FM','THE LOW DOOR','HOTEL MAREMOTO','NIGHT MARKET'];
-const signUV=i=>{ const c=i%4,r=floor(i/4); return [c/8+.002,(r+1)/16-.004,(c+1)/8-.002,r/16+.004]; };
-const adUV=i=>{ const c=i%2,r=floor(i/2); return [.5+c/4+.002,(r+1)/4-.004,.5+(c+1)/4-.002,r/4+.004]; };
+const signUV=i=>{ const c=i%4,r=floor(i/4); return [c/8+.002,(r+1)/32-.002,(c+1)/8-.002,r/32+.002]; };
+const adUV=i=>{ const c=i%2,r=floor(i/2); return [.5+c/4+.002,(r+1)/8-.002,.5+(c+1)/4-.002,r/8+.002]; };
 const SPEC_AT=n=>52+SPECIAL_SIGNS.indexOf(n);
 function buildAtlas(){
-  const c=document.createElement('canvas'); c.width=2048; c.height=1024; const g=c.getContext('2d'); g.textAlign='center'; g.textBaseline='middle';
+  const c=document.createElement('canvas'); c.width=2048; c.height=2048; const g=c.getContext('2d'); g.textAlign='center'; g.textBaseline='middle';
   const bg=['#1d3a3a','#7a2318','#e8dcc2','#23304a','#c98a1e','#3d2436','#f0e6d2','#2c4a2e','#141414','#b8452a'], fg=['#f6e7c1','#ffd9a0','#7a2318','#f2ead8','#1b1410','#ffc46b','#20403f','#f3e4b8','#ff8a4a','#fff3dc'];
   const F=['900 40px "Big Shoulders Stencil","Big Shoulders Stencil Display",Impact,sans-serif','700 34px Georgia,serif','italic 700 36px Georgia,serif','800 34px "Barlow Condensed","Arial Narrow",sans-serif','700 32px "Trebuchet MS",sans-serif'];
   const fit=(t,w,x,y)=>{ const m=g.measureText(t).width,k=min(1,w/m); g.save(); g.translate(x,y); g.scale(k,1); g.fillText(t,0,0); g.restore(); };
-  [...SIGNS,...SPECIAL_SIGNS].forEach((t,i)=>{ const x=i%4*256,y=floor(i/4)*64,k=i<52?(i*7)%10:[4,1,3,0,9,2,6,8,5,7,0,9][i-52]; g.fillStyle=bg[k]; g.fillRect(x,y,256,64); g.strokeStyle=fg[k]; g.globalAlpha=.7; g.lineWidth=3; if(i%3) g.strokeRect(x+6,y+6,244,52); g.globalAlpha=1; g.fillStyle=fg[k]; g.font=F[i%5]; fit(t,222,x+128,y+34); });
+  [...SIGNS,...SPECIAL_SIGNS].forEach((t,i)=>{ const x=i%4*256,y=floor(i/4)*64,k=i<52?(i*7)%10:[4,1,3,0,9,2,6,8,5,7,0,9][i-52]; g.fillStyle=bg[k]; g.fillRect(x,y,256,64); g.strokeStyle=fg[k]; g.globalAlpha=.7; g.lineWidth=3; if(i%3) g.strokeRect(x+6,y+6,244,52); g.globalAlpha=1; g.fillStyle=fg[k]; g.font=F[i%5]; fit(i<52?MY_SIGN_NAMES[i]:t,222,x+128,y+34); });
   const ad=(i,f)=>{ g.save(); g.beginPath(); g.translate(1024+i%2*512,floor(i/2)*256); g.rect(0,0,512,256); g.clip(); f(); g.restore(); };
   const T=(t,s,x,y,col,al='center',ft='900')=>{ g.textAlign=al; g.fillStyle=col; g.font=`${ft} ${s}px "Big Shoulders Stencil","Big Shoulders Stencil Display",Impact,sans-serif`; g.fillText(t,x,y); g.textAlign='center'; }, S=(t,s,x,y,col,al='center')=>{ g.textAlign=al; g.fillStyle=col; g.font=`600 ${s}px "Barlow Condensed","Arial Narrow",sans-serif`; g.fillText(t,x,y); g.textAlign='center'; };
   const rect=(x,y,w,h,col)=>{ g.fillStyle=col; g.fillRect(x,y,w,h); }, circ=(x,y,r,col)=>{ g.fillStyle=col; g.beginPath(); g.arc(x,y,r,0,TAU); g.fill(); }, poly=(p,col)=>{ g.fillStyle=col; g.beginPath(); p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])); g.fill(); };
@@ -23,7 +23,8 @@ function buildAtlas(){
   ad(5,()=>{ rect(0,0,512,256,'#e9a03c'); circ(400,90,52,'#fff1c8'); poly([[230,256],[330,96],[372,96],[470,256]],'#4a2a24'); poly([[318,116],[330,96],[372,96],[388,120],[352,134]],'#d8472a'); T('KETTLE HOT SPRINGS',42,20,60,'#3a1d18','left'); S('Now with 40% less sulfur.',28,22,108,'#3a1d18','left'); });
   ad(6,()=>{ rect(0,0,512,160,'#d8cbb0'); rect(0,160,512,96,'#215c6b'); poly([[90,172],[420,172],[390,204],[126,204]],'#f4ede0'); rect(170,128,170,44,'#f4ede0'); rect(220,92,26,40,'#c8472a'); for(let i=0;i<6;i++) rect(182+i*26,140,14,14,'#215c6b'); T('RING LINE',60,256,48,'#1d3a44'); S('Nowhere and back, hourly.',28,256,232,'#e9e0c9'); });
   ad(7,()=>{ rect(0,0,512,256,'#2c2a44'); g.fillStyle='#f0b93a'; g.beginPath(); g.roundRect(60,120,170,62,24); g.fill(); g.beginPath(); g.roundRect(92,76,104,60,22); g.fill(); circ(100,184,24,'#111'); circ(192,184,24,'#111'); circ(100,184,10,'#ccc'); circ(192,184,10,'#ccc'); T('PICO',110,372,92,'#f7efd8'); S('The car for one and a half.',29,372,172,'#f0b93a'); });
-  TEX.atlas=mkTex(2048,1024,gl.SRGB8_ALPHA8,gl.RGBA,gl.UNSIGNED_BYTE,c,{mip:true,aniso:8});
+  mySigns(g);
+  TEX.atlas=mkTex(2048,2048,gl.SRGB8_ALPHA8,gl.RGBA,gl.UNSIGNED_BYTE,c,{mip:true,aniso:8});
 }
 
 // ---------------------------------------------------------------- footprints
