@@ -887,7 +887,7 @@ Object.assign(CIV.SAY,{
   darts:['Thunk. Double top! No — the wall next to it. The wall is covered in little holes.','Treble twenty, single one, and one in the cork. Somewhere, a cop applauds sarcastically.','You throw. It bounces off the wire and rolls under the sofa. Tradition.'],
   pool:['You break. One ball goes in. Then the white. Then, somehow, the cue.','The cushions are dead and the table slopes towards the window. Home advantage.','A cop chalks your cue for you and says “go on then” in a way that means you won’t.'],
   tvP:['The football. Someone has a bet on. Everyone else has opinions.','A police drama. The cops shout at every mistake, and cheer when the detective gets the wrong man.','The news: the ferry is late. The weather: ash, then sun, then ash.'],
-  team:['The Police Station five-a-side team, 1998 to now. Under it, a medal shaped like a gull.','“Cops vs Firefighters, charity football. Final score: undisclosed.”'],
+  team:['The Police Department five-a-side team, 1998 to now. Under it, a medal shaped like a gull.','“Cops vs Firefighters, charity football. Final score: undisclosed.”'],
   quiet:['A quiet room: two armchairs, a rug, a plant and a sign asking you to leave your radio outside.','It’s so quiet in here you can hear the clock. Then you can hear yourself thinking about the clock.'],
   rest:['Night shift. Back in an hour. Don’t wake me unless it’s on fire. Or the Chief.','Ten minutes’ kip. It’s been ten minutes since nine o’clock.','I’m not asleep. I’m resting my eyes in a professional capacity.','If the radio goes, I’m up like a shot. If it goes quietly, I’m not.'],
   club:['Off duty. That means I can say what I really think about the overtime rota. I won’t, though. Walls have ears. Cops have more.','The pool table’s been here longer than I have. So has the dent in it.','Last one to the canteen buys the teas. That’s the rule. Nobody remembers who made the rule.','Darts league tonight. We lost to the fire station last year. We don’t talk about the fire station.','I’ve been on nights all week. This sofa knows me better than my family does.'],
@@ -1106,7 +1106,7 @@ CIV.PO.upper=(c,kind)=>{ const PL_=CIV.PO.PLAN[kind]||CIV.PO.PLAN.cid,night=c.ho
   if(CIV.left(c)>0) CIV.walk(c,P.H,{role:'Police officer',look:CIV.who(c,250,CIV.U.warden),lines:CIV.SAY.warden,spd:.8});
   if(night&&CIV.left(c)>0) CIV.up(c,P.H,{role:'Cleaner',look:CIV.who(c,251,CIV.U.cleaner),lines:CIV.SAY.cleanerP,pose:'work'});
   c.way(); };
-VEN.police={name:'Police Station',door:'the Police Station',ex:.84,hours:()=>true,
+VEN.police={name:'Police Department',door:'the Police Department',ex:.84,hours:()=>true,
   busy:h=>.4+.6*exp(-(hrD(h,13)**2)/18),
   floorName:(i,c)=>CIV.PO.NAME[CIV.PO.prog(c)[i]]||'Offices',
   build(c){ CIV.res=0; const kind=CIV.PO.prog(c)[c.floor]||'cid'; if(kind==='ground') CIV.PO.ground(c); else CIV.PO.upper(c,kind); }};
