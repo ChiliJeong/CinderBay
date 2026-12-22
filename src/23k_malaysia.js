@@ -33,6 +33,7 @@ function mySigns(g){
   ['茶室','金铺','药材','布庄','酒家','饼家','福','当铺'].forEach((t,i)=>cell('ban'+i,1024+i*64,1280,64,256,(w,h)=>{ box(0,0,w,h,'#b3171a'); frame(4,4,w-8,h-8,'#e8b443',3); const c=[...t]; c.forEach((ch,k)=>txt(ch,`900 ${c.length===1?54:46}px ${CJK}`,'#f6c95c',w/2,h/2+(k-(c.length-1)/2)*60,56)); }));
   cell('kembar',0,1384,512,96,(w,h)=>{ box(0,0,w,h,'#d9dde1'); frame(5,5,w-10,h-10,'#7d858c',3); txt('MENARA KEMBAR',`800 52px ${LAT}`,'#2a3038',w/2,50,470); });
   cell('puncak',512,1384,512,96,(w,h)=>{ box(0,0,w,h,'#1f2a33'); frame(5,5,w-10,h-10,'#9fb3c2',3); txt('MENARA PUNCAK',`800 52px ${LAT}`,'#e8eef2',w/2,50,470); });
+  myCivSigns(g,cell,txt,box,frame,LAT);                                          // the police station's and the hospitals' (23l_civic.js)
 }
 
 // ---------------------------------------------------------------- helpers
@@ -109,15 +110,15 @@ function myGraph(N){
   const half=(P,Q,f,iP,iQ)=>{ const dP=degOf(P.x,P.z),dQ=degOf(Q.x,Q.z),rP=len2(P.x,P.z),rQ=len2(Q.x,Q.z),n=4; let prev=P;
     for(let i=1;i<=n;i++){ let nd=Q; if(i<n){ const s=i/n,d=f(dP,dQ,s),[x,z]=pol(d,lerp(rP,rQ,s)); nd=mkNode(x,z,elev(d,lerp(RINGS[iP],RINGS[iQ],s))); curve.push(nd); } mkEdge(prev,nd,1,{deg:f(dP,dQ,(i-.5)/n),my:'curve'}); prev=nd; } };
   half(A,C,(a,b,s)=>a+(b-a)*sin(s*PI/2),2,3); curve.push(C); half(C,B,(a,b,s)=>b+(a-b)*cos(s*PI/2),3,4);
-  // diagonal streets: one from the waterfront out to the 270 degree avenue, crossing ring 1 on its way, and a short cut from
-  // the block's east corner out to that avenue
-  mkEdge(N(0,50),N(1,52),1,{deg:255,my:'diag'}); mkEdge(N(1,52),N(2,54),1,{deg:265,my:'diag'}); mkEdge(N(2,52),N(3,54),1,{deg:265,my:'diag'});
+  // a diagonal street from the waterfront out to the 270 degree avenue, crossing ring 1 on its way (the hospital's block, east
+  // of the park, is left whole)
+  mkEdge(N(0,50),N(1,52),1,{deg:255,my:'diag'}); mkEdge(N(1,52),N(2,54),1,{deg:265,my:'diag'});
   const P=[]; for(let h=48;h<=52;h++) P.push(N(2,h)); P.push(N(3,52)); for(let h=52;h>=48;h--) P.push(N(4,h)); P.push(...curve.slice().reverse());
-  myZone(MY.zone,P.map(n=>[n.x,n.z])); myReserve();
+  myZone(MY.zone,P.map(n=>[n.x,n.z])); myReserve(); myCivGraph(N);              // the police station's and the hospitals' blocks (23l_civic.js)
 }
 function myZone(q,P){ q.poly=P; q.x0=q.z0=1e9; q.x1=q.z1=-1e9; for(const [x,z] of P){ q.x0=min(q.x0,x); q.x1=max(q.x1,x); q.z0=min(q.z0,z); q.z1=max(q.z1,z); } return q; }
 // room kept for the two landmark towers by the park (myCityTowers), so that no shop lot takes it
-const MY_RT=[{deg:233.3,r:478,h:17},{deg:255,r:402,h:17}];
+const MY_RT=[{deg:233.3,r:478,h:17},{deg:244.5,r:400,h:16}];
 MY.rt=MY_RT.map(()=>{ const q={poly:null,x0:0,z0:0,x1:0,z1:0}; RESV.push(q); return q; });
 function myReserve(){ MY_RT.forEach((t,k)=>{ const [x,z]=pol(t.deg,t.r),a=t.deg*D2R,ux=-sin(a),uz=cos(a),rx=cos(a),rz=sin(a);
   myZone(MY.rt[k],[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[x+(ux*u+rx*v)*t.h,z+(uz*u+rz*v)*t.h])); }); }
@@ -147,11 +148,12 @@ function myTerrain(){ const K=myPlan(),L=K.lake; let x0=1e9,z0=1e9,x1=-1e9,z1=-1
   let lo=1e9; for(let j=J0;j<=J1;j++) for(let i=I0;i<=I1;i++){ const d=myPolyD(L,i*HC-HALF,j*HC-HALF); D.push(d); if(d>-1&&d<4) lo=min(lo,HM[j*HN+i]); }
   const yw=MY.yw=lo-.3; let k=0;                                                   // the water sits a little below the lowest shore
   for(let j=J0;j<=J1;j++) for(let i=I0;i<=I1;i++){ const d=D[k++],q=j*HN+i; if(d<-2.5) HM[q]=yw-1.4; else if(d<0) HM[q]=yw-.35; else if(d<11) HM[q]=lerp(yw+.3,HM[q],smooth(1.2,11,d)); }
+  myCivTerrain();                                                                 // the police station's and the hospitals' blocks (23l_civic.js)
 }
 // lawn in the block and paving round the mall (21_streets.js colours the ground with this)
-function myGround(x,z,n2){ const q=MY.zone,K=MY.plan; if(!K||!myInPoly(x,z,q)) return null; const d=myPolyD(K.pod,x,z),grass=mixc(hex(0x4f7d35),hex(0x6d9443),n2),pave=mixc(hex(0xa9a497),hex(0xbab4a6),n2); return d<8?pave:d<12?mixc(pave,grass,smooth(8,12,d)):grass; }
+function myGround(x,z,n2){ const cv=myCivGround(x,z,n2); if(cv) return cv; const q=MY.zone,K=MY.plan; if(!K||!myInPoly(x,z,q)) return null; const d=myPolyD(K.pod,x,z),grass=mixc(hex(0x4f7d35),hex(0x6d9443),n2),pave=mixc(hex(0xa9a497),hex(0xbab4a6),n2); return d<8?pave:d<12?mixc(pave,grass,smooth(8,12,d)):grass; }
 // on the chart: the park, the lake, the walks and the mall (90_ui.js draws this under the buildings and streets)
-function myChart(g){ const K=MY.plan,q=MY.zone; if(!K||!q.poly) return; const path=(P,close=true)=>{ g.beginPath(); P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); if(close) g.closePath(); };
+function myChart(g){ myCivChart(g); const K=MY.plan,q=MY.zone; if(!K||!q.poly) return; const path=(P,close=true)=>{ g.beginPath(); P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); if(close) g.closePath(); };
   path(q.poly); g.fillStyle='#b7c794'; g.fill(); g.lineJoin='round'; g.lineCap='round';
   path(K.pod); g.strokeStyle='#dccfae'; g.lineWidth=16; g.stroke();
   g.strokeStyle='#e9dfc4'; g.lineWidth=3.2; for(const R of K.walks){ path(R,false); g.stroke(); }
