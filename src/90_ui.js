@@ -13,6 +13,8 @@ const GLYPHS=new Map([
            {gap:.12,d:'M.47-.62C.53-.53.635-.42.635-.3A.165.165 0 0 1 .305-.3C.305-.42.41-.53.47-.62Z'}]],
   // Bait & Tackle: a pistol facing right (the trigger guard is a hole, with the trigger in it)
   ['gun',[{evenodd:true,d:'M-.55-.36Q-.55-.4-.51-.4H-.48V-.45H-.4V-.4H.5V-.45H.56V-.4H.57Q.61-.4.61-.36V-.14H.38L.34-.04H.16Q.16.18.05.18H-.198L-.251.42Q-.26.46-.3.46H-.56Q-.6.46-.591.42L-.468-.14H-.55ZM-.15-.04H-.05Q-.05.02-.08.06L-.05.07Q-.01.03 0-.04H.09Q.09.11.02.11H-.183Z'}]],
+  // Spanner & Co.: a combination spanner at 45 degrees, open jaw at the top right, ring end (with its hole) at the bottom left
+  ['spanner',[{evenodd:true,d:'M-.166 .322Q.013 .091 .244 -.088A.26 .26 0 0 0 .592 -.341L.537 -.396L.431 -.29A.1 .1 0 0 1 .29 -.431L.396 -.537L.341 -.592A.26 .26 0 0 0 .088 -.244Q-.091 -.013 -.322 .166A.19 .19 0 1 0 -.166 .322ZM-.414 .414A.085 .085 0 1 0 -.293 .293A.085 .085 0 1 0 -.414 .414Z'}]],
 ]);
 function drawGlyph(g,k,x,y,r,fg,bg){ g.save(); g.translate(x,y); g.scale(r,r); g.fillStyle=fg; g.strokeStyle=bg; g.lineJoin='round'; for(const l of GLYPHS.get(k)){ const p=l.p||(l.p=new Path2D(l.d)); if(l.gap){ g.lineWidth=l.gap; g.stroke(p); } g.fill(p,l.evenodd?'evenodd':'nonzero'); } g.restore(); }
 const glyphSvg=(k,bg)=>`<svg viewBox="-1 -1 2 2" width="27" height="27" aria-hidden="true">${GLYPHS.get(k).map(l=>`<path fill="currentColor"${l.evenodd?' fill-rule="evenodd"':''}${l.gap?` stroke="${bg}" stroke-width="${l.gap}" stroke-linejoin="round" paint-order="stroke"`:''} d="${l.d}"/>`).join('')}</svg>`;
