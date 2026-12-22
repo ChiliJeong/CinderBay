@@ -27,6 +27,10 @@ function mySigns(g){
     for(let i=0;i<14;i++){ g.fillStyle=i%2?'#d8241c':'#f2f2f2'; g.beginPath(); g.arc(24+(i*67)%208,22+(i*41)%100,4,0,TAU); g.fill(); } box(8,8,74,20,'rgba(10,20,40,.85)'); txt('2 - 1',`700 16px ${LAT}`,'#fff',45,19); });
   ['茶室','金铺','药材','布庄','酒家','饼家','福','当铺'].forEach((t,i)=>cell('ban'+i,1024+i*64,1280,64,256,(w,h)=>{ box(0,0,w,h,'#b3171a'); frame(4,4,w-8,h-8,'#e8b443',3); const c=[...t]; c.forEach((ch,k)=>txt(ch,`900 ${c.length===1?54:46}px ${CJK}`,'#f6c95c',w/2,h/2+(k-(c.length-1)/2)*60,56)); }));
   cell('kembar',0,1384,512,96,(w,h)=>{ box(0,0,w,h,'#d9dde1'); frame(5,5,w-10,h-10,'#7d858c',3); txt('TWIN TOWERS',`800 52px ${LAT}`,'#2a3038',w/2,50,470); });
+  // Fern's cabs (91_phone.js). The door decal is a mask, white where the lettering goes: the car's shader lays it over the paint.
+  const rr=(x,y,w,h,r)=>{ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); };
+  cell('fernSide',...FERN.cell.side,(w,h)=>{ box(0,0,w,h,'#000'); g.fillStyle='#fff'; rr(10,14,132,132,30); g.fill(); fernLeaf(g,76,80,112,'#000'); txt('FERN',`800 158px ${LAT}`,'#fff',312,86,300); });
+  cell('fernRoof',...FERN.cell.roof,(w,h)=>{ box(0,0,w,h,FERN.css); frame(2,2,w-4,h-4,'rgba(255,255,255,.55)',2); fernLeaf(g,34,32,54,'#fff'); txt('FERN',`800 56px ${LAT}`,'#fff',150,34,168); });
   myCivSigns(g,cell,txt,box,frame,LAT);                                          // the police station's and the hospitals' (23l_civic.js)
 }
 
@@ -140,11 +144,11 @@ function myTerrain(){ const K=myPlan(),L=K.lake; let x0=1e9,z0=1e9,x1=-1e9,z1=-1
   const I0=max(0,floor((x0-14+HALF)/HC)),I1=min(HN-1,ceil((x1+14+HALF)/HC)),J0=max(0,floor((z0-14+HALF)/HC)),J1=min(HN-1,ceil((z1+14+HALF)/HC)),D=[];
   let lo=1e9; for(let j=J0;j<=J1;j++) for(let i=I0;i<=I1;i++){ const d=myPolyD(L,i*HC-HALF,j*HC-HALF); D.push(d); if(d>-1&&d<4) lo=min(lo,HM[j*HN+i]); }
   const yw=MY.yw=lo-.3; let k=0;                                                   // the water sits a little below the lowest shore
-  for(let j=J0;j<=J1;j++) for(let i=I0;i<=I1;i++){ const d=D[k++],q=j*HN+i; if(d<-2.5) HM[q]=yw-1.4; else if(d<0) HM[q]=yw-.35; else if(d<11) HM[q]=lerp(yw+.3,HM[q],smooth(1.2,11,d)); }
+  for(let j=J0;j<=J1;j++) for(let i=I0;i<=I1;i++){ const d=D[k++],q=j*HN+i; if(d<-2.5) HM[q]=yw-1.6; else if(d<0) HM[q]=yw-.8; else if(d<11) HM[q]=lerp(yw+.3,HM[q],smooth(1.2,11,d)); }
   myCivTerrain();                                                                 // the police station's and the hospitals' blocks (23l_civic.js)
 }
 // lawn in the block and paving round the mall (21_streets.js colours the ground with this)
-function myGround(x,z,n2){ const cv=myCivGround(x,z,n2); if(cv) return cv; const q=MY.zone,K=MY.plan; if(!K||!myInPoly(x,z,q)) return null; const d=myPolyD(K.pod,x,z),grass=mixc(hex(0x4f7d35),hex(0x6d9443),n2),pave=mixc(hex(0xa9a497),hex(0xbab4a6),n2); return d<8?pave:d<12?mixc(pave,grass,smooth(8,12,d)):grass; }
+function myGround(x,z,n2){ const cv=myCivGround(x,z,n2); if(cv) return cv; const q=MY.zone,K=MY.plan; if(!K||!myInPoly(x,z,q)) return null; if(myPolyD(K.lake,x,z)<.4) return mixc(hex(0x3b4236),hex(0x4d5444),n2); const d=myPolyD(K.pod,x,z),grass=mixc(hex(0x4f7d35),hex(0x6d9443),n2),pave=mixc(hex(0xa9a497),hex(0xbab4a6),n2); return d<8?pave:d<12?mixc(pave,grass,smooth(8,12,d)):grass; }
 // on the chart: the park, the lake, the walks and the mall (90_ui.js draws this under the buildings and streets)
 function myChart(g){ myCivChart(g); const K=MY.plan,q=MY.zone; if(!K||!q.poly) return; const path=(P,close=true)=>{ g.beginPath(); P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); if(close) g.closePath(); };
   path(q.poly); g.fillStyle='#b7c794'; g.fill(); g.lineJoin='round'; g.lineCap='round';
@@ -222,18 +226,37 @@ function myPalmType(){ const trunk=C(0x8b7b66),fr=LEAF(0x4d7a31),fr2=LEAF(0x6290
 }
 
 // ---------------------------------------------------------------- the park: the lake and its fountains, walks, lawns and trees
+// ---------------------------------------------------------------- the lake's show
+// Four patterns in turn, 24 seconds each and each fading into the next: odd and even jets taking turns, a wave running along
+// the row, a peak in the middle that breathes, and all of them together. Heights are in metres over the water.
+const MY_SHOW={t:-1,H:new Float32Array(9),C:[]};
+function myShow(t){ const S=MY_SHOW; if(S.t===t) return S; S.t=t; const c=t/24,k=floor(c),f=smooth(.78,1,c-k),pat=(n,i)=>{ switch((n%4+4)%4){
+    case 0: return 4.8+3.4*sin(t*.5+(i&1)*PI);
+    case 1: return 5+3.6*sin(t*1.05-i*.75);
+    case 2: return (9.4-abs(i-4)*1.55)*(.72+.28*sin(t*.66));
+    default: return 1.8+6.8*pow(.5+.5*sin(t*.42),1.4); } };
+  for(let i=0;i<9;i++) S.H[i]=clamp(lerp(pat(k,i),pat(k+1,i),f)+.12*sin(t*3.1+i*2.3),1.2,9.8);
+  // after dark each jet is lit from below, the colours drifting along the row
+  const P=[[.25,.55,1],[.55,.3,1],[1,.35,.65],[1,.72,.3],[.3,1,.78]],n=SKY.night*1.6;
+  for(let i=0;i<9;i++){ const u=(t*.035+i*.09)%1*P.length,a=floor(u),b=(a+1)%P.length,w=smooth(0,1,u-a); S.C[i]=[0,1,2].map(j=>lerp(P[a][j],P[b][j],w)*n); }
+  return S; }
+function myJetAnim(f,t){ const S=myShow(t),H=S.H[f.i],v=sqrt(2*WG*H); f.v0[1]=v; f.T=v/WG*.96; f.light=S.C[f.i]; }
+function myCrownAnim(f,t){ const S=myShow(t),H=S.H[f.i]-.06; f.p0[1]=MY.yw+.03+H; f.T=fallT(f.v0[1],H); f.light=S.C[f.i]; }
 function myPark(){ const K=myPlan(),q=MY.zone,yw=MY.yw,T=[],near=(x,z,r)=>T.some(t=>(t[0]-x)**2+(t[1]-z)**2<r*r);
   // the lake: water, a stone kerb round it (railed off with colliders), and a row of fountains in front of the mall
   { const L=K.lake,N=myNormals(L),n=L.length,ki={c:hex(0xc9c1b1),m:MAT.STONE},yt=yw+.45; let sx=0,sz=0;
-    myFlat(L.map((p,i)=>[p[0]+N[i][0]*.3,p[1]+N[i][1]*.3]),yw,{c:[.1,.42,.45],m:MAT.POOL});
+    const pond=addPond(L.map((p,i)=>[p[0]+N[i][0]*.3,p[1]+N[i][1]*.3]),yw,'lake',{far:460});
     for(let i=0;i<n;i++){ const j=(i+1)%n,a=L[i],b=L[j],na=N[i],nb=N[j],ai=[a[0]-na[0]*.6,a[1]-na[1]*.6],bi=[b[0]-nb[0]*.6,b[1]-nb[1]*.6],ao=[a[0]+na[0]*.9,a[1]+na[1]*.9],bo=[b[0]+nb[0]*.9,b[1]+nb[1]*.9],mb=mainAt(a[0],a[1]); sx+=a[0]; sz+=a[1];
       myUp(mb,[ai[0],yt,ai[1]],[ao[0],yt,ao[1]],[bo[0],yt,bo[1]],[bi[0],yt,bi[1]],ki);
-      mb.q([bi[0],yw-.4,bi[1]],[ai[0],yw-.4,ai[1]],[ai[0],yt,ai[1]],[bi[0],yt,bi[1]],ki);
+      mb.q([bi[0],yw-1.1,bi[1]],[ai[0],yw-1.1,ai[1]],[ai[0],yt,ai[1]],[bi[0],yt,bi[1]],ki);
       mb.q([ao[0],hmAt(...ao)-.4,ao[1]],[bo[0],hmAt(...bo)-.4,bo[1]],[bo[0],yt,bo[1]],[ao[0],yt,ao[1]],ki);
       const ex=b[0]-a[0],ez=b[1]-a[1]; addCol((a[0]+b[0])/2+(na[0]+nb[0])*.08,(a[1]+b[1])/2+(na[1]+nb[1])*.08,len2(ex,ez)/2+.2,.8,atan2(-ez,ex),yw-2,yw+1.1,'b'); }
     MY.lake={x:sx/n,z:sz/n,y:yw};
-    const jet={c:[.9,.95,1],m:MAT.GLOW,p:6};
-    for(let i=0;i<9;i++){ const [x,z]=KW(-28+i*7,39),h=i%2?4.5:8.5,mb=mainAt(x,z); mb.cyl(x,yw-.1,z,.24,.07,h,6,jet); mb.blob(x,yw+h,z,.55,.45,.55,jet,i+3,.35,0); mb.cyl(x,yw-.05,z,.9,.9,.12,8,{c:hex(0xe8f0f0),m:MAT.GLOW,p:3}); if(i%2===0) VENTS.push({x,y:yw+h,z,r:1.2,s:.6}); }
+    // the show (36_water.js draws the water): nine jets in a row in front of the mall, each a column with its crown of water
+    // falling back round it, rising and falling together in turns, and lit in slow colours after dark
+    for(let i=0;i<9;i++){ const [x,z]=KW(-28+i*7,39); mainAt(x,z).cyl(x,yw-.3,z,.15,.11,.33,8,{c:hex(0x5f5a50),m:MAT.GLOSS,a:.4});
+      addJet([x,yw+.03,z],[0,10,0],1,{r0:.07,r1:.12,brk:.62,splash:0,spray:0,top:1,anim:myJetAnim,i,far:240});
+      addSheet([x,yw+5,z],.12,.85,.35,1,{pond,one:true,brk:.12,splash:1.3,R:.35,spray:1.6,anim:myCrownAnim,i,far:240}); }
   }
   // the walks, and a paved walk right round the mall
   for(const R of K.walks) myStrip(R,3.2,{c:hex(0xc2b8a3),m:MAT.PAVE});

@@ -199,7 +199,7 @@ void main(){
   int m=int(vM.x); gIn=inVol(vP); vec3 V=uCam.xyz-vP; float dist=length(V); V/=dist;
   vec3 n=uFlat==1?normalize(cross(dFdx(vP),dFdy(vP))):normalize(vN); if(dot(n,V)<-.2) n=-n;
   vec3 alb=vC.rgb,emi=vec3(0.); float gls=0.,ao=1.;
-  if(m==M_PAINT||m==M_PAINT2){ vec3 b=uPal[m-M_PAINT].rgb; alb=b*vC.rgb; gls=.05+.75*pow(1.-max(dot(n,V),0.),4.)+uPal[0].a*.16; float dirt=uFx.w*smoothstep(.75,.2,vL.y)*(.4+.8*texture(uNoiseT,vL.xz*.35+vL.y*.4).r); alb=mix(alb,vec3(.10,.085,.07),clamp(dirt,0.,.8)); gls*=1.-dirt*.7; }
+  if(m==M_PAINT||m==M_PAINT2||m==M_DECAL){ vec3 b=uPal[m==M_DECAL?int(vM.z):m-M_PAINT].rgb; alb=m==M_DECAL?mix(b,vC.rgb,pow(texture(uAtlas,vT).r,.4545)):b*vC.rgb; gls=.05+.75*pow(1.-max(dot(n,V),0.),4.)+uPal[0].a*.16; float dirt=uFx.w*smoothstep(.75,.2,vL.y)*(.4+.8*texture(uNoiseT,vL.xz*.35+vL.y*.4).r); alb=mix(alb,vec3(.10,.085,.07),clamp(dirt,0.,.8)); gls*=1.-dirt*.7; }
   else if(m==M_GLASS){ alb=vec3(.012,.016,.018); gls=.10+.85*pow(1.-max(dot(n,V),0.),4.); }
   else if(m==M_HEAD){ alb=vec3(.75); emi=vec3(1.,.90,.70)*(uLit.x*6.); gls=.1; }
   else if(m==M_TAIL){ alb=vec3(.30,.012,.008); emi=vec3(1.,.05,.02)*uLit.y*3.2; gls=.08; }
@@ -258,6 +258,74 @@ void main(){
   vec3 fc=vec3(.82,.86,.84)*(uAmbU.rgb+uSunC.rgb*max(uSun.y,0.)*.7+lampAt(vP+vec3(0.,2.,0.),vec3(0.,1.,0.))); c=mix(c,fc,clamp(foam,0.,.85)); c+=lampAt(vec3(vP.x,2.6,vP.z),vec3(0.,1.,0.))*vec3(.05,.09,.08)+dynLit(vP,N)*vec3(.05,.10,.10);
   oC=vec4(fogged(c,vP,V,dist),1.);
 }`;
+
+// ---------------------------------------------------------------- ponds: the twin towers' lake and the fountains' pools (36_water.js)
+// Still water in a basin. Fine ripples that gusts of wind sweep across; rings running out from wherever a jet falls in, with
+// churned white water right where it lands; through the surface the floor, lit by wavering caustics and fading into the
+// water's own colour with depth; the sky and the buildings mirrored on top, more strongly the flatter you look across it.
+// aP.w is how far the point is from the shore. uTint: absorption per metre (rgb) and how rough the surface is; uDeep: the
+// colour the water turns when deep, and how strong the caustics are; uLite: light shining up from under the jets at night.
+const VS_POND = G_HEAD+`layout(location=0) in vec4 aP; out vec3 vP; out float vE; void main(){ vP=aP.xyz; vE=aP.w; gl_Position=uVP*vec4(aP.xyz,1.); }`;
+const FS_POND = G_HEAD+G_LIB+`
+in vec3 vP; in float vE; layout(location=0) out vec4 oC; uniform sampler2D uSceneT,uDepthT,uWaveT; uniform int uSteps,uNJ; uniform vec4 uJ[16],uTint,uDeep,uLite;
+float lin(float z){ return 2.*uMisc.z*uMisc.w/(uMisc.w+uMisc.z-(z*2.-1.)*(uMisc.w-uMisc.z)); }
+float caus(vec2 q,float t){ float a=texture(uNoiseT,q*.61+t*vec2(.043,.027)).r,b=texture(uNoiseT,q*.83+vec2(.37,.11)-t*vec2(.031,.046)).r,c=texture(uNoiseT,q*1.9+t*vec2(-.05,.06)).g;
+  return pow(smoothstep(.11,0.,abs(a-b)+(c-.5)*.05),2.)*1.4+smoothstep(.07,0.,abs(a-c))*.5; }
+void main(){
+  vec3 V=uCam.xyz-vP; float dist=length(V); V/=dist; vec2 uv=gl_FragCoord.xy*uRes.zw,p=vP.xz; float t=uCam.w,night=uSunC.w;
+  float gust=smoothstep(.3,.85,texture(uNoiseT,p*.017+t*vec2(.012,.008)).r);
+  vec2 a=texture(uWaveT,p*.23+t*vec2(.031,.022)).rg*2.-1.,b=texture(uWaveT,mat2(.8,-.6,.6,.8)*p*.57+t*vec2(-.05,.043)).rg*2.-1.,c=texture(uWaveT,mat2(.28,.96,-.96,.28)*p*1.43+t*vec2(.09,-.07)).rg*2.-1.;
+  float at=1./(1.+dist*.025); vec2 nn=(a*.34+b*.30*at+c*.24*at*at)*(.2+.55*gust)*uTint.w;
+  float foam=0.,glow=0.;
+  for(int i=0;i<16;i++){ if(i>=uNJ) break; vec4 j=uJ[i]; vec2 d=p-j.xy; float r=length(d)+1e-3,s=j.z,R=j.w,k=r/R; if(k>9.) continue;
+    float f=float(i)*1.7; nn+=d/r*(cos(r*14.-t*8.5+f)*.55+cos(r*23.-t*11.+f*2.3)*.3)*s*.12*exp(-max(r-R,0.)*.9)*smoothstep(0.,R*.7,r)*at;
+    float ch=s*exp(-k*k*1.4); nn+=(texture(uNoiseT,p*2.9+t*vec2(.7,-.5)+f).rg-.5)*ch*.8;
+    foam+=ch*smoothstep(.40,.72,texture(uNoiseT,p*2.1-t*vec2(.35,.55)+f*.37).g*.8+ch*.35); glow+=s*exp(-k*k*.35); }
+  vec3 N=normalize(vec3(nn.x,1.,nn.y));
+  // what's under the surface, bent by the ripples; th is how far the eye sees through water, wd roughly how deep it is
+  float zw=lin(gl_FragCoord.z),zs=lin(texture(uDepthT,uv).r); float th=max(zs-zw,0.)*dist/zw; vec2 ruv=uv+N.xz*.035*min(th*.7,1.)/(1.+dist*.04);
+  // only bend the view onto what is really under the water, not onto the ground beyond the basin's rim
+  float dr=texture(uDepthT,ruv).r; vec4 hp=uInv*vec4(ruv*2.-1.,dr*2.-1.,1.); float zr=lin(dr); if(hp.y/hp.w>vP.y-.01||zr<zw){ ruv=uv; zr=zs; } th=max(zr-zw,0.)*dist/zw;
+  float wd=th*max(V.y,.1); vec3 under=texture(uSceneT,ruv).rgb; vec3 pf=vP-V*th;
+  float sun=max(uSun.y,0.)*(1.-night); if(sun>.01&&uDeep.w>0.) under*=1.+caus(pf.xz,t)*uDeep.w*sun*shadowAt(vec3(pf.x,vP.y,pf.z),vec3(0.,1.,0.))*exp(-wd*.9)*1.05;
+  vec3 sunl=uAmbU.rgb*.9+uSunC.rgb*sun*.6; vec3 ab=exp(-uTint.rgb*(th*.45+wd*.9)); vec3 refr=under*ab+uDeep.rgb*sunl*(1.-ab);
+  // reflection: march the scene's depth along the mirrored ray, the sky where it finds nothing
+  vec3 r=reflect(-V,N); r.y=abs(r.y)+.004; r=normalize(r); vec3 rf=env(r);
+  if(uSteps>0){ float st=.5+dist*.012,tt=st*(.8+.2*h21(gl_FragCoord.xy)); vec3 rr=normalize(vec3(r.x,max(r.y,.01),r.z)); for(int i=0;i<uSteps;i++){ vec3 q=vP+rr*tt; vec4 h=uVP*vec4(q,1.); if(h.w<=0.) break; vec2 s=h.xy/h.w*.5+.5; if(s.x<0.||s.x>1.||s.y<0.||s.y>1.) break; float zd=lin(textureLod(uDepthT,s,0.).r),df=h.w-zd; if(df>0.){ vec3 hp=uCam.xyz+(q-uCam.xyz)*(zd/h.w); if(df<st*3.5+h.w*.05&&zd<uMisc.w*.9&&hp.y>vP.y+.02){ vec2 e=smoothstep(vec2(0.),vec2(.08),s)*smoothstep(vec2(0.),vec2(.08),1.-s); rf=mix(rf,textureLod(uSceneT,s,0.).rgb,e.x*e.y*.95); } break; } st*=1.2; tt+=st; } }
+  float F=.02+.98*pow(1.-clamp(dot(N,V),0.,1.),5.); F=min(F,.9); vec3 col=mix(refr,rf,F);
+  float sp=pow(max(dot(reflect(-V,N),uSun.xyz),0.),420.); col+=uSunC.rgb*sp*5.*(1.-night)*shadowAt(vP,vec3(0.,1.,0.));
+  col+=lampAt(vec3(vP.x,vP.y+2.,vP.z),vec3(0.,1.,0.))*vec3(.06,.09,.09)+dynLit(vP,N)*vec3(.05,.08,.08);
+  vec3 fc=vec3(.86,.9,.9)*(uAmbU.rgb+uSunC.rgb*sun*.75+lampAt(vP+vec3(0.,1.,0.),vec3(0.,1.,0.))+uLite.rgb*night*.5); col=mix(col,fc,clamp(foam,0.,.85));
+  col+=uLite.rgb*night*min(glow,1.)*.3*(.35+.65*ab.g);
+  col*=mix(1.,.82,smoothstep(.35,0.,vE)*(1.-F));                                // a little darker where it meets the stone
+  oC=vec4(fogged(col,vP,V,dist),1.);
+}`;
+// ---------------------------------------------------------------- moving water: jets, and sheets falling off a rim (36_water.js)
+// Each is drawn from a unit mesh whose shape is worked out here from the launch: aQ.x goes round the stream and aQ.y along
+// it, from launch (0) to landing (1). uA: launch point, and 0 for a jet (a tube along its arc) or 1 for a sheet (a ring falling
+// off a rim of radius uC.x centred on uA); uB: launch velocity (a sheet's is outward and up) and how long the flight lasts;
+// uC: the tube's radius at launch and landing, where along it the water starts to break up, a seed; uD: light from below, alpha.
+const VS_FLOW = G_HEAD+`layout(location=0) in vec2 aQ; uniform vec4 uA,uB,uC,uD; out vec3 vP; out vec3 vN; out vec2 vQ; out float vS;
+void main(){ float s=aQ.y*uB.w,a=aQ.x*6.2831853; vec3 g=vec3(0.,-9.8,0.),p,n;
+  if(uA.w<.5){ vec3 c=uA.xyz+uB.xyz*s+.5*g*s*s,tg=normalize(uB.xyz+g*s+vec3(1e-4,0.,0.)),ax=abs(tg.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),b1=normalize(cross(tg,ax)),b2=cross(tg,b1);
+    n=b1*cos(a)+b2*sin(a); p=c+n*mix(uC.x,uC.y,aQ.y); }
+  else { vec3 d=vec3(cos(a),0.,sin(a)),e=vec3(-d.z,0.,d.x); p=uA.xyz+d*(uC.x+uB.x*s)+vec3(0.,uB.y*s-4.9*s*s,0.); n=normalize(cross(e,normalize(d*uB.x+vec3(0.,uB.y-9.8*s,0.)))); }
+  vP=p; vN=n; vQ=aQ; vS=s; gl_Position=uVP*vec4(p,1.); }`;
+const FS_FLOW = G_HEAD+G_LIB+`in vec3 vP; in vec3 vN; in vec2 vQ; in float vS; uniform vec4 uA,uB,uC,uD; layout(location=0) out vec4 oC;
+void main(){ vec3 V=uCam.xyz-vP; float dist=length(V); V/=dist; vec3 N=normalize(vN); float nv=dot(N,V); if(nv<0.){ N=-N; nv=-nv; }
+  float t=uCam.w,L=t-vS,v=vQ.y,sh=step(.5,uA.w),night=uSunC.w;
+  // strands about 8 cm across (counted round the rim, for a sheet), long along the stream, and carried along with the water:
+  // L is when this bit of it set off. Towards the end, and soon after a rim, it comes apart into strands and drops.
+  vec2 q=vec2(vQ.x*mix(1.6,max(uC.x,.5)*12.5,sh)+uC.w,L*mix(.55,.38,sh)); float n=texture(uNoiseT,q).g*.62+texture(uNoiseT,q*vec2(2.3,1.7)+.31).r*.38;
+  float br=smoothstep(uC.z,1.,v),cut=sh>.5?.22*smoothstep(0.,.14,v)+.24*br:mix(-.12,.64,br); if(n<cut) discard;
+  float edge=smoothstep(cut,cut+.1,n),aer=clamp(.14+.8*br+(n-.5)*.7,0.,1.)*mix(1.,.5,sh);   // how white (full of air) it is
+  vec3 r=reflect(-V,N); vec3 e=env(normalize(vec3(r.x,abs(r.y)+.05,r.z)));
+  vec3 lit=uAmbU.rgb*.8+uAmbD.rgb*.3+uSunC.rgb*max(uSun.y,0.)*(1.-night)*.85+lampAt(vP,N)*.7+dynLit(vP,N)*.6+uD.rgb;
+  float F=.05+.95*pow(1.-nv,3.);
+  vec3 c=mix(e*(.5+F),lit*.95,aer)+uSunC.rgb*pow(max(dot(r,uSun.xyz),0.),70.)*2.2*(1.-night);
+  float a=clamp(F*mix(.8,.42,sh)+aer*mix(.65,.5,sh)+mix(.1,.05,sh),0.,1.)*edge*uD.w*smoothstep(0.,.03,v)*(.55+.8*n);
+  c+=uSunC.rgb*step(.982,texture(uNoiseT,q*vec2(6.,3.)).b)*1.6*(1.-night)*br;   // drops catching the sun
+  oC=vec4(fogged(c,vP,V,dist)*a,a); }`;
 
 // ---------------------------------------------------------------- particles, rain, beams, decals
 const VS_PART = G_HEAD+`layout(location=0) in vec4 iA; layout(location=1) in vec4 iB; layout(location=2) in vec4 iC; uniform vec3 uCR,uCU; out vec2 vQ; out vec4 vCol; flat out float vK,vS; out vec3 vP;

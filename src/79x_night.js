@@ -753,7 +753,7 @@ NITE.deskMenu=(c,porter)=>VL.menu('Hotel Maremoto',()=>pick(porter?NITE.SAY.hote
 NITE.concMenu=c=>VL.menu('The concierge',()=>pick(NITE.SAY.hotel.concSub,R),[
   VL.free('Ask about the island','He knows everything',()=>pick(NITE.SAY.hotel.tips,R)),
   VL.buy('A map of Cinder Bay',3,'Folded the wrong way',()=>'A map of the island, with the hotel drawn three times larger than it is.'),
-  VL.free('Ask for a taxi','Ring Cab',()=>'“One will be along. On this island, ‘along’ is a long word.”'),
+  VL.free('Ask for a taxi','A Fern, the green cars',()=>'“I’ll call you a Fern. One will be along. On this island, ‘along’ is a long word, so next time book it on your phone.”'),
   VL.free('Book a table in the Belvedere','Top floor, from five',()=>'“Seven o’clock, by the window. Ask for Teodor. Don’t mention the piano.”'),
   VL.info('Theatre tickets','“There is no theatre. There is a man with a guitar on Tuesdays.”')]);
 NITE.meal=h=>h>=7&&h<10.5?'breakfast':h>=22.5||h<7?null:'table';

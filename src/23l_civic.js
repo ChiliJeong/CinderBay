@@ -215,16 +215,26 @@ function myHosp(c,sp){ const big=!!c.big,{W,D,FL,vf,Lw,Dw,lg,Rf,fv}=MY_HSZ[c.big
     for(let i=0;i<=na;i++){ const a=-A0+2*A0*i/na; mb.tube(CP(r0,a),CP(Rc+.12,a),.07,5,steel); if(i<na) mb.tube(CP(Rc+.12,a),CP(Rc+.12,a+2*A0/na),.09,5,steel); }
     for(const k of [-.62,0,.62]){ const a=A0*k,p=CP(Rc,a),t=clamp(atan2(Rc*sin(a),z0+Rc*cos(a)-zc),-Ph*.85,Ph*.85),q=LW(o,R*sin(t),zc+R*cos(t)); mb.tube(p,[q[0],yb0+1.6,q[1]],.05,4,steel); }
     for(const k of [-.5,.5]){ const p=CP(Rc*.6,A0*k*.5); LAMPS.push({x:p[0],z:p[2],y:p[1]-.6,r:10,c:LC.white}); } }
-  // the fountain: a round pool, two bowls above it, jets
-  { const [x,z]=myCivW(c,0,fv),y=hmAt(x,z),m=mainAt(x,z),d=detAt(x,z),stone={c:hex(0xe4dfd3),m:MAT.STONE},rim={c:hex(0xd8d2c4),m:MAT.STONE},water={c:[.12,.45,.5],m:MAT.POOL},jet={c:[.9,.95,1],m:MAT.GLOW,p:6},disc=(r,yy,k)=>myFlat(myCircle(r,k).map(([a,b])=>[x+a,z+b]),yy,water);
-    m.cyl(x,y-.5,z,Rf,Rf,1.15,32,stone,false); for(let i=0;i<32;i++){ const a=i/32*TAU,b=(i+1)/32*TAU,P=(r,t)=>[x+cos(t)*r,y+.65,z+sin(t)*r]; myUp(m,P(Rf-.35,a),P(Rf+.05,a),P(Rf+.05,b),P(Rf-.35,b),rim); }
-    disc(Rf-.3,y+.55,28); m.cyl(x,y+.5,z,.55,.45,1.3,12,stone); m.cyl(x,y+1.75,z,.45,1.9,.42,20,stone,false); disc(1.78,y+2.1,20);
-    m.cyl(x,y+2.05,z,.28,.22,.75,10,stone); m.cyl(x,y+2.75,z,.22,.8,.26,14,stone,false); disc(.7,y+2.97,14);
-    const arcOf=(a,b,h,r0,r1)=>{ for(let k=0;k<7;k++){ const t0=k/7,t1=(k+1)/7,P=t=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t)+h*4*t*(1-t),lerp(a[2],b[2],t)]; d.tube(P(t0),P(t1),lerp(r0,r1,t0),5,jet,lerp(r0,r1,t1)); } };
-    d.cyl(x,y+2.95,z,.09,.035,1.05,6,jet); d.blob(x,y+4.05,z,.28,.16,.28,jet,5,.35,0); d.cyl(x,y+.53,z,.95,.95,.06,12,{c:hex(0xe8f0f0),m:MAT.GLOW,p:3});
-    for(let i=0;i<6;i++){ const a=i/6*TAU+.3; arcOf([x,y+4,z],[x+cos(a)*.62,y+3,z+sin(a)*.62],.2,.045,.03); }   // kept low, under the name over the door
-    for(let i=0;i<8;i++){ const a=i/8*TAU; arcOf([x+cos(a)*Rf*.78,y+.6,z+sin(a)*Rf*.78],[x+cos(a)*2.05,y+.58,z+sin(a)*2.05],.9*(Rf*.78-2.05)+.3,.055,.045); }   // landing short of the lower bowl
-    VENTS.push({x,y:y+5.6,z,r:1,s:.5}); LAMPS.push({x,z,y:y+1.2,r:8,c:[.6,.85,1]});
+  // the fountain: a round pool, two bowls above it, and its water (36_water.js): a jet out of the top bowl opening into an
+  // umbrella, both bowls spilling over their rims, and a ring of jets arcing in from the pool's edge. The pool and the bowls
+  // are lined inside, a tiled floor and stone walls, for the clear water to show.
+  { const [x,z]=myCivW(c,0,fv),y=hmAt(x,z),m=mainAt(x,z),stone={c:hex(0xe4dfd3),m:MAT.STONE},rim={c:hex(0xd8d2c4),m:MAT.STONE},tile={c:hex(0x9ccfd2),m:MAT.FLOOR,p:4},lc=[.10,.24,.42];
+    const P=(r,t,yy)=>[x+cos(t)*r,yy,z+sin(t)*r],ring=(r0,r1,yy,n,o)=>{ for(let i=0;i<n;i++){ const a=i/n*TAU,b=(i+1)/n*TAU; myUp(m,P(r0,a,yy),P(r1,a,yy),P(r1,b,yy),P(r0,b,yy),o); } },
+      floor=(r,yy,n,o)=>{ for(let i=0;i<n;i++){ const a=i/n*TAU,b=(i+1)/n*TAU; m.tri([x,yy,z],P(r,b,yy),P(r,a,yy),o,[0,0],[cos(b)*r,sin(b)*r],[cos(a)*r,sin(a)*r]); } },
+      inner=(rb,yb,rt,yt,n,o)=>{ for(let i=0;i<n;i++){ const a=i/n*TAU,b=(i+1)/n*TAU; m.q(P(rb,a,yb),P(rb,b,yb),P(rt,b,yt),P(rt,a,yt),o,a*rt,0,b*rt,len2(rt-rb,yt-yb)); } };
+    let gm=-9; for(let a=-Rf;a<=Rf;a+=.3) for(let b=-Rf;b<=Rf;b+=.3) if(a*a+b*b<Rf*Rf) gm=max(gm,hmAt(x+a,z+b)-y); const yf=y+max(.08,gm+.05);   // the floor clears the ground everywhere
+    m.cyl(x,y-.5,z,Rf,Rf,1.15,32,stone,false); ring(Rf-.35,Rf+.05,y+.65,32,rim); inner(Rf-.35,yf,Rf-.35,y+.65,32,stone); floor(Rf-.35,yf,32,tile);
+    m.cyl(x,yf,z,.58,.45,y+1.8-yf,12,stone);                                                      // the pedestal, standing on the pool's floor
+    m.cyl(x,y+1.75,z,.45,1.9,.42,20,stone,false); ring(1.8,1.9,y+2.17,20,rim); inner(.5,y+1.93,1.8,y+2.17,20,stone); floor(.5,y+1.93,10,stone);
+    m.cyl(x,y+1.93,z,.28,.22,.87,10,stone); m.cyl(x,y+2.75,z,.22,.8,.26,14,stone,false); ring(.72,.8,y+3.01,14,rim); inner(.18,y+2.88,.72,y+3.01,14,stone); floor(.18,y+2.88,8,stone);
+    m.cyl(x,y+2.88,z,.055,.045,.13,8,{c:hex(0x8a7b5c),m:MAT.GLOSS,a:.5});                       // the brass nozzle
+    const pool=addPond(null,y+.52,'pool',{circle:[x,z,Rf-.33,32],far:150}),mid=addPond(null,y+2.1,'pool',{circle:[x,z,1.81,20],far:150}),top=addPond(null,y+2.97,'pool',{circle:[x,z,.73,14],far:150});
+    const H=1.1,vy=sqrt(2*WG*H); addJet([x,y+3,z],[0,vy,0],vy/WG*.97,{r0:.03,r1:.045,brk:.82,pond:top,splash:.6,R:.12,spray:0,lc});
+    addSheet([x,y+3+H,z],.04,1.3,.15,fallT(.15,y+3+H-(y+2.97)),{pond:top,n:6,brk:.5,splash:.45,R:.1,spray:.3,lc});        // the umbrella
+    addSheet([x,y+3.01,z],.8,.32,0,fallT(0,.91),{pond:mid,n:6,brk:.68,splash:.4,R:.12,spray:.25,lc});                  // over the top bowl's rim
+    addSheet([x,y+2.17,z],1.9,.4,0,fallT(0,1.65),{pond:pool,n:9,brk:.62,splash:.6,R:.16,spray:.5,lc});                 // and the lower one's
+    { const rn=Rf-.55,D=rn-2.3,hA=.55+.35*D,v=sqrt(2*WG*hA),T=2*v/WG,vh=D/T; for(let i=0;i<8;i++){ const a=i/8*TAU; addJet([x+cos(a)*rn,y+.53,z+sin(a)*rn],[-cos(a)*vh,v,-sin(a)*vh],T,{r0:.022,r1:.03,brk:.86,pond:pool,splash:.75,R:.14,spray:.55,lc}); } }
+    LAMPS.push({x,z,y:y+1.2,r:8,c:[.6,.85,1]});
     for(const yw of [0,PI/4]) addCol(x,z,Rf*.93,Rf*.93,yw,y-1,y+.8,'b'); K.circ.push([0,fv,Rf+.4]); c.ch.circ.push([x,z,Rf]); MY.civ[c.key+'F']={x,z,y}; }
   // the drive, with kerbs, in at one gate, round under the canopy and out at the other
   const top=vf-5.6,Rd=myRun([[-lg,vF(-lg)-.6],[-lg,top-6.6],[-lg+1.7,top-2.6],[-lg*.46,top-.4],[0,top],[lg*.46,top-.4],[lg-1.7,top-2.6],[lg,top-6.6],[lg,vF(lg)-.6]],5),Rw=Rd.map(p=>myCivW(c,p[0],p[1]));

@@ -2,7 +2,7 @@
 const GRAV=14, FLEET=[], VG=new Grid(32);               // every vehicle alive, and where it is this frame
 const GRIP=1.0, SLIP=.11;                               // how hard a tyre can push for the weight on it, and how far sideways it must be slipping (as a slope, about 6 degrees) before it pushes that hard
 const PAINTS=[0xc2452a,0xe6dac2,0x1f6a68,0xd69a22,0x742b36,0x2f4a66,0x24272a,0x7f9061,0xb3b2a8,0x93482a,0x47857c,0xece4d4,0x53382a,0x66777f,0xd9744a,0x8fb0aa];
-const LIVERY={taxi:[0x13807a,0xf0dfb4],warden:[0xf3eee2,0xe8641c],wardenvan:[0xf3eee2,0xe8641c],wardenboat:[0xf3eee2,0xe8641c],heli:[0xf3eee2,0xe8641c],ringbus:[0xd9542a,0xf1e6cc],bollard:[0xd6cdb9,0xefe8da],gannet:[0xc2452a,0xe6dac2],solfatara:[0x191c1e,0xff6a1f]};
+const LIVERY={taxi:[0x14a44f,0x14a44f],warden:[0xf3eee2,0xe8641c],wardenvan:[0xf3eee2,0xe8641c],wardenboat:[0xf3eee2,0xe8641c],heli:[0xf3eee2,0xe8641c],ringbus:[0xd9542a,0xf1e6cc],bollard:[0xd6cdb9,0xefe8da],gannet:[0xc2452a,0xe6dac2],solfatara:[0x191c1e,0xff6a1f]};
 const hash01=n=>{ const s=sin(n*127.1)*43758.5453; return s-floor(s); };
 let carSeq=0;
 class Car{
