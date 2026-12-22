@@ -49,7 +49,7 @@ function updateLaw(dt){ const L=LAW;
   for(let i=TEMP.length-1;i>=0;i--){ const q=TEMP[i]; if(len2(q.x-PL.x,q.z-PL.z)>160){ q.gone=true; if(q.col) q.col.gone=true; TEMP.splice(i,1); } }
   if(L.heli){ heliThink(L.heli,dt); } if(!L.heat){ L.pts=max(0,L.pts-dt*.04); return; } if(PL.dead) return;
   L.losT-=dt; if(L.losT<0){ L.losT=.22; let s=false; for(const c of L.units) if(!c.dead&&(c.ai||c.block)){ const d=len2(c.x-PL.x,c.z-PL.z); if(d<24||c.ai&&c.ai.los&&d<100||c.block&&d<45) s=true; } for(const p of L.foot) if(!p.down&&p.los&&len2(p.x-PL.x,p.z-PL.z)<60) s=true; const h=L.heli; if(h&&h.hp>0&&!h.leave&&!PL.roof&&len2(h.x-PL.x,h.z-PL.z)<75&&clearLine(h.x,h.y,h.z,PL.x,PL.y+1.2,PL.z)) s=true; L.seen=s; }
-  if(L.seen){ L.hid=0; L.lx=PL.x; L.lz=PL.z; } else { L.hid+=dt; if(L.hid>HIDE[L.heat]){ STAT.evaded=(STAT.evaded||0)+1; clearHeat('The wardens lost you'); return; } }
+  if(L.seen){ L.hid=0; L.lx=PL.x; L.lz=PL.z; } else { L.hid+=dt; if(L.hid>HIDE[L.heat]){ STAT.evaded=(STAT.evaded||0)+1; clearHeat('The cops lost you'); return; } }
   const want=[0,1,2,3,4,5][L.heat]; let act=0,men=0; for(const c of L.units) if(c.ai&&!c.block&&!c.dead) act++; for(const p of L.foot) if(!p.down) men++; L.spT-=dt; if(L.spT<0&&act<want&&act+men*.5<want+1){ L.spT=[0,5,3.4,2.4,2,1.6][L.heat]; spawnUnit(); }
   L.blockT-=dt; if(L.heat>=3&&L.blockT<0&&PL.car&&!PL.car.boat&&PL.car.speed>11){ L.blockT=24; roadblock(); }
   L.heliT=(L.heliT||0)-dt; if(L.heat>=4&&!L.heli&&L.heliT<0){ const a=R()*TAU; L.heli={x:PL.x+cos(a)*190,y:60,z:PL.z+sin(a)*190,vx:0,vy:0,vz:0,yaw:0,pitch:0,roll:0,ph:R()*6,hp:190,cd:1}; }
