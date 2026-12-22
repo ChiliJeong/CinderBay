@@ -8,11 +8,6 @@ const MY={};                                                                    
 const myR=(()=>{ let s=90210; return ()=>(s=s*16807%2147483647)/2147483647; })();  // its own dice: the city's own rolls are untouched
 const myPick=a=>a[floor(myR()*a.length)];
 
-// shop names as painted on the signs outside (by the same index as SIGNS; the shops keep their old names inside for now)
-const MY_SIGN_NAMES=['RESTORAN SELERA','AH SENG BAR','SPA URUT TRADISI','KOPITIAM LAMA','BULAN BAR','KEDAI TALI LIM','ROTI PANAS','TUKANG JAHIT RAJU','THE SIXTH BELL','DOBI LAVA','PIZZA BATU PANAS','KEDAI BUKU PELITA','BRINE & BARREL','PIANO WONG','KEDAI LILIN','NASI KANDAR BESTARI',
- 'KEDAI JAM TAN','BARANG LAMA','KOPI-O','IKAN SEGAR','MAGMA RECORDS','VELVET CRAB','TEH TARIK BIRU','TANGLUNG KERTAS','KEDAI PISAU','KEDAI PAYUNG','KLINIK GIGI','BANK PELABUHAN','KEDAI KASUT','KUNCI PENDUA','CAT BASAH','KUIH-MUIH',
- 'BAIKI RADIO','NELAYAN JAYA','KEDAI LOAK','SPA BELERANG','TIKET FERI','DURIAN MALAM','DOBI WAP','KUALI TEMBAGA','GIM BASALT','RUMAH TUMPANGAN','KLINIK HAIWAN','TEMBIKAR','BAR BAWAH TANAH','TIDE TABLES','NASI LEMAK CORNER','KEDAI RUNCIT','MUZIUM BUTANG','FARMASI MALAM','KEDAI GUNTING','KEDAI PERKAKAS'];
-
 // ---------------------------------------------------------------- sign art, in the lower half of the sign atlas
 const MYS={};                                                                        // name -> [u0,v0,u1,v1]
 function mySigns(g){
@@ -23,15 +18,15 @@ function mySigns(g){
   const box=(x,y,w,h,col)=>{ g.fillStyle=col; g.fillRect(x,y,w,h); },frame=(x,y,w,h,col,lw)=>{ g.strokeStyle=col; g.lineWidth=lw; g.strokeRect(x,y,w,h); };
   const lantern=(x,y,r)=>{ box(x-r*.45,y-r*1.12,r*.9,r*.24,'#e8b443'); box(x-r*.45,y+r*.88,r*.9,r*.24,'#e8b443'); g.fillStyle='#e0321c'; g.beginPath(); g.ellipse(x,y,r,r*.95,0,0,TAU); g.fill(); g.strokeStyle='rgba(110,8,0,.55)'; g.lineWidth=2; for(const k of [.35,.75]){ g.beginPath(); g.ellipse(x,y,r*k,r*.95,0,0,TAU); g.stroke(); } box(x-1.5,y+r*1.12,3,r*.75,'#e8b443'); };
   cell('gate',0,1024,1024,200,(w,h)=>{ box(0,0,w,h,'#8e140f'); frame(7,7,w-14,h-14,'#e8b443',6); frame(18,18,w-36,h-36,'#e8b443',2); lantern(100,96,44); lantern(w-100,96,44);
-    txt('灯笼街',`900 108px ${CJK}`,'#f6c95c',w/2,84,560); txt('JALAN TANGLUNG',`700 42px ${LAT}`,'#f6c95c',w/2,160,600); });
+    txt('灯笼街',`900 108px ${CJK}`,'#f6c95c',w/2,84,560); txt('LANTERN STREET',`700 42px ${LAT}`,'#f6c95c',w/2,160,600); });
   cell('mamak',0,1224,1024,120,(w,h)=>{ box(0,0,w,h,'#f7c51e'); box(0,84,w,36,'#0f7a3c'); box(0,80,w,4,'#c3161c'); frame(3,3,w-6,h-6,'#c3161c',4);
-    txt('RESTORAN SINAR MAJU',`900 68px ${BIG}`,'#c3161c',w/2,44,960); txt('NASI KANDAR  •  ROTI CANAI  •  TEH TARIK  •  BUKA 24 JAM',`700 26px ${LAT}`,'#ffffff',w/2,103,980); });
+    txt(MY_MAMAK.toUpperCase(),`900 68px ${BIG}`,'#c3161c',w/2,44,960); txt('ROTI CANAI  •  NASI LEMAK  •  TEH TARIK  •  OPEN 24 HOURS',`700 26px ${LAT}`,'#ffffff',w/2,103,980); });
   cell('menu',1024,1024,512,256,(w,h)=>{ box(0,0,w,h,'#1d3b2a'); frame(6,6,w-12,h-12,'#c9a45a',4); txt('MENU',`900 40px ${BIG}`,'#f6e7c1',w/2,34);
-    [['ROTI CANAI','1.50'],['ROTI TELUR','2.50'],['NASI LEMAK','3.50'],['MEE GORENG','6.50'],['TEH TARIK','2.20'],['KOPI-O','1.80'],['MILO AIS','3.00'],['LIMAU AIS','2.50']].forEach(([n,p],i)=>{ const x=i<4?24:268,y=84+(i%4)*42; g.textAlign='left'; txt(n,`600 28px ${LAT}`,'#f2ead8',x,y); g.textAlign='right'; txt('RM '+p,`600 28px ${LAT}`,'#ffd98e',x+222,y); g.textAlign='center'; }); });
+    MY_MENU.forEach((m,i)=>{ const x=i<4?24:268,y=84+(i%4)*42; g.textAlign='left'; txt(m.n.toUpperCase(),`600 28px ${LAT}`,'#f2ead8',x,y,180); g.textAlign='right'; txt(fmtMoney(m.p),`600 28px ${LAT}`,'#ffd98e',x+222,y); g.textAlign='center'; }); });   // the same dishes and prices as the waiter's menu (23m_mamak.js)
   cell('tv',1536,1024,256,144,(w,h)=>{ for(let i=0;i<8;i++) box(i*32,0,32,h,i%2?'#2f8f3a':'#38a043'); g.strokeStyle='rgba(255,255,255,.85)'; g.lineWidth=2; g.strokeRect(10,10,w-20,h-20); g.beginPath(); g.moveTo(w/2,10); g.lineTo(w/2,h-10); g.stroke(); g.beginPath(); g.arc(w/2,h/2,20,0,TAU); g.stroke();
     for(let i=0;i<14;i++){ g.fillStyle=i%2?'#d8241c':'#f2f2f2'; g.beginPath(); g.arc(24+(i*67)%208,22+(i*41)%100,4,0,TAU); g.fill(); } box(8,8,74,20,'rgba(10,20,40,.85)'); txt('2 - 1',`700 16px ${LAT}`,'#fff',45,19); });
   ['茶室','金铺','药材','布庄','酒家','饼家','福','当铺'].forEach((t,i)=>cell('ban'+i,1024+i*64,1280,64,256,(w,h)=>{ box(0,0,w,h,'#b3171a'); frame(4,4,w-8,h-8,'#e8b443',3); const c=[...t]; c.forEach((ch,k)=>txt(ch,`900 ${c.length===1?54:46}px ${CJK}`,'#f6c95c',w/2,h/2+(k-(c.length-1)/2)*60,56)); }));
-  cell('kembar',0,1384,512,96,(w,h)=>{ box(0,0,w,h,'#d9dde1'); frame(5,5,w-10,h-10,'#7d858c',3); txt('MENARA KEMBAR',`800 52px ${LAT}`,'#2a3038',w/2,50,470); });
+  cell('kembar',0,1384,512,96,(w,h)=>{ box(0,0,w,h,'#d9dde1'); frame(5,5,w-10,h-10,'#7d858c',3); txt('TWIN TOWERS',`800 52px ${LAT}`,'#2a3038',w/2,50,470); });
   myCivSigns(g,cell,txt,box,frame,LAT);                                          // the police station's and the hospitals' (23l_civic.js)
 }
 
@@ -344,8 +339,8 @@ function myMamak(){
   const f=LW(o,0,HZ+.3),yg=groundAt(f[0],f[1]).y,mb=mainAt(o.x,o.z),db=detAt(o.x,o.z),seed=13,col=hex(0xf0e2b8);
   let lo=1e9,hi=-1e9; for(let a=-1;a<=1.001;a+=.25) for(let b=-1;b<=1.001;b+=.25){ const p=LW(o,a*HX,b*HZ),h=hmAt(p[0],p[1]); lo=min(lo,h,groundAt(p[0],p[1]).y); hi=max(hi,h); }
   const yf=max(yg,hi+.06),y0=min(lo,yg)-.8,FL=yf+4.0;                               // the shop floor sits clear of any bump in the ground
-  MY.mamak={o,yg,yf,ax}; o.h=11.6; claim(o); BLD.push(o);
-  { const fp=LW(o,0,HZ+3),sp=LW(o,ax*(HX+2),0); POI.mamak={key:'mamak',x:fp[0],z:fp[1],y:yg,yaw:o.yaw,b:o,name:'RESTORAN SINAR MAJU'}; POI.mamak2={key:'mamak2',x:sp[0],z:sp[1],y:yg,yaw:o.yaw}; }   // keeps street trees and lamps off the tables and the signs
+  MY.mamak={o,yg,yf,ax,tables:[],urns:[]}; o.h=11.6; claim(o); BLD.push(o);
+  { const fp=LW(o,0,HZ+3),sp=LW(o,ax*(HX+2),0); POI.mamak={key:'mamak',x:fp[0],z:fp[1],y:yg,yaw:o.yaw,b:o,name:MY_MAMAK}; POI.mamak2={key:'mamak2',x:sp[0],z:sp[1],y:yg,yaw:o.yaw}; }   // keeps street trees and lamps off the tables and the signs
   const wall={c:hex(0xf4efe4)},tiles={c:hex(0xd6e9dc),m:MAT.TILE},post={c:hex(0xe8dcc0)},steel={c:hex(0xb8bcc0),m:MAT.GLOSS,a:.5},dark={c:hex(0x2b2b2d)},gy=(x,z)=>groundAt(x,z).y;
   // the shophouse above: a sign band, then two floors of windows and a parapet roof
   lbox(mb,o,0,FL,0,HX,1.4,HZ,{c:col}); walls(mb,o,HX,HZ,0,0,FL+1.4,FL+1.4+2*3.1+.75,FL+1.4-3.1,0,col,3,0,seed); flatTop(mb,o,HX,HZ,0,0,FL+1.4+2*3.1,.75,hex(0x9d958a)); roofKit(o,HX,HZ,0,0,FL+1.4+2*3.1,false);
@@ -358,7 +353,7 @@ function myMamak(){
   // the counter along the back: steel, a glass case of curries, the tea urns, the menu over it
   lbox(db,o,-ax*1.0,yf,-HZ+.75,4.2,.95,.42,steel); lbox(db,o,-ax*1.6,yf+.95,-HZ+.72,2.6,.5,.36,{c:hex(0xcfe6ee),m:MAT.GLOSS,a:.85});
   [0xc9762b,0x8a3b1f,0xe0b13a,0x5d7a2a,0xb8452a,0xf2e6c9,0x9a5a2a,0xd9a62e].forEach((c,i)=>lbox(db,o,-ax*(3.6-i*.62),yf+.97,-HZ+.72,.26,.06,.22,{c:hex(c)}));
-  for(let i=0;i<3;i++){ const p=LW(o,ax*(1.6+i*.62),-HZ+.72); db.cyl(p[0],yf+.95,p[1],.24,.22,.55,12,steel); db.cyl(p[0],yf+1.5,p[1],.1,.1,.08,8,dark); }
+  for(let i=0;i<3;i++){ const p=LW(o,ax*(1.6+i*.62),-HZ+.72); db.cyl(p[0],yf+.95,p[1],.24,.22,.55,12,steel); db.cyl(p[0],yf+1.5,p[1],.1,.1,.08,8,dark); MY.mamak.urns.push([p[0],yf+1.6,p[1]]); }
   myBoard(db,o,-ax*1.0,-HZ+.32,yf+2.25,2.6,1.3,MYS.menu,40,1);
   // the telly on the party wall, the football on
   { const p=LW(o,-ax*(HX-.34),-1.5),fx=ax*o.c,fz=-ax*o.s; db.box(p[0],yf+2.55,p[1],.06,.95,.85,dark,o.yaw); myBoardW(db,p[0]+fx*.07,yf+2.62,p[1]+fz*.07,fx,fz,1.6,.82,MYS.tv,70); }
@@ -366,8 +361,12 @@ function myMamak(){
   for(const lx of [-3,0,3]) for(const lz of [-3.5,0,3.5]){ lbox(db,o,lx,FL-.12,lz,.05,.06,.62,{c:hex(0xe8e8e8)}); lbox(db,o,lx,FL-.16,lz,.035,.04,.58,{c:[1,1,.96],m:MAT.GLOW,p:70}); }
   for(const [lx,lz] of [[-1.5,-1.8],[1.5,-1.8],[-1.5,2.2],[1.5,2.2]]){ const p=LW(o,lx,lz); db.cyl(p[0],FL-.55,p[1],.02,.02,.55,4,dark); db.cyl(p[0],FL-.65,p[1],.14,.12,.12,10,{c:hex(0xe9e6df)}); for(let i=0;i<3;i++) db.box(p[0],FL-.6,p[1],.62,.012,.06,{c:hex(0xe9e6df)},o.yaw+i*TAU/3+.4+lx); }
   for(const lz of [-2.5,3]){ const p=LW(o,0,lz); LAMPS.push({x:p[0],z:p[1],y:FL-.5,r:10,c:LC.white}); }
-  // the roti stall at the corner, out front
-  { const p=LW(o,ax*(HX-1.3),HZ+1.1),y=gy(p[0],p[1]); db.box(p[0],y,p[1],.75,.9,.5,steel,o.yaw); db.cyl(p[0],y+.9,p[1],.46,.46,.05,16,dark); db.box(p[0],y+.9,p[1],.7,.02,.5,{c:hex(0xcfc6b4)},o.yaw); }
+  // the roti stall at the corner, out front: the griddle, a tray of dough balls waiting in their oil and a stack of finished roti
+  // (the roti man and his spinning dough are in 23m_mamak.js)
+  { const p=LW(o,ax*(HX-1.3),HZ+1.1),y=gy(p[0],p[1]),L=(u,v)=>LW(o,ax*(HX-1.3+u),HZ+1.1+v); db.box(p[0],y,p[1],.75,.9,.5,steel,o.yaw); db.cyl(p[0],y+.9,p[1],.46,.46,.05,16,dark); db.box(p[0],y+.9,p[1],.7,.02,.5,{c:hex(0xcfc6b4)},o.yaw);
+    { const [x,z]=L(-.6,0); db.box(x,y+.92,z,.11,.03,.36,steel,o.yaw); for(let i=0;i<6;i++){ const [bx,bz]=L(-.6+(i%2-.5)*.1,-.27+floor(i/2)*.27); db.cyl(bx,y+.94,bz,.042,.026,.045,8,{c:hex(0xf1e6cf)}); } }
+    const [sx,sz]=L(.6,.05); db.cyl(sx,y+.92,sz,.12,.13,.012,12,steel); for(let i=0;i<4;i++) db.box(sx,y+.932+i*.02,sz,.09,.018,.09,{c:hex(i%2?0xd9a95a:0xe3b76a)},o.yaw+i*.4);
+    MY.mamak.stall={x:p[0],z:p[1],y:y+.9,sx,sz}; }
   // the signboard, on both street faces
   myBoard(mb,o,0,HZ+.05,FL+.05,2*HX-.3,1.3,MYS.mamak,80,1);
   { const s=mkObb(o.x,o.z,HZ,HX,o.yaw+ax*PI/2); myBoard(mb,s,0,HX+.05,FL+.05,2*HZ-.3,1.3,MYS.mamak,80,1); awning(db,s,1.5,FL-.05,HX+.05,2*HZ-5,1.6,hex(0x1f6b3a)); }
@@ -375,8 +374,8 @@ function myMamak(){
   // tables and plastic chairs: packed inside, and a row out on the avenue pavement under the awning
   const CH=[0xc8352b,0x2f5fa8,0x3c8a4e,0xe08a2c,0xe8e4da,0xc8352b,0x2f5fa8].map(hex);
   const chair=(x,y,z,yw,c)=>{ const m={c}; db.box(x,y+.42,z,.21,.035,.21,m,yw); for(const [a,b] of [[-.17,-.17],[.17,-.17],[.17,.17],[-.17,.17]]){ const q=[x+a*cos(yw)+b*sin(yw),z-a*sin(yw)+b*cos(yw)]; db.box(q[0],y,q[1],.018,.43,.018,m,yw); } const bq=[x-.2*sin(yw),z-.2*cos(yw)]; db.box(bq[0],y+.45,bq[1],.21,.4,.018,m,yw); };
-  const table=(lx,lz,out)=>{ const p=LW(o,lx,lz),y=out?gy(p[0],p[1]):yf,yw=o.yaw+(myR()-.5)*.25; db.box(p[0],y+.72,p[1],.4,.035,.4,{c:hex(0xdcd8cf),m:MAT.GLOSS,a:.3},yw); db.cyl(p[0],y,p[1],.04,.04,.72,6,steel); db.cyl(p[0],y,p[1],.25,.22,.04,10,steel);
-    for(let i=0;i<4;i++){ if(myR()<.12) continue; const a=yw+i*PI/2,d=.62+myR()*.08; chair(p[0]+sin(a)*d,y,p[1]+cos(a)*d,a+PI+(myR()-.5)*.5,myPick(CH)); }
+  const table=(lx,lz,out)=>{ const p=LW(o,lx,lz),y=out?gy(p[0],p[1]):yf,yw=o.yaw+(myR()-.5)*.25,T={x:p[0],z:p[1],y,out,ch:[]}; MY.mamak.tables.push(T); db.box(p[0],y+.72,p[1],.4,.035,.4,{c:hex(0xdcd8cf),m:MAT.GLOSS,a:.3},yw); db.cyl(p[0],y,p[1],.04,.04,.72,6,steel); db.cyl(p[0],y,p[1],.25,.22,.04,10,steel);
+    for(let i=0;i<4;i++){ if(myR()<.12) continue; const a=yw+i*PI/2,d=.62+myR()*.08,x=p[0]+sin(a)*d,z=p[1]+cos(a)*d,cy=a+PI+(myR()-.5)*.5; chair(x,y,z,cy,myPick(CH)); T.ch.push({x,z,y,yaw:cy,h:.455,T,kind:'chair'}); }   // each chair a seat (23m_mamak.js)
     if(myR()<.7){ const g=[p[0]+(myR()-.5)*.4,p[1]+(myR()-.5)*.4]; db.cyl(g[0],y+.755,g[1],.04,.045,.13,8,{c:hex(myR()<.5?0xb87a3a:0xe9dcc2),m:MAT.GLOSS,a:.4}); } };
   for(let i=0;i<4;i++) for(let j=0;j<4;j++) table(ax*(HX-1.5-i*2.25),HZ-1.5-j*2.4,false);
   for(let i=0;i<4;i++) table(ax*(HX-1.6-i*2.7)-(i===0?ax*.6:0),HZ+1.6+(i===0?.4:0)+(yf-yg>.08?.3*ceil((yf-yg)/.18):0),true);

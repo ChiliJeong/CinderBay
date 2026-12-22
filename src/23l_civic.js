@@ -263,7 +263,7 @@ function myCivSigns(g,cell,txt,box,frame,LAT){ const BLUE='#1d4fa3';
   cell('policeV',1536,1168,128,512,(w,h)=>{ box(0,0,w,h,'#161d2e'); [...'POLICE'].forEach((ch,i)=>txt(ch,`800 76px ${LAT}`,'#f4f7ff',w/2,52+i*82,110)); });
   cell('hosp',0,1608,1024,112,(w,h)=>{ box(0,0,w,h,'#f6f6f2'); txt('ST. ELMO HOSPITAL',`800 88px ${LAT}`,BLUE,w/2,60,990); });
   cell('hsign',1664,1168,256,320,(w,h)=>{ box(0,0,w,h,BLUE); frame(5,5,w-10,h-10,'#ffffff',3); g.fillStyle='#ffffff'; g.beginPath(); g.roundRect(68,22,120,120,16); g.fill(); txt('H',`900 104px ${LAT}`,BLUE,w/2,86);
-    txt('HOSPITAL',`800 40px ${LAT}`,'#ffffff',w/2,180,220); txt('ST. ELMO',`800 40px ${LAT}`,'#ffffff',w/2,222,220); box(14,256,w-28,48,'#f2c230'); txt('KECEMASAN 24 JAM',`700 26px ${LAT}`,'#13306b',w/2,281,214); });
+    txt('ST. ELMO',`800 40px ${LAT}`,'#ffffff',w/2,180,220); txt('HOSPITAL',`800 40px ${LAT}`,'#ffffff',w/2,222,220); box(14,256,w-28,48,'#f2c230'); txt('EMERGENCY 24 HOURS',`700 26px ${LAT}`,'#13306b',w/2,281,214); });
   // the city's own flag (made up): a volcano over a white wave on teal
   cell('flagCB',1280,1536,256,128,(w,h)=>{ box(0,0,w,h,'#1f6f73'); g.fillStyle='#e8893a'; g.beginPath(); g.moveTo(60,104); g.lineTo(112,40); g.lineTo(144,40); g.lineTo(196,104); g.fill();
     g.fillStyle='#c8352b'; g.beginPath(); g.moveTo(112,40); g.lineTo(144,40); g.lineTo(137,53); g.lineTo(128,46); g.lineTo(119,54); g.fill(); box(0,104,w,24,'#f4efe4'); g.strokeStyle='#1f6f73'; g.lineWidth=5; g.beginPath(); for(let x=0;x<=w;x+=4) x?g.lineTo(x,116+4*sin(x/14)):g.moveTo(x,116); g.stroke(); });
