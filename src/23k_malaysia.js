@@ -1,5 +1,5 @@
 // ============================================================ Malaysian landmarks, a prototype: twin towers joined by a sky
-// bridge on one shared mall, with a park and a lake behind them, a faceted supertall with a long spire, a lantern market street
+// bridge on one shared mall, with a park and a lake behind them, a lantern market street
 // under a green canopy, and a corner mamak with its tables out on the pavement; and round the towers a less boxy downtown, with
 // a curved road, diagonal streets and towers that are not all boxes. Built right after the other landmarks and before the specials and the shops take their lots,
 // so all of those keep clear of these.
@@ -32,7 +32,6 @@ function mySigns(g){
     for(let i=0;i<14;i++){ g.fillStyle=i%2?'#d8241c':'#f2f2f2'; g.beginPath(); g.arc(24+(i*67)%208,22+(i*41)%100,4,0,TAU); g.fill(); } box(8,8,74,20,'rgba(10,20,40,.85)'); txt('2 - 1',`700 16px ${LAT}`,'#fff',45,19); });
   ['茶室','金铺','药材','布庄','酒家','饼家','福','当铺'].forEach((t,i)=>cell('ban'+i,1024+i*64,1280,64,256,(w,h)=>{ box(0,0,w,h,'#b3171a'); frame(4,4,w-8,h-8,'#e8b443',3); const c=[...t]; c.forEach((ch,k)=>txt(ch,`900 ${c.length===1?54:46}px ${CJK}`,'#f6c95c',w/2,h/2+(k-(c.length-1)/2)*60,56)); }));
   cell('kembar',0,1384,512,96,(w,h)=>{ box(0,0,w,h,'#d9dde1'); frame(5,5,w-10,h-10,'#7d858c',3); txt('MENARA KEMBAR',`800 52px ${LAT}`,'#2a3038',w/2,50,470); });
-  cell('puncak',512,1384,512,96,(w,h)=>{ box(0,0,w,h,'#1f2a33'); frame(5,5,w-10,h-10,'#9fb3c2',3); txt('MENARA PUNCAK',`800 52px ${LAT}`,'#e8eef2',w/2,50,470); });
   myCivSigns(g,cell,txt,box,frame,LAT);                                          // the police station's and the hospitals' (23l_civic.js)
 }
 
@@ -50,10 +49,9 @@ function myBoard(mb,o,lx,lz,y,w,h,uv,glow=70,f=1){ const p=LW(o,lx,lz); myBoardW
 function myTwoSided(mb,a,b,c,d,top,bot){ const up=(b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2])>0; if(up){ mb.q(a,b,c,d,top); mb.q(d,c,b,a,bot); } else { mb.q(d,c,b,a,top); mb.q(a,b,c,d,bot); } }
 // how far a point is from the nearest road's pavement edge
 function myClear(x,z){ let m=1e9; EG.each(x-140,z-140,x+140,z+140,e=>{ const s=clamp((x-e.a.x)*e.dx+(z-e.a.z)*e.dz,0,e.len),d=len2(e.a.x+e.dx*s-x,e.a.z+e.dz*s-z)-(e.hw+e.sw); if(d<m) m=d; }); return m; }
-function myOpen(deg,r,search){ const [cx,cz]=pol(deg,r); let best=null; for(let dx=-search;dx<=search;dx+=2) for(let dz=-search;dz<=search;dz+=2){ const x=cx+dx,z=cz+dz,c=myClear(x,z)-len2(dx,dz)*.02; if(!best||c>best[2]) best=[x,z,c]; } return best; }
 function myFoot(x,z,r,h,round=true){ const o=mkObb(x,z,r,r,0); o.h=h; o.round=round; claim(o); BLD.push(o); return o; }
 
-function buildMalaysia(){ if(!INST.palm) myPalmType(); myKLCC(); myConvention(); myCrescent(); mySupertall(); myLanternStreet(); myMamak(); myPark(); myCityTowers(); }
+function buildMalaysia(){ if(!INST.palm) myPalmType(); myKLCC(); myConvention(); myCrescent(); myLanternStreet(); myMamak(); myPark(); myCityTowers(); }
 
 // ================================================================ KLCC: the twin towers' block
 // Both towers stand on one shared mall, one a little ahead of the other, with a park and a lake behind them and no street
@@ -298,28 +296,6 @@ function myCityTowers(){
     let f=0; for(const [n,s] of [[3,1.12],[26,1],[5,.88],[3,.74]]){ const P=ell(14*s,9.5*s),a=yg+f*fh; myWalls(mb,P,x,z,f?a:y0,a+n*fh,a,f?7:2,f?col:hex(0xbdb6a8),n,111+f,f?0:1,fh); myCap(mb,P,x,z,a+n*fh,hex(0x6d6a65)); f+=n; }
     const yt=yg+f*fh; mb.tube([x,yt,z],[x,yt+22,z],.3,5,{c:hex(0xd9dee3)}); mb.box(x,yt+22,z,.2,.4,.2,{c:[1,.1,.05],m:MAT.BLINK,s:23});
     const o=mkObb(x,z,15.7,10.7,yaw); claim(o); addCol(x,z,14*.8,9.5*.8,yaw,y0-1,yt,'b'); addCol(x,z,15.7,10.7,yaw,y0-1,yg+3*fh,'b'); o.h=f*fh; BLD.push(o); MY.ell={x,z,y:yg}; } }
-}
-
-// ---------------------------------------------------------------- the supertall at the head of the lantern street: faceted glass, a long spire
-function mySupertall(){
-  const at=myOpen(315,553,18); if(!at){ console.warn('no room for the supertall'); return; }
-  const [x,z,clr]=at,P=min(23,clr-1.5),R0=min(18.5,P-3.5),yaw=atan2(x,z),yg=hmAt(x,z),y0=yg-1.5,mb=mainAt(x,z),seed=77,glass=hex(0x7d93a6),shine={c:hex(0xdfe5ea),m:MAT.GLOSS,a:.45};
-  myBig(x,z); MY.tall={x,z,y:yg,P,R0};
-  // the podium: a mall of four floors
-  const face=1.5*PI-yaw,Pp=myCircle(P,8,face+PI/8); myWalls(mb,Pp,x,z,y0,yg+4*MYF+.5,yg,1,hex(0x3a4a52),4,seed,1); myCap(mb,Pp,x,z,yg+4*MYF+.5,hex(0x6d6a65));
-  myBoardW(mb,x+cos(face)*(P*cos(PI/8)+.06),yg+5.2,z+sin(face)*(P*cos(PI/8)+.06),cos(face),sin(face),10,1.9,MYS.puncak,90);
-  // the tower: twelve sides, every other corner set back, flipping each band, so the glass breaks into diamonds
-  const N=12,K=10,H=315,yB=yg+4*MYF,rad=t=>R0*(1-.42*pow(t,1.35)),U=5;
-  const ring=(i,y,r)=>{ const out=[]; for(let j=0;j<=N;j++){ const a=yaw-j*TAU/N,f=((i+j)&1)?.9:1; out.push([x+cos(a)*r*f,y,z+sin(a)*r*f]); } return out; };
-  const rings=[]; for(let i=0;i<=K;i++) rings.push({y:yB+H*i/K,P:ring(i,yB+H*i/K,rad(i/K))});
-  const top=rad(1); for(const [dy,f] of [[9,.72],[17,.44],[24,.2]]){ const i=rings.length; rings.push({y:yB+H+dy,P:ring(i,yB+H+dy,top*f)}); }
-  for(let i=0;i<rings.length-1;i++){ const lo=rings[i],hi=rings[i+1],vb=i<K/2?yB:yB+H/2,mat={c:glass,m:MAT.FACADE,s:seed+i,p:1,q:63<<2},V=y=>(y-vb)/MYF;
-    for(let j=0;j<N;j++){ const A=lo.P[j],B=lo.P[j+1],C=hi.P[j+1],Dd=hi.P[j],ua=[j*U,V(A[1])],ub=[(j+1)*U,V(B[1])],uc=[(j+1)*U,V(C[1])],ud=[j*U,V(Dd[1])];
-      if(((i+j)&1)===0){ mb.tri(A,B,C,mat,ua,ub,uc); mb.tri(A,C,Dd,mat,ua,uc,ud); } else { mb.tri(A,B,Dd,mat,ua,ub,ud); mb.tri(B,C,Dd,mat,ub,uc,ud); } } }
-  const last=rings[rings.length-1]; for(let j=0;j<N;j++) mb.tri([x,last.y,z],last.P[j],last.P[j+1],{c:hex(0x9aa4ad)});
-  const ys=last.y; mb.tube([x,ys-3,z],[x,ys+95,z],top*.2*.95,8,shine,.18); for(const [dy,r] of [[8,1.6],[22,1.2],[40,.8]]) mb.cyl(x,ys+dy,z,r,r,.4,10,shine); mb.box(x,ys+95,z,.25,.5,.25,{c:[1,.1,.05],m:MAT.BLINK,s:21});
-  for(const yw of [0,PI/4]) addCol(x,z,P*.92,P*.92,yaw+yw,y0-1,yB,'b'); addCol(x,z,R0*.8,R0*.8,yaw,yB,ys,'b');
-  myFoot(x,z,P,(ys-yg));
 }
 
 // ---------------------------------------------------------------- the lantern street: the Saltmarket lane at 315 degrees

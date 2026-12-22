@@ -1,7 +1,7 @@
 // ============================================================ the police station and the two hospitals, each alone on a whole
 // block (a prototype, after the photos the user sent). Each keeps the block inside its pavements to itself: the ground is
 // levelled under a lawn, a fence runs round it with gates in it, and there is a car park. The police station is a low glass
-// front under a navy band with the name on it, a tall dark pillar at the corner with POLICE down it, and three flags on the
+// front under a navy band with the name on it, a tall dark pillar at the corner with POLICE down it, and two flags on the
 // lawn. The hospitals are a white block with a curved front rising over the door and wings set back at an angle, the name in
 // blue, a glass canopy over the drop-off, and a fountain in the middle of the drive.
 
@@ -135,7 +135,7 @@ function myCivic(key,sp){ const c=MY_CIV.find(q=>q.key===key); if(!c||!c.P||c.yp
 
 // ---------------------------------------------------------------- the police station
 // Low and wide: glass all along the ground floor, the floor above in a navy band that juts out over the front with the name
-// on it, a tall dark pillar at one corner with POLICE down it, blue light along the band. Three flags on the lawn in front, a
+// on it, a tall dark pillar at one corner with POLICE down it, blue light along the band. Two flags on the lawn in front, a
 // hedge along the fence, and at the other end of the block the car park, in past a guard hut and a barrier, with police cars.
 function myPolice(c,sp){ const W=26,D=15,vf=14,K=c.K,vF=u=>myCivDepth(c,u)[0];
   const ub=myCivSpan(c,vf+D)[1]-4.6-W/2,o=myCivObb(c,ub,vf+D/2,W/2,D/2),spec={w:W,d:D,fl:2,st:1,col:hex(0xdfe5ea),shop:0,roof:'flat'};
@@ -161,8 +161,8 @@ function myPolice(c,sp){ const W=26,D=15,vf=14,K=c.K,vF=u=>myCivDepth(c,u)[0];
   K.rect.push([ub-hx-1.5,vf-4.2,ub+hx+2.8,vf+.5],[ub-1.7,vF(ub)-1,ub+1.7,vf-4.2]); c.ch.fill.push(myCivPoly(c,ub-1.7,vF(ub),ub+1.7,vf),myCivPoly(c,ub-hx-1.5,vf-4.2,ub+hx+2.8,vf));
   myCivGate(c,ub,vF(ub)+.35,1.8);
   { const [x,z]=myCivW(c,ub+2.5,vF(ub+2.5)+1.1),y=hmAt(x,z),m=mainAt(x,z); m.cyl(x,y,z,.07,.07,2.5,6,{c:hex(0x2b2f36)}); m.box(x,y+2.5,z,.2,.36,.2,{c:[.2,.45,1],m:MAT.GLOW,p:70},myCivYaw(c,0,-1)); m.box(x,y+2.86,z,.24,.06,.24,{c:hex(0x2b2f36)},myCivYaw(c,0,-1)); LAMPS.push({x,z,y:y+2.7,r:6,c:[.35,.55,1]}); }
-  // three flags on the lawn: the city's, the country's in the middle and tallest, the police's
-  [[MYS.flagCB,9.2],[MYS.flagMY,10.8],[MYS.flagPol,9.2]].forEach(([uv,H],k)=>myFlag(c,ub+4.4+k*3.3,6.2,H,uv,1));
+  // two flags on the lawn: the city's and the police's
+  [[MYS.flagCB,9.6],[MYS.flagPol,9.6]].forEach(([uv,H],k)=>myFlag(c,ub+5.9+k*3.6,6.2,H,uv,1));
   // the car park: the drive in from the avenue past the hut and the barrier, bays down one side or both
   const back=min(...[4,10,16].map(u=>myCivDepth(c,ub-W/2-u)[1]).filter(v=>v>0&&v<1e8)),v0=2.6,v1=back-c.bank-.8,s0=max(myCivSpan(c,v0)[0],myCivSpan(c,v1)[0])+1.1,lim=ub-hx-1.4,two=lim-s0>=16.5,ua=two?(s0+lim)/2:s0+8.25,asph={c:hex(0x555555),m:MAT.JUNC},vb=v0+5.2;
   myCivRect(c,ua-3.4,vF(ua)-.6,ua+3.4,v1+.4,asph,.07); myCivRect(c,ua-8.5,vb-1.4,ua-3.4,v1+.4,asph,.07); if(two) myCivRect(c,ua+3.4,vb-1.4,ua+8.5,v1+.4,asph,.07);
@@ -235,7 +235,7 @@ function myHosp(c,sp){ const big=!!c.big,{W,D,FL,vf,Lw,Dw,lg,Rf,fv}=MY_HSZ[c.big
   const pave={c:hex(0xc4bdb0),m:MAT.PAVE}; myCivRect(c,-hx+1,top+3.3,hx-1,vf,pave,.07); myCivRing(c,0,fv,Rf+.25,Rf+2.1,pave); myCivRect(c,-1.2,vF(0)-.5,1.2,fv-Rf-.3,pave); myCivRect(c,-1.2,fv+Rf+.3,1.2,top-3.2,pave);
   K.rect.push([-hx+1,top+3,hx-1,vf+.5],[-1.3,vF(0)-1,1.3,top]); K.circ.push([0,fv,Rf+2.2]); c.ch.fill.push(myCivPoly(c,-hx+1,top+3.3,hx-1,vf),myCivPoly(c,-1.2,vF(0),1.2,top)); myCivGate(c,0,vF(0)+.35,1.6);
   // flags on one lawn, the sign with the H on the other
-  [[MYS.flagCB,9.2],[MYS.flagMY,10.8],[MYS.flagH,9.2]].forEach(([uv,H],k)=>myFlag(c,-(lg+5.2+k*3.3),fv+1.4,H,uv,-1));
+  [[MYS.flagCB,9.6],[MYS.flagH,9.6]].forEach(([uv,H],k)=>myFlag(c,-(lg+6.7+k*3.6),fv+1.4,H,uv,-1));
   { const g=myCivObb(c,lg+6.4,vF(lg+6.4)+3.4,1.2,.3),y=hmAt(g.x,g.z),m=mainAt(g.x,g.z); lbox(m,g,0,y-.3,0,1.2,3.3,.3,{c:hex(0x1d4fa3)}); lbox(m,g,0,y-.3,0,1.35,.5,.4,{c:hex(0xd8d2c4),m:MAT.STONE});
     myBoard(m,g,0,.31,y+.45,2,2.5,MYS.hsign,80,1); myBoard(m,g,0,-.31,y+.45,2,2.5,MYS.hsign,80,-1); addCol(g.x,g.z,1.2,.3,g.yaw,y-1,y+3,'b'); K.obb.push(g); }
   // the car park behind: an aisle in from the side street whose road is nearest the block's own level, bays along the back
@@ -264,9 +264,6 @@ function myCivSigns(g,cell,txt,box,frame,LAT){ const BLUE='#1d4fa3';
   cell('hosp',0,1608,1024,112,(w,h)=>{ box(0,0,w,h,'#f6f6f2'); txt('ST. ELMO HOSPITAL',`800 88px ${LAT}`,BLUE,w/2,60,990); });
   cell('hsign',1664,1168,256,320,(w,h)=>{ box(0,0,w,h,BLUE); frame(5,5,w-10,h-10,'#ffffff',3); g.fillStyle='#ffffff'; g.beginPath(); g.roundRect(68,22,120,120,16); g.fill(); txt('H',`900 104px ${LAT}`,BLUE,w/2,86);
     txt('HOSPITAL',`800 40px ${LAT}`,'#ffffff',w/2,180,220); txt('ST. ELMO',`800 40px ${LAT}`,'#ffffff',w/2,222,220); box(14,256,w-28,48,'#f2c230'); txt('KECEMASAN 24 JAM',`700 26px ${LAT}`,'#13306b',w/2,281,214); });
-  // the national flag: fourteen red and white stripes, a blue canton with a yellow crescent and a fourteen-point star
-  cell('flagMY',1024,1536,256,128,(w,h)=>{ const s=h/14,cw=w/2,chh=s*8,cy=chh/2; for(let i=0;i<14;i++) box(0,i*s,w,s+.6,i%2?'#ffffff':'#cc0001'); box(0,0,cw,chh,'#010066');
-    const cx=cw*.38,r=chh*.38; g.fillStyle='#ffcc00'; g.beginPath(); g.arc(cx,cy,r,0,TAU); g.fill(); g.fillStyle='#010066'; g.beginPath(); g.arc(cx+r*.3,cy,r*.85,0,TAU); g.fill(); star(cw*.72,cy,chh*.33,chh*.15,14,'#ffcc00'); });
   // the city's own flag (made up): a volcano over a white wave on teal
   cell('flagCB',1280,1536,256,128,(w,h)=>{ box(0,0,w,h,'#1f6f73'); g.fillStyle='#e8893a'; g.beginPath(); g.moveTo(60,104); g.lineTo(112,40); g.lineTo(144,40); g.lineTo(196,104); g.fill();
     g.fillStyle='#c8352b'; g.beginPath(); g.moveTo(112,40); g.lineTo(144,40); g.lineTo(137,53); g.lineTo(128,46); g.lineTo(119,54); g.fill(); box(0,104,w,24,'#f4efe4'); g.strokeStyle='#1f6f73'; g.lineWidth=5; g.beginPath(); for(let x=0;x<=w;x+=4) x?g.lineTo(x,116+4*sin(x/14)):g.moveTo(x,116); g.stroke(); });
