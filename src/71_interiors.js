@@ -593,7 +593,7 @@ function dropInt(){ if(!INT.on) return; const i=CHUNKS.indexOf(INT.ch); if(i>=0)
 // ---------------------------------------------------------------- walking in and out
 // you can step inside during a job, but not to hide from a fight or the wardens
 function trouble(){ return PEDS.some(p=>p.foe&&!p.down&&!p.gone&&p.hp>0&&len2(p.x-PL.x,p.z-PL.z)<4900); }
-function canEnter(d){ if(LAW.heat){ UI.toast('Not with the wardens on your tail'); sfx.dry(); return false; } if(trouble()){ UI.toast('Not with trouble this close'); sfx.dry(); return false; } return true; }
+function canEnter(d){ if(LAW.heat){ UI.toast('Not with the cops on your tail'); sfx.dry(); return false; } if(trouble()){ UI.toast('Not with trouble this close'); sfx.dry(); return false; } return true; }
 INT.enter=d=>{ if(INT.fade||!canEnter(d)) return; GAME.hold=true; INT.fade={t:0,go(){ mkInt(d,0); const c=INT.ctx,q=c.walk,g=q&&q.g,deep=z=>{ if(!g) return false; const i=floor((d.lx-g.X0)/g.S),j=floor((z-g.Z0)/g.S); return i>=0&&j>=0&&i<g.nx&&j<g.nz&&!!g.ok[j*g.nx+i]; };
     placeIn(c,d.lx,deep(c.z1-1.35)?c.z1-1.35:c.z1-.85,PI); }}; };   // a step inside the door, so the camera has room behind you
 INT.exit=(d,then)=>{ if(INT.fade) return; d=d||INT.door; GAME.hold=true; INT.fade={t:0,then,go(){ dropInt(); const o=d.b,[x,z]=LW(o,d.lx,(o.fz??o.hz)+1.45); PL.x=x; PL.z=z; PL.y=groundAt(x,z,o.yg+1.5).y; PL.vx=PL.vz=PL.vy=0; PL.yaw=o.yaw; CAMR.yaw=o.yaw; CAMR.pitch=.12; CAMR.snap=true; INT.k=0; }}; };

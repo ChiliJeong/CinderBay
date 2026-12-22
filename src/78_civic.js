@@ -678,7 +678,7 @@ CIV.CL.upper=(c,kind)=>{ const PL_=CIV.CL.PLAN[kind],P=CIV.plan(c,{at:.45,cw:1.8
   else { CIV.walk(c,P.H,{role:'Porter',look:CIV.who(c,181,CIV.U.porter),lines:CIV.SAY.porter}); if(c.busy>.5) CIV.walk(c,P.H,{role:'Doctor',look:CIV.who(c,182,CIV.U.doctor),lines:CIV.SAY.doctor,spd:1.0}); }
   c.way(); };
 
-VEN.clinic={name:'St. Elmo Clinic',door:'St. Elmo Clinic',ex:.86,hours:()=>true,
+VEN.clinic={name:'St. Elmo Hospital',door:'St. Elmo Hospital',ex:.86,hours:()=>true,
   busy:h=>.35+.65*max(exp(-(hrD(h,11)**2)/8),exp(-(hrD(h,21)**2)/6)),
   floorName:(i,c)=>CIV.CL.NAME[CIV.CL.prog(c)[i]]||'Ward',
   build(c){ CIV.res=0; const kind=CIV.CL.prog(c)[c.floor]||'ward'; if(kind==='emerg'){ CIV.CL.emerg(c); if(c.floors>1) c.way(); } else CIV.CL.upper(c,kind); }};
@@ -711,16 +711,16 @@ Object.assign(CIV.SAY,{
   interview:['Interview commencing. Present: me, him, and his very long silence.','Where were you on the night of the eleventh? Think carefully. We have a gull that saw everything.','You’re not under arrest. You’re just in a small room with a mirror. Totally different.','Mm-hm. And the fish just fell into your bag?'],
   suspect:['No comment. No comment. Is that a biscuit? No comment.','I want a lawyer. Or a sandwich. A lawyer with a sandwich.','I’ve never seen that crate of lobsters before in my life. Lovely lobsters, though.'],
   obs:['They always fix their hair in the mirror. Always. Even the guilty ones. Especially the guilty ones.','I’m behind the mirror. I can see everything. Mostly I see people picking their noses.','We take turns in here. It’s the warmest room in the building.','The tape recorder’s older than the suspect. It works better than the suspect, too.'],
-  warden:['Move along. Not you. Well — yes, you.','Paperwork’s the real job. The rest is walking about in a helmet.','I joined the wardens for the adventure. Mostly it’s gulls.','Whatever it is, I didn’t see it, and if I did I’ve written it down.','The helmet stays on. Regulations. Also, falling ash.','If you’re lost, this is Warden House. If you’re very lost, this is still Warden House.'],
+  warden:['Move along. Not you. Well — yes, you.','Paperwork’s the real job. The rest is walking about in a helmet.','I joined the police for the adventure. Mostly it’s gulls.','Whatever it is, I didn’t see it, and if I did I’ve written it down.','The helmet stays on. Regulations. Also, falling ash.','If you’re lost, this is the police station. If you’re very lost, this is still the police station.'],
   det:['Every case is a puzzle. Most of them are the easy kind with a picture of a boat.','The string on the board means something. I put it there, so it must.','The coffee here is a crime. Nobody’s investigating.','Motive, means, opportunity. And the gull. There’s always a gull.','I’ve got three suspects, two alibis and one very confused goat.','Don’t touch anything on my desk. Especially not the sandwich. That’s evidence.'],
   di:['My door is always open. Shut it on your way out.','I want that report on my desk by five. I want it under the other reports so I don’t have to read it.','Thirty years in this job and I still can’t work the printer.','Good work. Now do it again with less glitter.'],
   briefing:['Right, settle down. Today: the market, the harbour and somebody’s loose pig.','Questions? No? Good. Questions are how meetings become lunches.','Eyes front. That map isn’t going to read itself. Well, it is a map, so it might.','Remember: helmets on, radios charged, notebooks full of nouns.'],
   armourer:['Sign here, here, and here. Then I’ll think about it.','Everything in this cage is counted twice a day. I count it three times. I like counting.','Batons, torches, whistles, radios. The rest is for very bad days.','No, you can’t “just borrow” anything. This isn’t a library. Libraries trust people.'],
-  chief:['Sit. Don’t sit there. That chair is for people I like.','The island has thirty wardens and three hundred opinions about how to do their jobs.','I read every report. Then I read between the lines. Then I read the lines again, crossly.','My predecessor kept a parrot in here. The parrot knew more than he did.','We keep the peace. Peace is mostly keeping quiet.','If you’re here about the overtime, the answer is the same as last time, and the time before.'],
+  chief:['Sit. Don’t sit there. That chair is for people I like.','The island has thirty cops and three hundred opinions about how to do their jobs.','I read every report. Then I read between the lines. Then I read the lines again, crossly.','My predecessor kept a parrot in here. The parrot knew more than he did.','We keep the peace. Peace is mostly keeping quiet.','If you’re here about the overtime, the answer is the same as last time, and the time before.'],
   pa:['The Chief is busy. The Chief is always busy. Take a seat and look patient.','I schedule the Chief’s day. Down to the biscuit.','Appointments are Tuesdays. It’s not Tuesday. Make it Tuesday.','Please don’t touch the plant. It belongs to the Chief. It’s the only thing she’s never shouted at.'],
   poRadio:['Control to Unit Four, are you receiving? Unit Four is never receiving.','Reports of a goat on the ring road. Again. It’s the same goat.','I know every voice on this island by its static.','“Copy that” means I heard you. It doesn’t mean I like it.'],
   records:['Every file since the island was founded. Some of them in pencil. Some of them in crayon.','The alphabet is a suggestion in here. A strong one, but a suggestion.','If it isn’t written down, it didn’t happen. If it’s written down twice, it happened twice.','Somebody wanted a file from 1952 this morning. It was exactly where I said. Nobody ever believes me.'],
-  cook:['Bacon roll? Tea? Both? It’s always both.','I’ve fed every warden on this island. They’re all exactly as fussy as each other.','Full breakfast, nine dollars. It’ll keep you going till the next crisis.','Cake of the day is lemon. It was lemon yesterday too. It’s a very consistent day.','Wash your mug. There’s a sign. I wrote the sign.','No, I don’t do “a little bit of everything”. I do portions.'],
+  cook:['Bacon roll? Tea? Both? It’s always both.','I’ve fed every cop on this island. They’re all exactly as fussy as each other.','Full breakfast, nine dollars. It’ll keep you going till the next crisis.','Cake of the day is lemon. It was lemon yesterday too. It’s a very consistent day.','Wash your mug. There’s a sign. I wrote the sign.','No, I don’t do “a little bit of everything”. I do portions.'],
   canteen:['Night shift breakfast at seven in the evening. Body clock’s in the harbour somewhere.','Best food on the island and it’s in a police canteen. Don’t tell the cafés.','I come up here to get away from the radio. Now I can hear the radio from here.','The bacon roll is the only thing on this island everybody agrees on.','Full breakfast every day for eleven years. My doctor’s had words. The cook had louder ones.'],
   gym:['Fitness test next month. I’ve started training. I’ve started thinking about training.','Sixty push-ups a day. Not all at once. Not all on the same day.','The punchbag’s called Derek. Don’t ask why. Ask Derek.','They put the treadmill facing the wall so you can’t see how far you haven’t gone.'],
   cleanerP:['I clean the cells too. You find all sorts. Mostly regret.','Mind the floor, it’s wet. The cells I do with a hose.','Thirty years cleaning here and I’ve never once been arrested. I’ve come close.','The interview rooms are the worst. Everybody sweats in there. Even the table.'],
@@ -731,8 +731,8 @@ Object.assign(CIV.SAY,{
   lockers:['Locker doors covered in stickers. One says “MY OTHER HELMET IS ALSO A HELMET”.','Someone’s locker smells of fish. It’s always the same locker.'],
   gunrack:['Behind the mesh: batons, torches, radios on charge, a few rifles locked to the rack. All counted. All signed for.','A sign on the cage: “NOTHING LEAVES WITHOUT A SIGNATURE. NOT EVEN YOU, DEREK.”'],
   map:['A big map of the island with pins: red for incidents, yellow for “ongoing”, green for “we gave up”.','Somebody has stuck a pin in the volcano labelled “DO NOT”.'],
-  trophy:['Cups for the inter-island tug of war, 1988 to 1991. Then nothing. Nobody talks about 1992.','A framed photograph of every Chief Warden. They all have the same moustache, including two of the women.'],
-  portrait:['A portrait of the first Chief Warden, glaring at a gull just out of frame.'],
+  trophy:['Cups for the inter-island tug of war, 1988 to 1991. Then nothing. Nobody talks about 1992.','A framed photograph of every Police Chief. They all have the same moustache, including two of the women.'],
+  portrait:['A portrait of the first Police Chief, glaring at a gull just out of frame.'],
 });
 // the rooms of the station, by type
 CIV.PO.RT={
@@ -744,7 +744,7 @@ CIV.PO.RT={
   obs:{name:'observation room',floor:'lino',wall:'slate',light:{kind:'bulb',col:'warm',k:.7,n:[1,1]}},
   property:{name:'property store',floor:'concrete',wall:'grey',light:{kind:'tube',col:'cool',k:1.2}},
   wc:{name:'WC',floor:'tile',wall:'white',light:{kind:'panel',col:'cool',k:1.3}},
-  wardens:{name:'wardens’ room',floor:'lino',wall:'cream',light:{kind:'panel',col:'neutral',k:1.3}},
+  wardens:{name:'squad room',floor:'lino',wall:'cream',light:{kind:'panel',col:'neutral',k:1.3}},
   cid:{name:'investigations',floor:'greycarpet',wall:'cream',light:{kind:'panel',col:'neutral',k:1.4}},
   di:{name:'inspector’s office',floor:'greycarpet',wall:'sage',light:{kind:'panel',col:'neutral',k:1.3}},
   evidence:{name:'evidence store',floor:'concrete',wall:'grey',light:{kind:'tube',col:'cool',k:1.15}},
@@ -752,7 +752,7 @@ CIV.PO.RT={
   briefing:{name:'briefing room',floor:'bluecarpet',wall:'cream',light:{kind:'panel',col:'neutral',k:1.4}},
   locker:{name:'locker room',floor:'tile',wall:'grey',light:{kind:'tube',col:'cool',k:1.25}},
   armoury:{name:'armoury',floor:'concrete',wall:'grey',light:{kind:'tube',col:'cool',k:1.3}},
-  chief:{name:'Chief Warden’s office',floor:'carpet',wall:'navy',light:{kind:'pendant',col:'warm',k:1.25,shade:0xd9c3a0}},
+  chief:{name:'Police Chief’s office',floor:'carpet',wall:'navy',light:{kind:'pendant',col:'warm',k:1.25,shade:0xd9c3a0}},
   pa:{name:'outer office',floor:'carpet',wall:'cream',light:{kind:'panel',col:'warm',k:1.25}},
   meeting:{name:'meeting room',floor:'carpet',wall:'sage',light:{kind:'pendant',col:'warm',k:1.25,shade:0x2b3136}},
   records:{name:'records',floor:'lino',wall:'grey',light:{kind:'tube',col:'cool',k:1.2}},
@@ -763,7 +763,7 @@ CIV.PO.RT={
   rest:{name:'rest room',floor:'carpet',wall:'butter',light:{kind:'pendant',col:'warm',k:1.15,shade:0xc9b79a}},
 };
 // a warden or two somewhere in a room
-CIV.PO.wardens=(c,id,n,salt,o={})=>{ for(let i=0;i<n;i++) CIV.up(c,id,{role:'Warden',look:CIV.who(c,salt+i,i%2?CIV.U.wardenD:CIV.U.warden),lines:CIV.SAY.warden,...o}); };
+CIV.PO.wardens=(c,id,n,salt,o={})=>{ for(let i=0;i<n;i++) CIV.up(c,id,{role:'Police officer',look:CIV.who(c,salt+i,i%2?CIV.U.wardenD:CIV.U.warden),lines:CIV.SAY.warden,...o}); };
 // a cell: the front onto the corridor is a row of bars with the door slid open; a bunk, a steel toilet, maybe somebody in it
 CIV.PO.cell=(c,id,hall,n)=>{ const E=CIV.edge(c,id,hall); if(!E){ c.link(id,hall,{door:0x8d9294}); return; } const {hor,L,lo,hi,yaw}=E,dn=hor?(yaw===0?1:-1):(yaw>0?1:-1),m=WALL_T/2+.02,a=lo+m,b=hi-m,dw=.85,g0=b-dw-.1,g1=b-.1;
   c.open(id,hall,{pass:.8,at:(g0+g1)/2}); const Q=(u,d)=>hor?[u,L+d*dn]:[L+d*dn,u],w1=g0-a;
@@ -814,13 +814,13 @@ CIV.PO.ground=c=>{ const {x0,x1,z0,z1}=c,k=c.core,D=c.D,night=c.hour<7||c.hour>=
   for(const t of [.5,.45,.55,.35,.65]) if(c.hang('clock',A,'back',t,min(2.6,c.H-.6))) break; VL.corners(c,'bigplant',A,{keep:false},['bl','br']);
   const sg=night?'Night sergeant':'Desk sergeant',menu=VL.menu('Front desk',()=>'“'+pick(night?CIV.SAY.deskShut:CIV.SAY.desk,R)+'”',[VL.free('Report a crime','A form, a pen on a chain',()=>{ UI.say(sg,pick(['Name of the culprit? “A man.” Description? “Manly.” Lovely. We’ll be in touch.','A crime, you say. Was it the gulls? It’s usually the gulls.','I’ve written it down. In pen. That means we’re serious.'],R),4200); return ''; }),
     VL.free('Ask about lost property','The drawer of single gloves',()=>{ UI.say(sg,pick(['We’ve got umbrellas, odd gloves, one false leg and a very old cheese. Any of those yours? No? Nobody’s ever claimed the cheese.','Describe it. Mm. Mm. No. We’ve got one like it but it’s purple and it’s a hat.','Lost property is in the basement. We haven’t got a basement. That’s how lost it is.'],R),4600); return ''; }),
-    VL.free('Ask for directions','Pointed out with a biro',()=>{ UI.say(sg,pick(['Down the hill, left at the harbour, and if you reach the sea you’ve gone too far.','The clinic’s up in the Spires. Follow anybody limping.','Everything’s ten minutes from here. Except the volcano. Don’t go to the volcano.'],R),4200); return ''; }),
+    VL.free('Ask for directions','Pointed out with a biro',()=>{ UI.say(sg,pick(['Down the hill, left at the harbour, and if you reach the sea you’ve gone too far.','The hospital’s up in the Spires. Follow anybody limping.','Everything’s ten minutes from here. Except the volcano. Don’t go to the volcano.'],R),4200); return ''; }),
     VL.info('Hand yourself in','Not today, you’ve got things to do')]);
   if(ct){ const [tx,tz]=c.at(ct,-(ct.o.w||2)/2-.5,.75),tk=c.tryPut('ticketmachine',tx,tz,ct.yaw); let num=40+c.ri(0,30);
     if(tk) c.use(...c.at(tk,0,.55),{label:'Take a number',it:tk,r:1.0,act(){ sfx.click(); num++; UI.say('',`Ticket ${num}. The little screen says NOW SERVING: ${num-17}. Somebody behind you sighs on principle.`,3600); }});
     CIV.hangRead(c,'tvwall',A,['right','left'],1.55,{w:1.2,ts:[.5,.35,.65]},'Watch the appeals screen',['“HAVE YOU SEEN THIS GULL?” A photo of a gull. It could be any gull.','“Crimestoppers: call anonymously.” Then the number, then a picture of a man in a balaclava holding a lobster.','A slideshow of lost property. Slide 6 is a whole rowing boat.']);
     const ds=CIV.behind(c,ct,{role:sg,verb:'Speak to',look:CIV.who(c,1,CIV.U.sgt),menu,pose:'work'});
-    const [bx,bz]=VL.front(c,ct,.45); VL.look(c,bx-.8,bz,'Ring the bell',['Ding. “I see you,” says the sergeant, writing something that isn’t about you.','Ding. A warden somewhere sighs on your behalf.'],{sfx:'ping',r:1.1}); }
+    const [bx,bz]=VL.front(c,ct,.45); VL.look(c,bx-.8,bz,'Ring the bell',['Ding. “I see you,” says the sergeant, writing something that isn’t about you.','Ding. A cop somewhere sighs on your behalf.'],{sfx:'ping',r:1.1}); }
   // the front desk office: desks, the radio, filing, the kettle
   const oid=of.id,OS=['back','left','right']; const d1=CIV.desk(c,oid,OS,{w:1.3,d:.65,phone:true}); CIV.wall(c,'filing',oid,OS); CIV.wall(c,'filing',oid,OS); const kt=CIV.wall(c,'kitchen',oid,OS,{w:1.2,sink:false,hob:false,upper:false}); if(kt) CIV.tea(c,...VL.front(c,kt,.45),{it:kt,who:''});
   CIV.hangRead(c,'board',oid,OS,1.15,{w:1.4,h:.9,kind:'cork'},'Read the duty roster',['Earlies, lates, nights. Someone’s name is on all three. Someone has drawn a little coffin next to it.','“SWAP REQUESTS TO THE SERGEANT IN WRITING.” Underneath, in writing: “No.”']);
@@ -831,16 +831,16 @@ CIV.PO.ground=c=>{ const {x0,x1,z0,z1}=c,k=c.core,D=c.D,night=c.hour<7||c.hour>=
     const bn=CIV.wall(c,'bench',cid,['left','right'],{w:1.6,col:0x2b3136},[.5,.3,.7]); const hc=CIV.hangRead(c,'civ_height',cid,['left','right','back'],0,{ts:[.25,.75,.5]},'Stand against the height chart',['You stand against the chart. One seventy-something. The camera flashes out of habit.','“Look straight at the camera. Don’t smile. You’re not on holiday.”']);
     for(const s of ['back','front','left']) if(c.hang('civ_cctv',cid,s,.08,min(2.6,c.H-.45))) break; CIV.hangRead(c,'noticeboard',cid,CS,1.15,{w:1.0},'Read the custody rules',['RULES OF CUSTODY: 1. No shouting. 2. No singing. 3. Especially no singing.','“Detainees will be offered a meal, a drink and a blanket. Not the good blanket.”']);
     if(desk){ CIV.behind(c,desk,{role:'Custody sergeant',look:CIV.who(c,3,CIV.U.sgt),lines:CIV.SAY.custody,pose:'work'},.45);
-      if(c.chance(.7)&&!night){ const p=CIV.stand(c,desk,.4,-.4); if(p){ c.npc({role:'Detainee',look:CIV.who(c,4,{}),lines:CIV.SAY.booked,x:p[0],z:p[1],yaw:desk.yaw+PI}); const q=CIV.near(c,p[0]+.9,p[1]+.3); if(q) c.npc({role:'Warden',look:CIV.who(c,5,CIV.U.warden),lines:CIV.SAY.escort,x:q[0],z:q[1],yaw:desk.yaw+PI}); } } }
+      if(c.chance(.7)&&!night){ const p=CIV.stand(c,desk,.4,-.4); if(p){ c.npc({role:'Detainee',look:CIV.who(c,4,{}),lines:CIV.SAY.booked,x:p[0],z:p[1],yaw:desk.yaw+PI}); const q=CIV.near(c,p[0]+.9,p[1]+.3); if(q) c.npc({role:'Police officer',look:CIV.who(c,5,CIV.U.warden),lines:CIV.SAY.escort,x:q[0],z:q[1],yaw:desk.yaw+PI}); } } }
     if(bn&&c.chance(.5)) CIV.sitAs(c,bn,0,{role:'Detainee',look:CIV.who(c,6,{}),lines:CIV.SAY.booked},CIV.hands); }
   // the interview room: a table, two chairs, the mirror; the room behind the mirror
   if(iv) CIV.PO.interview(c,iv.id,ob?ob.id:null,night);
-  if(ob){ const dk=CIV.desk(c,ob.id,['left','right','back','front'],{w:1.0,d:.6,pc:1}); c.hang('screenwall',ob.id,'back',.5,1.4,{w:.9,h:.55,tint:[.6,.75,.8]}); if(dk&&!night&&c.chance(.7)) c.sit(dk.chair,0,{role:'Warden',look:CIV.who(c,9,CIV.U.wardenD),lines:CIV.SAY.obs,pose:'sit'}); }
+  if(ob){ const dk=CIV.desk(c,ob.id,['left','right','back','front'],{w:1.0,d:.6,pc:1}); c.hang('screenwall',ob.id,'back',.5,1.4,{w:.9,h:.55,tint:[.6,.75,.8]}); if(dk&&!night&&c.chance(.7)) c.sit(dk.chair,0,{role:'Police officer',look:CIV.who(c,9,CIV.U.wardenD),lines:CIV.SAY.obs,pose:'sit'}); }
   // the cells: bars onto the corridor, an occupant or two
   const cells=RM.cell||[]; let ni=0; cells.forEach((p,i)=>{ const cot=CIV.PO.cell(c,p.id,C,i); if(cot&&c.chance(i===0?.85:.45)&&CIV.left(c)>2){ ni++; if(night||c.chance(.4)) c.sit(cot,0,{role:'Detainee',look:CIV.who(c,20+i,CIV.U.inmate),lines:night?CIV.SAY.asleepI:CIV.SAY.inmate}); else CIV.up(c,p.id,{role:'Detainee',look:CIV.who(c,20+i,CIV.U.inmate),lines:CIV.SAY.inmate}); } });
   const pr=RM.property?RM.property[0]:null; if(pr){ CIV.store(c,pr.id,{goods:'boxes',crates:2,max:3}); VL.look(c,...(VL.spot(c,pr.id)||[c.R(pr.id).x0+1,c.R(pr.id).z1-1]),'Look through the property bags',['Sealed bags: keys, a wallet, one shoe, a harmonica and a live crab (labelled “DO NOT OPEN”).','Each bag has a name. One just says “THE NOISY ONE”.'],{r:1.2}); }
   const wr=RM.wardens?RM.wardens[0]:null; if(wr){ const tb=VL.table(c,wr.id,{n:4}); CIV.row(c,'lockers',wr.id,'back',{gap:.05,max:2},{n:4,col:0x3f4a52}); const kt2=CIV.wall(c,'kitchen',wr.id,['left','right'],{w:1.2,sink:true,hob:false}); if(kt2) CIV.tea(c,...VL.front(c,kt2,.45),{it:kt2});
-    if(tb&&tb.chairs) for(let i=0;i<min(2,tb.chairs.length);i++) if(c.chance(.6)&&CIV.left(c)>2) c.sit(tb.chairs[i],0,{role:'Warden',look:CIV.who(c,30+i,CIV.U.wardenD),lines:CIV.SAY.warden}); if(tb) VL.seats(c,[tb],1); }
+    if(tb&&tb.chairs) for(let i=0;i<min(2,tb.chairs.length);i++) if(c.chance(.6)&&CIV.left(c)>2) c.sit(tb.chairs[i],0,{role:'Police officer',look:CIV.who(c,30+i,CIV.U.wardenD),lines:CIV.SAY.warden}); if(tb) VL.seats(c,[tb],1); }
   for(const p of RM.wc||[]) CIV.wc(c,p.id);
   // people in the front office: complainants on the benches, witnesses waiting; wardens about; the lift lobby
   if(S!==null){ CIV.guide(c,S); VL.corners(c,'plant',S,{keep:false},['fl','fr']); }
@@ -848,7 +848,7 @@ CIV.PO.ground=c=>{ const {x0,x1,z0,z1}=c,k=c.core,D=c.D,night=c.hour<7||c.hour>=
   for(const [b,i] of seats){ if(n>=want||CIV.left(c)<3) break; if(c.rng()<.45) continue; n++; c.sit(b,i,{role:n%2?'Member of the public':'Witness',look:CIV.who(c,40+n,{old:c.chance(.3)}),lines:n%2?CIV.SAY.complain:CIV.SAY.wait}); }
   VL.seats(c,benches,.6);
   if(!night&&CIV.left(c)>1) CIV.up(c,A,{role:'Member of the public',look:CIV.who(c,60,{}),lines:CIV.SAY.complain},[x0+2,zp+1.6,x1-2,z1-1.2]);
-  CIV.walk(c,C,{role:'Warden',look:CIV.who(c,61,CIV.U.warden),lines:CIV.SAY.warden,spd:.8});
+  CIV.walk(c,C,{role:'Police officer',look:CIV.who(c,61,CIV.U.warden),lines:CIV.SAY.warden,spd:.8});
   if(night) CIV.up(c,C,{role:'Cleaner',look:CIV.who(c,62,CIV.U.cleaner),lines:CIV.SAY.cleanerP,pose:'work'});
   c.way(); };
 // ---- Warden House upstairs
@@ -867,30 +867,30 @@ Object.assign(CIV.SAY,{
   kit:['Shelves of folded uniform shirts, helmets in sizes from “small” to “volcano”, hi-vis vests by the dozen.','Boxes of whistles, notebooks and the special pencils that write in the rain.','A shelf labelled LOST KIT: one boot, a helmet with a gull’s nest in it, a radio that only plays jazz.'],
   kitW:['Name? Size? Head size? Your head is a size, everybody’s head is a size.','New boots. Wear them in at home. Not on a raid.','We’ve run out of medium helmets. Everyone’s a large now. Lucky you.','Sign here for the torch. Sign here for the batteries. Sign here to say you signed.'],
   gymBoard:['FITNESS TEST: the bleep test, next Tuesday. Bring trainers. Bring dignity.','A chart of who’s run furthest on the treadmill this month. Somebody’s written “DEREK (punchbag)” at the top.','“Please wipe down the equipment. It’s a gym, not a sauna. The sauna is the radio room.”'],
-  punch:['Thud. The bag sways a polite few centimetres.','You hit it. It hits you back, in the sense that your wrist hurts.','A warden in the corner says “keep your thumb outside your fist”. Too late.','Left, right, left. Derek the punchbag says nothing. Derek has seen it all.'],
+  punch:['Thud. The bag sways a polite few centimetres.','You hit it. It hits you back, in the sense that your wrist hurts.','A cop in the corner says “keep your thumb outside your fist”. Too late.','Left, right, left. Derek the punchbag says nothing. Derek has seen it all.'],
   tread:['You run for a minute. The little screen says you’ve gone nowhere, very quickly.','Beep. You’ve burned four calories. About a third of a biscuit.'],
   weights:['You lift the bar once, put it down gently, and decide that counts.','The weights are labelled in kilos, pounds and, for one of them, “HEAVY”.'],
   diary:['The Chief’s diary: 9:00 budget. 10:00 budget. 11:00 shout about the budget. 12:00 lunch (not optional).','Thursday: “Mayor. Be polite.” Friday: “Mayor again. Try harder.”'],
   waitChief:['I’ve been summoned. Nobody gets summoned for good news.','I’m here for my review. I’ve practised my face. This is the face.','She said “pop in”. Nobody pops in. You enter, and then you wait to be told you can leave.','Third time this month. The chair outside her door has my shape in it now.'],
-  photos:['The Chief shaking hands with three mayors, two ferry captains and a goat wearing a rosette.','Wardens of Cinder Bay, 1962. Every one of them has a moustache, a helmet and a bicycle.'],
-  slides:['Slide 14 of 90: “Gull Incidents, Year on Year”. The graph only goes up.','“Community Engagement”, with clip-art of a handshake. Two of the people in the photo are wardens. One is a goat.','“BUDGET” in red, then a slide that just says “NO”.'],
+  photos:['The Chief shaking hands with three mayors, two ferry captains and a goat wearing a rosette.','Cinder Bay Police, 1962. Every one of them has a moustache, a helmet and a bicycle.'],
+  slides:['Slide 14 of 90: “Gull Incidents, Year on Year”. The graph only goes up.','“Community Engagement”, with clip-art of a handshake. Two of the people in the photo are cops. One is a goat.','“BUDGET” in red, then a slide that just says “NO”.'],
   meeting:['This meeting could have been a notice on the board.','We’re on item two of forty. Item one was “apologies”.','I’ve drawn a very good boat in my notebook.','Any other business? Please say no. Please, somebody, say no.'],
-  backdrop:['A navy backdrop covered in little gold shields: WARDENS OF CINDER BAY, again and again, for the cameras.','The crest: a lighthouse, a gull and the motto “WE SAW THAT”.'],
-  lectern:['You step up to the microphone. “No comment,” you say, to nobody. It feels great.','You tap the microphone. Somewhere in the building a warden flinches.','“We are following several lines of enquiry,” you tell the empty chairs. The chairs seem convinced.'],
+  backdrop:['A navy backdrop covered in little gold shields: CINDER BAY POLICE, again and again, for the cameras.','The crest: a lighthouse, a gull and the motto “WE SAW THAT”.'],
+  lectern:['You step up to the microphone. “No comment,” you say, to nobody. It feels great.','You tap the microphone. Somewhere in the building a cop flinches.','“We are following several lines of enquiry,” you tell the empty chairs. The chairs seem convinced.'],
   reporter:['Cinder Bay Gazette. Front page is either the gulls or the ferry. I’m hoping for a third thing.','They always say “no comment”. I write it down anyway. It’s still a comment, technically.','Is it true about the goat? Just nod.'],
   pressO:['Press conference at eleven. The statement is two lines long. I’ve rewritten it nine times.','Rule one of talking to the Gazette: never say “gull”. They’ll make it the headline.','The Gazette rang. They want a quote about the stolen anchor. I said “no comment”. That’s the headline now.','I write the appeals. “Have you seen this gull?” got four hundred calls. All of them had.'],
   radioOut:['Static, then: “…goat on the ring road, again, over.”','“Unit Two, what is your location?” “Lost.” “Copy that.”','A crackle, a seagull, and a man swearing gently at a hatchback.','“Control, suspicious package at the ferry terminal.” A pause. “It’s a sandwich. Stand down.”'],
   files:['A file marked “MISC” that is thicker than the island’s phone book.','“The Case of the Missing Lighthouse Keeper”. Solved: he was in the pub.','Every parking ticket since 1974, in boxes, in order of annoyance.'],
   menuBoard:['TODAY: Bacon roll. Full breakfast. Cake of the day (lemon). Tea (strong). Coffee (stronger).','“NO FRIED BREAD AFTER 11. THIS MEANS YOU, SERGEANT.”','“Salad available on request.” Nobody has ever requested it.'],
   cookShut:['Kitchen’s shut. There’s toast in the rest room if you’re desperate. You’re not that desperate.','We open at half six. Bacon by quarter to seven. That’s a promise and a threat.'],
-  porterK:['Washing up. It’s all washing up. The food is just the bit before the washing up.','Don’t tell the cook I said so, but the cake’s from the shop.','Forty mugs a shift. Thirty-nine say “WORLD’S BEST WARDEN”. Somebody’s lying.','The big pan soaks overnight. The big pan has been soaking since Easter.'],
-  darts:['Thunk. Double top! No — the wall next to it. The wall is covered in little holes.','Treble twenty, single one, and one in the cork. Somewhere, a warden applauds sarcastically.','You throw. It bounces off the wire and rolls under the sofa. Tradition.'],
-  pool:['You break. One ball goes in. Then the white. Then, somehow, the cue.','The cushions are dead and the table slopes towards the window. Home advantage.','A warden chalks your cue for you and says “go on then” in a way that means you won’t.'],
-  tvP:['The football. Someone has a bet on. Everyone else has opinions.','A police drama. The wardens shout at every mistake, and cheer when the detective gets the wrong man.','The news: the ferry is late. The weather: ash, then sun, then ash.'],
-  team:['The Warden House five-a-side team, 1998 to now. Under it, a medal shaped like a gull.','“Wardens vs Firefighters, charity football. Final score: undisclosed.”'],
+  porterK:['Washing up. It’s all washing up. The food is just the bit before the washing up.','Don’t tell the cook I said so, but the cake’s from the shop.','Forty mugs a shift. Thirty-nine say “WORLD’S BEST COP”. Somebody’s lying.','The big pan soaks overnight. The big pan has been soaking since Easter.'],
+  darts:['Thunk. Double top! No — the wall next to it. The wall is covered in little holes.','Treble twenty, single one, and one in the cork. Somewhere, a cop applauds sarcastically.','You throw. It bounces off the wire and rolls under the sofa. Tradition.'],
+  pool:['You break. One ball goes in. Then the white. Then, somehow, the cue.','The cushions are dead and the table slopes towards the window. Home advantage.','A cop chalks your cue for you and says “go on then” in a way that means you won’t.'],
+  tvP:['The football. Someone has a bet on. Everyone else has opinions.','A police drama. The cops shout at every mistake, and cheer when the detective gets the wrong man.','The news: the ferry is late. The weather: ash, then sun, then ash.'],
+  team:['The Police Station five-a-side team, 1998 to now. Under it, a medal shaped like a gull.','“Cops vs Firefighters, charity football. Final score: undisclosed.”'],
   quiet:['A quiet room: two armchairs, a rug, a plant and a sign asking you to leave your radio outside.','It’s so quiet in here you can hear the clock. Then you can hear yourself thinking about the clock.'],
   rest:['Night shift. Back in an hour. Don’t wake me unless it’s on fire. Or the Chief.','Ten minutes’ kip. It’s been ten minutes since nine o’clock.','I’m not asleep. I’m resting my eyes in a professional capacity.','If the radio goes, I’m up like a shot. If it goes quietly, I’m not.'],
-  club:['Off duty. That means I can say what I really think about the overtime rota. I won’t, though. Walls have ears. Wardens have more.','The pool table’s been here longer than I have. So has the dent in it.','Last one to the canteen buys the teas. That’s the rule. Nobody remembers who made the rule.','Darts league tonight. We lost to the fire station last year. We don’t talk about the fire station.','I’ve been on nights all week. This sofa knows me better than my family does.'],
+  club:['Off duty. That means I can say what I really think about the overtime rota. I won’t, though. Walls have ears. Cops have more.','The pool table’s been here longer than I have. So has the dent in it.','Last one to the canteen buys the teas. That’s the rule. Nobody remembers who made the rule.','Darts league tonight. We lost to the fire station last year. We don’t talk about the fire station.','I’ve been on nights all week. This sofa knows me better than my family does.'],
   lockerW:['Helmet, vest, radio, notebook, pencil, spare pencil. Ready.','Somebody’s nicked my left boot. Just the left one. Who wants one boot?','My locker’s got a photo of my cat in it. The cat outranks me at home.','Locker inspection Friday. I’ve hidden the biscuits in a boot. Not the missing boot.'],
   armSign:['A sign on the cage: “NOTHING LEAVES WITHOUT A SIGNATURE. NOT EVEN YOU, DEREK.”','Behind the mesh: batons, torches, radios on charge, a few rifles locked to the rack. All counted, all signed for.'],
 });
@@ -902,7 +902,7 @@ Object.assign(CIV.PO.RT,{
   locker:(c,p)=>({name:p.n%2?'locker room (women)':'locker room',floor:'tile',wall:'grey',light:{kind:'tube',col:'cool',k:1.25}}),
   kit:{name:'kit store',floor:'concrete',wall:'grey',light:{kind:'tube',col:'cool',k:1.2}},
   press:{name:'press room',floor:'bluecarpet',wall:'cream',light:{kind:'spot',col:'warm',k:1.25}},
-  club:{name:'wardens’ club',floor:'carpet',wall:'sage',light:{kind:'pendant',col:'warm',k:1.15,shade:0x2f5a4e}},
+  club:{name:'officers’ club',floor:'carpet',wall:'sage',light:{kind:'pendant',col:'warm',k:1.15,shade:0x2f5a4e}},
   quiet:{name:'quiet room',floor:'carpet',wall:'butter',light:{kind:'pendant',col:'warm',k:.9,shade:0xd9c3a0,n:[1,1]}},
   store:{name:'store',floor:'concrete',wall:'grey',light:{kind:'tube',col:'cool',k:1.1}},
 });
@@ -982,7 +982,7 @@ CIV.PO.F={
     CIV.hangRead(c,'mirror',id,S,1.0,{w:.6,h:.9,ts:[.5,.3,.7]}); const L=[]; for(const s of inn.length?inn:S) L.push(...CIV.row(c,'lockers',id,s,{gap:.04,max:5},{n:4,col:lc}));
     const bs=[]; for(const dz of [-.75,.75]){ const b=VL.mid(c,'bench',id,dz<0?PI:0,{w:1.8,dz,back:false}); if(b) bs.push(b); }
     if(L[0]) CIV.lookAt(c,L[0],'Look at the lockers',CIV.SAY.lockers,{r:1.2});
-    if(bs[0]&&c.chance(.55)&&CIV.left(c)>2) c.sit(bs[0],0,{role:'Warden',look:CIV.who(c,150+id,CIV.U.wardenD),lines:CIV.SAY.lockerW}); if(c.chance(.6)) CIV.up(c,id,{role:'Warden',look:CIV.who(c,151+id,CIV.U.warden),lines:CIV.SAY.lockerW});
+    if(bs[0]&&c.chance(.55)&&CIV.left(c)>2) c.sit(bs[0],0,{role:'Police officer',look:CIV.who(c,150+id,CIV.U.wardenD),lines:CIV.SAY.lockerW}); if(c.chance(.6)) CIV.up(c,id,{role:'Police officer',look:CIV.who(c,151+id,CIV.U.warden),lines:CIV.SAY.lockerW});
     VL.seats(c,bs,1); },
   // the armoury: a wire cage over a counter onto the corridor, racks behind it, the armourer
   armoury(c,id,P){ const ct=CIV.hatch(c,id,P.H,{h:1.05,d:.6,col:0x5b6266,top:FM.steel,y0:2.15,sign:0x8a2f22,mesh:true}); if(!ct) c.link(id,P.H,{door:0x8d9294,w:.95});
@@ -990,22 +990,22 @@ CIV.PO.F={
     CIV.wall(c,'shelf',id,['left','right','back'],{w:1.0,d:.45,h:1.9,goods:'boxes',col:FM.steel}); CIV.wall(c,'workbench',id,['left','right','back'],{w:1.6},[.5,.3,.7]); VL.corners(c,'safe',id,{keep:false},['bl','br','lb','rb']);
     if(ct){ CIV.behind(c,ct,{role:'Armourer',look:CIV.who(c,160,CIV.U.wardenD),lines:CIV.SAY.armourer,pose:'work'}); CIV.lookAt(c,ct,'Look into the armoury',CIV.SAY.armSign,{r:1.2,dx:.6}); } },
   kit(c,id){ const day=c.hour>=7&&c.hour<19,sh=CIV.store(c,id,{goods:'folded',crates:1,max:3}); VL.mid(c,'rack',id,PI/2,{w:1.4})||VL.mid(c,'rack',id,0,{w:1.4});
-    if(sh[0]) CIV.lookAt(c,sh[0],'Look at the kit',CIV.SAY.kit,{r:1.2}); if(day&&c.chance(.6)) CIV.up(c,id,{role:'Stores warden',look:CIV.who(c,162,CIV.U.wardenD),lines:CIV.SAY.kitW}); },
+    if(sh[0]) CIV.lookAt(c,sh[0],'Look at the kit',CIV.SAY.kit,{r:1.2}); if(day&&c.chance(.6)) CIV.up(c,id,{role:'Stores officer',look:CIV.who(c,162,CIV.U.wardenD),lines:CIV.SAY.kitW}); },
   gym(c,id){ const r=c.R(id),S=CIV.sides(c,id),inn=CIV.inner(c,id),W=inn.length?inn:S;
     CIV.hangRead(c,'mirror',id,W,.3,{w:2.4,h:1.7,ts:[.5,.3,.7]}); CIV.hangRead(c,'noticeboard',id,S,1.25,{w:.9,ts:[.15,.85,.3,.7]},'Read the fitness notices',CIV.SAY.gymBoard);
     VL.rug(c,id,{w:min(3.6,r.x1-r.x0-4),d:min(2.6,r.z1-r.z0-3),col:0x2f4f7a});
     const tm=[]; for(let i=0;i<2;i++){ const t=CIV.wall(c,'treadmill',id,W,{},[.1,.9,.2,.8]); if(t) tm.push(t); }
     const bp=CIV.wall(c,'benchpress',id,S,{},[.5,.35,.65,.2,.8]),wt=CIV.wall(c,'weights',id,S,{},[.3,.7,.5,.15,.85]); CIV.wall(c,'weights',id,S,{},[.7,.3,.85,.15]); CIV.wall(c,'benchpress',id,S,{},[.2,.8,.35,.65]);
-    const gb=CIV.wall(c,'bench',id,S,{w:1.6,col:0x2b3136},[.5,.3,.7]); CIV.cooler(c,CIV.wall(c,'watercooler',id,S,{},[.95,.05,.9,.1]),['You drain the cup in one go, like the wardens do between sets. Then you crush it, like the wardens do.','The cooler glugs. Somebody on the treadmill grunts at it, encouragingly.']); if(gb) VL.seats(c,[gb],1);
+    const gb=CIV.wall(c,'bench',id,S,{w:1.6,col:0x2b3136},[.5,.3,.7]); CIV.cooler(c,CIV.wall(c,'watercooler',id,S,{},[.95,.05,.9,.1]),['You drain the cup in one go, like the cops do between sets. Then you crush it, like the cops do.','The cooler glugs. Somebody on the treadmill grunts at it, encouragingly.']); if(gb) VL.seats(c,[gb],1);
     const pb=[]; for(const dx of [-2.4,2.4,-1.2,1.2]){ if(pb.length>=2) break; const p=c.tryPut('punchbag',(r.x0+r.x1)/2+dx,(r.z0+r.z1)/2,0,{col:0x8a2f22}); if(p) pb.push(p); }
     for(const p of pb) c.use(...c.at(p,0,.75),{label:'Hit the punchbag',it:p,r:1.0,act(){ sfx.punch(); UI.say('',pick(CIV.SAY.punch,R),2800); }});
     if(tm[0]) VL.lookAt(c,tm[0],'Run on the treadmill',CIV.SAY.tread,{d:.3}); if(wt) VL.lookAt(c,wt,'Lift the weights',CIV.SAY.weights);
-    if(pb[0]&&CIV.left(c)>1&&c.chance(c.hour>=6&&c.hour<23?.75:.2)){ const [x,z]=c.at(pb[0],0,-.62); if(c.canStand(x,z,.24)) c.npc({role:'Warden',look:CIV.who(c,161,CIV.U.gym),lines:CIV.SAY.gym,x,z,yaw:pb[0].yaw,pose:'stand',poseFn:CIV.punch}); }
-    if(bp&&CIV.left(c)>1&&c.chance(.5)) CIV.facing(c,bp,{role:'Warden',look:CIV.who(c,163,CIV.U.gym),lines:CIV.SAY.gym,pose:'work'},.5); },
+    if(pb[0]&&CIV.left(c)>1&&c.chance(c.hour>=6&&c.hour<23?.75:.2)){ const [x,z]=c.at(pb[0],0,-.62); if(c.canStand(x,z,.24)) c.npc({role:'Police officer',look:CIV.who(c,161,CIV.U.gym),lines:CIV.SAY.gym,x,z,yaw:pb[0].yaw,pose:'stand',poseFn:CIV.punch}); }
+    if(bp&&CIV.left(c)>1&&c.chance(.5)) CIV.facing(c,bp,{role:'Police officer',look:CIV.who(c,163,CIV.U.gym),lines:CIV.SAY.gym,pose:'work'},.5); },
   pa(c,id){ const S=CIV.sides(c,id),day=c.hour>=8&&c.hour<18; CIV.hangRead(c,'picture',id,S,1.4,{w:.7,h:.5}); CIV.hangRead(c,'board',id,S,1.15,{w:1.0,h:.7,kind:'white'},'Read the Chief’s diary',CIV.SAY.diary);
     const dk=CIV.desk(c,id,S,{w:1.3,d:.65,phone:true,lamp:true}); CIV.wall(c,'filing',id,S,{},[.9,.1,.8,.2]); const wt=CIV.wall(c,'waiting',id,S,{n:2,col:0x23304a},[.5,.3,.7]);
     VL.corners(c,'plant',id,{keep:false}); if(dk&&day) c.sit(dk.chair,0,{role:'Chief’s secretary',look:CIV.who(c,170,CIV.U.clerk),lines:CIV.SAY.pa});
-    if(wt){ if(day&&c.chance(.45)&&CIV.left(c)>2) c.sit(wt,0,{role:'Warden',look:CIV.who(c,172,CIV.U.wardenD),lines:CIV.SAY.waitChief}); VL.seats(c,[wt],1); } },
+    if(wt){ if(day&&c.chance(.45)&&CIV.left(c)>2) c.sit(wt,0,{role:'Police officer',look:CIV.who(c,172,CIV.U.wardenD),lines:CIV.SAY.waitChief}); VL.seats(c,[wt],1); } },
   // the Chief Warden's office: the big desk facing the door with the flags behind it, the portrait, the trophies, a sofa
   chief(c,id){ const S=CIV.sides(c,id),inn=CIV.inner(c,id),W=inn.length?inn:S,day=c.hour>=8&&c.hour<19;
     CIV.hangRead(c,'picture',id,W,1.25,{w:.9,h:1.15,frame:0xb08a3a},'Look at the portrait',CIV.SAY.portrait); CIV.hangRead(c,'picture',id,S,1.4,{w:.7,h:.5,ts:[.2,.8,.3,.7]},'Look at the photographs',CIV.SAY.photos);
@@ -1014,12 +1014,12 @@ CIV.PO.F={
     const tc=CIV.wall(c,'cabinet',id,W,{goods:'jewels',col:0x6b4630,w:1.0},[.5,.3,.7]); if(tc) CIV.lookAt(c,tc,'Look at the trophy cabinet',CIV.SAY.trophy,{r:1.2});
     CIV.wall(c,'bookcase',id,W,{w:1.0,n:5},[.2,.8,.35,.65]); const sf=CIV.wall(c,'sofa',id,S,{n:2,col:0x6a2a22},[.5,.35,.65]);
     if(sf){ c.tryPut('coffeetable',...c.at(sf,0,.88),sf.yaw,{into:sf,w:.9,d:.5,mag:true}); VL.seats(c,[sf],1); } VL.rug(c,id,{col:0x6a2a22}); VL.corners(c,'bigplant',id,{keep:false});
-    if(b&&day&&c.chance(.85)) c.sit(b.chair,0,{role:'Chief Warden',look:CIV.who(c,171,CIV.U.chief),lines:CIV.SAY.chief}); if(b) VL.seats(c,[b.chair,...b.vis],1); },
+    if(b&&day&&c.chance(.85)) c.sit(b.chair,0,{role:'Police Chief',look:CIV.who(c,171,CIV.U.chief),lines:CIV.SAY.chief}); if(b) VL.seats(c,[b.chair,...b.vis],1); },
   meeting(c,id){ const r=c.R(id),S=CIV.sides(c,id),day=c.hour>=9&&c.hour<17;
     CIV.hangRead(c,'screenwall',id,S,1.1,{w:1.8,h:1.0,text:1,ts:[.5,.4,.6]},'Read the presentation',CIV.SAY.slides); CIV.hangRead(c,'picture',id,S,1.4,{w:.8,h:.55,ts:[.2,.8]});
     for(const s of S) if(c.hang('clock',id,s,.5,min(2.3,c.H-.6))) break;
     const w=clamp(r.x1-r.x0-3.2,2.4,4.8),tb=VL.mid(c,'longtable',id,0,{w,col:0x6b4630})||VL.mid(c,'longtable',id,PI/2,{w:clamp(r.z1-r.z0-3.2,2.4,4.8),col:0x6b4630});
-    if(tb){ const on=day&&c.chance(.6); let n=0; tb.seats.forEach((s,i)=>{ if(on&&c.rng()<.55&&n<6&&CIV.left(c)>3){ n++; c.sit(tb,i,{role:n===1?'Superintendent':'Warden',look:CIV.who(c,180+n,n===1?CIV.U.chief:n%2?CIV.U.wardenD:CIV.U.det),lines:CIV.SAY.meeting}); } }); VL.seats(c,[tb],.6); }
+    if(tb){ const on=day&&c.chance(.6); let n=0; tb.seats.forEach((s,i)=>{ if(on&&c.rng()<.55&&n<6&&CIV.left(c)>3){ n++; c.sit(tb,i,{role:n===1?'Superintendent':'Police officer',look:CIV.who(c,180+n,n===1?CIV.U.chief:n%2?CIV.U.wardenD:CIV.U.det),lines:CIV.SAY.meeting}); } }); VL.seats(c,[tb],.6); }
     VL.corners(c,'plant',id,{keep:false}); },
   // the press room: the crest backdrop, a lectern between two flags, rows of chairs for the Gazette
   press(c,id){ const B=CIV.PO.rows(c,id,{piece:'civ_backdrop',bw:3.0,bh:1.6,y:.75,label:'Look at the backdrop',lines:CIV.SAY.backdrop,col:0x23304a,seat:0x8a2f22,front:2.9}),bd=B.board;
@@ -1055,22 +1055,22 @@ CIV.PO.F={
     CIV.hangRead(c,'board',id,S,1.45,{w:1.2,h:.8,kind:'black',ts:[.1,.9,.2,.8]},'Read the menu board',CIV.SAY.menuBoard); for(const s of S) if(c.hang('clock',id,s,.5,min(2.4,c.H-.6))) break;
     CIV.hangRead(c,'noticeboard',id,S,1.2,{w:1.0,ts:[.65,.35]},'Read the noticeboard',CIV.SAY.notices);
     const tbs=c.tables(id,{n:4,w:1.2,d:.8,sx:2.5,sz:2.3,margin:.9,col:0xd9c3a0,chairCol:0x2f6f73}); VL.corners(c,'plant',id,{keep:false},['fl','fr','bl','br']);
-    let n=0; for(const t of tbs) for(const ch of t.chairs){ if(CIV.left(c)<5) break; if(c.rng()<(open?.32*meal:.04)){ n++; c.sit(ch,0,{role:'Warden',look:CIV.who(c,200+n,n%3?CIV.U.wardenD:CIV.U.warden),lines:CIV.SAY.canteen}); } }
-    if(P.serv&&open) [-.6,.5].forEach((dx,i)=>{ if(CIV.left(c)>2&&c.chance(.5*meal+.2)){ const q=CIV.stand(c,P.serv,.45,dx); if(q) c.npc({role:'Warden',look:CIV.who(c,230+i,CIV.U.warden),lines:CIV.SAY.canteen,x:q[0],z:q[1],yaw:P.serv.yaw+PI}); } });
+    let n=0; for(const t of tbs) for(const ch of t.chairs){ if(CIV.left(c)<5) break; if(c.rng()<(open?.32*meal:.04)){ n++; c.sit(ch,0,{role:'Police officer',look:CIV.who(c,200+n,n%3?CIV.U.wardenD:CIV.U.warden),lines:CIV.SAY.canteen}); } }
+    if(P.serv&&open) [-.6,.5].forEach((dx,i)=>{ if(CIV.left(c)>2&&c.chance(.5*meal+.2)){ const q=CIV.stand(c,P.serv,.45,dx); if(q) c.npc({role:'Police officer',look:CIV.who(c,230+i,CIV.U.warden),lines:CIV.SAY.canteen,x:q[0],z:q[1],yaw:P.serv.yaw+PI}); } });
     VL.seats(c,tbs,.6); },
   rest(c,id){ const S=CIV.sides(c,id),night=c.hour<6.5||c.hour>=21; CIV.hangRead(c,'tvwall',id,S,1.35,{w:1.2},'Watch the television',CIV.SAY.tvP);
     const sf=CIV.wall(c,'sofa',id,S,{n:2,col:0x3f4a52}),a1=CIV.wall(c,'armchair',id,S,{col:0x6a4a3a}); if(sf) c.tryPut('coffeetable',...c.at(sf,0,.88),sf.yaw,{into:sf,mag:true});
     CIV.wall(c,'bookcase',id,S,{w:1.0,n:4}); VL.corners(c,'plant',id,{keep:false});
-    if(sf&&CIV.left(c)>1&&c.chance(night?.8:.4)) CIV.sitAs(c,sf,0,{role:'Warden',look:CIV.who(c,220,CIV.U.wardenD),lines:CIV.SAY.rest},CIV.slump); VL.seats(c,[sf,a1].filter(Boolean),1); },
+    if(sf&&CIV.left(c)>1&&c.chance(night?.8:.4)) CIV.sitAs(c,sf,0,{role:'Police officer',look:CIV.who(c,220,CIV.U.wardenD),lines:CIV.SAY.rest},CIV.slump); VL.seats(c,[sf,a1].filter(Boolean),1); },
   club(c,id){ const r=c.R(id),S=CIV.sides(c,id),inn=CIV.inner(c,id),off=c.hour>=17||c.hour<1;
     CIV.hangRead(c,'dartboard',id,inn.length?inn:S,1.5,{ts:[.5,.3,.7]},'Throw some darts',CIV.SAY.darts,{act(){ sfx.thump(undefined,0,0,.25); }}); CIV.hangRead(c,'tvwall',id,S,1.4,{w:1.2,ts:[.25,.75]},'Watch the television',CIV.SAY.tvP);
     CIV.hangRead(c,'picture',id,S,1.4,{w:.9,h:.6,ts:[.6,.4]},'Look at the team photo',CIV.SAY.team);
     const pt=VL.mid(c,'pooltable',id,0,{col:0x6b4630}); if(pt) VL.look(c,...c.at(pt,1.7,0),'Play a frame of pool',CIV.SAY.pool,{it:pt,r:1.2,act(){ sfx.clank(undefined,0,0,.4); }});
     const sf=CIV.wall(c,'sofa',id,S,{n:3,col:0x6a4a3a},[.2,.8,.5]),ac=CIV.wall(c,'armchair',id,S,{col:0x8a6a4a},[.8,.2]),fr=CIV.wall(c,'drinksfridge',id,S,{col:0x2f5d8a},[.92,.08,.85]);
-    if(fr) VL.on(c,fr,'Get something from the fridge',{r:1.2,menu:VL.menu('Wardens’ fridge','An honesty box, with an IOU in it from 2009',[VL.food('Can of pop',1,5,'Fizzy, orange, and not quite cold.'),VL.food('Chocolate bar',1,8,'Slightly bent. Still counts.')])});
+    if(fr) VL.on(c,fr,'Get something from the fridge',{r:1.2,menu:VL.menu('Officers’ fridge','An honesty box, with an IOU in it from 2009',[VL.food('Can of pop',1,5,'Fizzy, orange, and not quite cold.'),VL.food('Chocolate bar',1,8,'Slightly bent. Still counts.')])});
     const tb=VL.table(c,id,{n:4,area:[r.x0+.8,r.z0+.8,(r.x0+r.x1)/2-1.8,r.z1-.8]}); let n=0;
-    if(pt&&CIV.left(c)>2&&c.chance(off?.8:.3)) for(const s of [-1,1]){ const [x,z]=c.at(pt,s*1.65,.3); if(c.canStand(x,z,.24)){ n++; c.npc({role:'Warden',look:CIV.who(c,240+n,CIV.U.wardenD),lines:CIV.SAY.club,x,z,yaw:pt.yaw-s*PI/2,pose:'stand'}); } }
-    if(sf&&CIV.left(c)>1&&c.chance(off?.7:.25)) c.sit(sf,1,{role:'Warden',look:CIV.who(c,245,{}),lines:CIV.SAY.club}); VL.seats(c,[sf,ac,tb].filter(Boolean),.8); },
+    if(pt&&CIV.left(c)>2&&c.chance(off?.8:.3)) for(const s of [-1,1]){ const [x,z]=c.at(pt,s*1.65,.3); if(c.canStand(x,z,.24)){ n++; c.npc({role:'Police officer',look:CIV.who(c,240+n,CIV.U.wardenD),lines:CIV.SAY.club,x,z,yaw:pt.yaw-s*PI/2,pose:'stand'}); } }
+    if(sf&&CIV.left(c)>1&&c.chance(off?.7:.25)) c.sit(sf,1,{role:'Police officer',look:CIV.who(c,245,{}),lines:CIV.SAY.club}); VL.seats(c,[sf,ac,tb].filter(Boolean),.8); },
   quiet(c,id){ const S=CIV.sides(c,id); CIV.hangRead(c,'picture',id,S,1.4,{w:.8,h:.55},'Look at the picture',['A watercolour of the bay at dawn, the volcano asleep behind it. Somebody has signed it “D”.']);
     const a=CIV.wall(c,'armchair',id,S,{col:0x8a6a4a},[.3,.7]),b=CIV.wall(c,'armchair',id,S,{col:0x6a7f8a},[.7,.3]); VL.rug(c,id,{w:1.6,d:1.2,col:0x8a5a3a}); VL.corners(c,'plant',id,{keep:false});
     const p=VL.spot(c,id); if(p) VL.look(c,p[0],p[1],'Sit a moment',CIV.SAY.quiet,{r:1.2}); VL.seats(c,[a,b].filter(Boolean),1); },
@@ -1078,7 +1078,7 @@ CIV.PO.F={
 // the briefing room: rows of chairs facing the map, the lectern, the sergeant at briefing times
 CIV.PO.F.briefing=(c,id)=>{ const B=CIV.PO.rows(c,id,{kind:'map',label:'Look at the briefing map',lines:CIV.SAY.map}),bd=B.board,brief=(c.hour>=6.5&&c.hour<7.5)||(c.hour>=13.5&&c.hour<14.5)||(c.hour>=21.5&&c.hour<22.5);
   if(bd){ CIV.hangRead(c,'board',id,B.side,1.0,{w:1.2,h:1.0,kind:'white',ts:[.12,.88,.2,.8]},'Read the whiteboard',['“TODAY: market day (pickpockets), ferry at 4 (drunks), goat (still at large).”','A drawing of the harbour with arrows. One arrow just says “GULLS??”.']); CIV.PO.lectern(c,bd); }
-  let n=0; for(const ch of B.chairs){ if(CIV.left(c)<4) break; if(c.rng()<(brief?.45:.05)){ n++; c.sit(ch,0,{role:'Warden',look:CIV.who(c,140+n,n%3?CIV.U.warden:CIV.U.wardenD),lines:CIV.SAY.warden}); } }
+  let n=0; for(const ch of B.chairs){ if(CIV.left(c)<4) break; if(c.rng()<(brief?.45:.05)){ n++; c.sit(ch,0,{role:'Police officer',look:CIV.who(c,140+n,n%3?CIV.U.warden:CIV.U.wardenD),lines:CIV.SAY.warden}); } }
   if(bd&&(brief||c.chance(.25))){ const p=CIV.near(c,...c.at(bd,-.9,.75)); if(p) c.npc({role:'Sergeant',look:CIV.who(c,139,CIV.U.sgt),lines:CIV.SAY.briefing,x:p[0],z:p[1],yaw:bd.yaw,pose:'stand'}); }
   for(const s of CIV.sides(c,id)) if(c.hang('clock',id,s,.5,min(2.4,c.H-.6))) break; VL.corners(c,'plant',id,{keep:false}); VL.seats(c,B.chairs,.5); };
 CIV.PO.PLAN={
@@ -1088,7 +1088,7 @@ CIV.PO.PLAN={
   canteen:{back:[['store',2.8,{opt:1}],['wc',2.2],['wc',2.2,{opt:1}],['quiet',3.4,{opt:1}],['club',null]],front:[['ckitchen',5.0],['canteen',null,{open:1}],['rest',5.8,{opt:1}]]},
 };
 CIV.PO.prog=c=>{ const n=c.floors; return n<=1?['ground']:n===2?['ground','cid']:n===3?['ground','cid','canteen']:n===4?['ground','cid','brief','canteen']:['ground','cid','brief','chief',...Array(max(0,n-5)).fill('cid'),'canteen']; };
-CIV.PO.NAME={ground:'Front desk & custody',cid:'Investigations',brief:'Briefing & armoury',chief:'Chief Warden',canteen:'Canteen & club'};
+CIV.PO.NAME={ground:'Front desk & custody',cid:'Investigations',brief:'Briefing & armoury',chief:'Police Chief',canteen:'Canteen & club'};
 CIV.PO.ORDER=['armoury','ckitchen','canteen','briefing','press','radio','chief','pa','di','cid','incident','records','meeting','locker','showers','evidence','gym','club','rest','quiet','kitchen','interview','witness','kit','store','wc'];
 CIV.PO.upper=(c,kind)=>{ const PL_=CIV.PO.PLAN[kind]||CIV.PO.PLAN.cid,night=c.hour<7||c.hour>=22,P=CIV.plan(c,{at:.45,cw:1.8,hall:{name:'corridor',floor:'lino',wall:'grey',light:{kind:'panel',col:'neutral',k:night?.95:1.3}}});
   const qb=e=>({...(e[2]||{}),...(e[0]==='armoury'||e[0]==='ckitchen'?{hatch:1}:{}),...(e[0]==='chief'?{inner:1}:{})});
@@ -1103,10 +1103,10 @@ CIV.PO.upper=(c,kind)=>{ const PL_=CIV.PO.PLAN[kind]||CIV.PO.PLAN.cid,night=c.ho
   for(let i=0;i<2;i++) CIV.hangRead(c,'civ_poster',P.H,['back','front'],1.35,{kind:['safety','wanted','map'][(i+c.floor)%3],w:.5,h:.7,ts:[.12+.45*i,.3+.4*i,.2+.5*i]});
   CIV.hangRead(c,'noticeboard',P.H,['front','back'],1.15,{w:1.0,ts:[.5,.4,.6,.3,.7]},'Read the noticeboard',CIV.SAY.notices);
   const order=all.slice().sort((a,b)=>CIV.PO.ORDER.indexOf(a.type)-CIV.PO.ORDER.indexOf(b.type)); for(const p of order){ const f=CIV.PO.F[p.type]; if(f) f(c,p.id,P,p,all); }
-  if(CIV.left(c)>0) CIV.walk(c,P.H,{role:'Warden',look:CIV.who(c,250,CIV.U.warden),lines:CIV.SAY.warden,spd:.8});
+  if(CIV.left(c)>0) CIV.walk(c,P.H,{role:'Police officer',look:CIV.who(c,250,CIV.U.warden),lines:CIV.SAY.warden,spd:.8});
   if(night&&CIV.left(c)>0) CIV.up(c,P.H,{role:'Cleaner',look:CIV.who(c,251,CIV.U.cleaner),lines:CIV.SAY.cleanerP,pose:'work'});
   c.way(); };
-VEN.police={name:'Warden House',door:'Warden House',ex:.84,hours:()=>true,
+VEN.police={name:'Police Station',door:'the Police Station',ex:.84,hours:()=>true,
   busy:h=>.4+.6*exp(-(hrD(h,13)**2)/18),
   floorName:(i,c)=>CIV.PO.NAME[CIV.PO.prog(c)[i]]||'Offices',
   build(c){ CIV.res=0; const kind=CIV.PO.prog(c)[c.floor]||'cid'; if(kind==='ground') CIV.PO.ground(c); else CIV.PO.upper(c,kind); }};
