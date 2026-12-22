@@ -1,6 +1,7 @@
 // ============================================================ Malaysian landmarks, a prototype: twin towers joined by a sky
-// bridge, a faceted supertall with a long spire, a lantern market street under a green canopy, and a corner mamak with its
-// tables out on the pavement. Built right after the other landmarks and before the specials and the shops take their lots,
+// bridge on one shared mall, with a park and a lake behind them, a faceted supertall with a long spire, a lantern market street
+// under a green canopy, and a corner mamak with its tables out on the pavement; and round the towers a less boxy downtown, with
+// a curved road, diagonal streets and towers that are not all boxes. Built right after the other landmarks and before the specials and the shops take their lots,
 // so all of those keep clear of these.
 
 const MY={};                                                                         // what went where (for the camera and checks)
@@ -51,37 +52,250 @@ function myClear(x,z){ let m=1e9; EG.each(x-140,z-140,x+140,z+140,e=>{ const s=c
 function myOpen(deg,r,search){ const [cx,cz]=pol(deg,r); let best=null; for(let dx=-search;dx<=search;dx+=2) for(let dz=-search;dz<=search;dz+=2){ const x=cx+dx,z=cz+dz,c=myClear(x,z)-len2(dx,dz)*.02; if(!best||c>best[2]) best=[x,z,c]; } return best; }
 function myFoot(x,z,r,h,round=true){ const o=mkObb(x,z,r,r,0); o.h=h; o.round=round; claim(o); BLD.push(o); return o; }
 
-function buildMalaysia(){ myTwins(); mySupertall(); myLanternStreet(); myMamak(); }
+function buildMalaysia(){ if(!INST.palm) myPalmType(); myKLCC(); myConvention(); myCrescent(); mySupertall(); myLanternStreet(); myMamak(); myPark(); myCityTowers(); }
 
-// ---------------------------------------------------------------- the twin towers, either side of the 250 degree street
-function myTwins(){
-  const e=EDGES.find(q=>q.rad===2&&abs(q.deg-250)<.1); if(!e){ console.warn('no street for the twin towers'); return; }
-  const R=14,D=29.5,px=-e.dz,pz=e.dx,T=[[e.mx+px*D,e.mz+pz*D],[e.mx-px*D,e.mz-pz*D]],steel=hex(0xbdc3ca),seed=[31,57];
-  const shine={c:hex(0xd9dee3),m:MAT.GLOSS,a:.45},stone=hex(0xd6cfc0);
-  const yg=min(hmAt(...T[0]),hmAt(...T[1]));                                       // one datum for both, so the bridge sits level
-  MY.twins=[];
-  T.forEach(([x,z],k)=>{ const [ox,oz]=T[1-k],phi=atan2(oz-z,ox-x),rot=phi-PI/8,mb=mainAt(x,z),y0=yg-1.5,sd=seed[k];
-    myBig(x,z); MY.twins.push({x,z,y:yg});
-    // podium: three floors of shops and a stone skirt
-    const Pp=myCircle(R*1.18,28,rot); myWalls(mb,Pp,x,z,y0,yg+3*MYF,yg,2,stone,3,sd,1); myCap(mb,Pp,x,z,yg+3*MYF,hex(0x8c877e));
-    // the shaft and its setbacks, each a smaller star; the windows count floors from each tier's foot
-    const tiers=[[0,50,1],[50,56,.9],[56,61,.8],[61,65,.7],[65,68,.58],[68,70,.46]];
-    for(const [f0,f1,s] of tiers){ const P=myStar(R*s,rot),a=f0?yg+f0*MYF:yg+3*MYF; myWalls(mb,P,x,z,a,yg+f1*MYF,f0?yg+f0*MYF:yg+3*MYF,7,steel,f1-(f0||3),sd+f0); myCap(mb,P,x,z,yg+f1*MYF,hex(0x9a9fa6)); }
+// ================================================================ KLCC: the twin towers' block
+// Both towers stand on one shared mall, one a little ahead of the other, with a park and a lake behind them and no street
+// between them; a curved road runs down the block's east side, and diagonal streets cut across the grid nearby.
+// The block's own frame: lx along the avenue (towards 260 degrees), lz out towards the coast, from the middle of the block.
+const MYK={deg:250,r:515};
+let MYKF=null;
+function myKF(){ if(!MYKF){ const a=MYK.deg*D2R; MYKF={x:cos(a)*MYK.r,z:sin(a)*MYK.r,ux:-sin(a),uz:cos(a),rx:cos(a),rz:sin(a),yaw:atan2(cos(a),sin(a))}; } return MYKF; }
+const KW=(lx,lz)=>{ const F=myKF(); return [F.x+lx*F.ux+lz*F.rx,F.z+lx*F.uz+lz*F.rz]; };
+
+// ---------------------------------------------------------------- outline helpers
+// smooth curves through control points: closed (myLoop) or open with its ends held (myRun), k points a span
+const myCR=(a,b,c,d,t)=>{ const t2=t*t,t3=t2*t,f=q=>.5*(2*b[q]+(c[q]-a[q])*t+(2*a[q]-5*b[q]+4*c[q]-d[q])*t2+(3*b[q]-a[q]-3*c[q]+d[q])*t3); return [f(0),f(1)]; };
+function myLoop(C,k){ const P=[],n=C.length; for(let i=0;i<n;i++) for(let j=0;j<k;j++) P.push(myCR(C[(i+n-1)%n],C[i],C[(i+1)%n],C[(i+2)%n],j/k)); return P; }
+function myRun(C,k){ const P=[],n=C.length; for(let i=0;i<n-1;i++) for(let j=0;j<k;j++) P.push(myCR(C[max(0,i-1)],C[i],C[i+1],C[min(n-1,i+2)],j/k)); P.push(C[n-1].slice()); return P; }
+const myArea=P=>{ let s=0; for(let i=0;i<P.length;i++){ const a=P[i],b=P[(i+1)%P.length]; s+=a[0]*b[1]-b[0]*a[1]; } return s/2; };
+const myCW=P=>myArea(P)>0?P.slice().reverse():P;                                 // the way round that myWalls faces outwards
+// signed distance to a closed outline (below zero inside), and plain distance to an open run of points
+function myPolyD(P,x,z){ let m=1e9,c=false; for(let i=0,j=P.length-1;i<P.length;j=i++){ const a=P[j],b=P[i],ex=b[0]-a[0],ez=b[1]-a[1],t=clamp(((x-a[0])*ex+(z-a[1])*ez)/(ex*ex+ez*ez||1),0,1),d=len2(a[0]+ex*t-x,a[1]+ez*t-z); if(d<m) m=d; if((a[1]>z)!==(b[1]>z)&&x<ex*(z-a[1])/ez+a[0]) c=!c; } return c?-m:m; }
+function myRunD(P,x,z){ let m=1e9; for(let i=1;i<P.length;i++){ const a=P[i-1],b=P[i],ex=b[0]-a[0],ez=b[1]-a[1],t=clamp(((x-a[0])*ex+(z-a[1])*ez)/(ex*ex+ez*ez||1),0,1),d=len2(a[0]+ex*t-x,a[1]+ez*t-z); if(d<m) m=d; } return m; }
+// unit normals pointing out of a closed outline that goes round as myCW leaves it
+function myNormals(P){ const n=P.length; return P.map((p,i)=>{ const a=P[(i+n-1)%n],b=P[(i+1)%n],ex=b[0]-a[0],ez=b[1]-a[1],L=len2(ex,ez)||1; return [-ez/L,ex/L]; }); }
+// cut a simple outline into triangles (ear clipping), each wound to face up
+function myEars(P){ const idx=P.map((_,i)=>i),T=[],sg=myArea(P)>0?1:-1,cr=(a,b,c)=>((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))*sg;
+  for(let guard=0;idx.length>3&&guard<4000;guard++){ let cut=false;
+    for(let i=0;i<idx.length&&!cut;i++){ const ia=idx[(i+idx.length-1)%idx.length],ib=idx[i],ic=idx[(i+1)%idx.length],a=P[ia],b=P[ib],c=P[ic]; if(cr(a,b,c)<=1e-9) continue;
+      if(idx.some(j=>j!==ia&&j!==ib&&j!==ic&&cr(a,b,P[j])>=0&&cr(b,c,P[j])>=0&&cr(c,a,P[j])>=0)) continue; T.push([ia,ib,ic]); idx.splice(i,1); cut=true; }
+    if(!cut) break; }
+  if(idx.length===3) T.push(idx.slice()); return T.map(t=>myArea(t.map(i=>P[i]))>0?[t[0],t[2],t[1]]:t); }
+// a level outline facing up, each triangle in the chunk it sits in
+function myFlat(P,y,o){ for(const [a,b,c] of myEars(P)){ const A=P[a],B=P[b],D=P[c]; mainAt((A[0]+B[0]+D[0])/3,(A[1]+B[1]+D[1])/3).tri([A[0],y,A[1]],[B[0],y,B[1]],[D[0],y,D[1]],o); } }
+// a quad facing up, whichever way round its corners come
+function myUp(mb,a,b,c,d,o,u0=0,v0=0,u1=1,v1=1){ if((b[0]-a[0])*(c[2]-a[2])-(b[2]-a[2])*(c[0]-a[0])<0) mb.q(a,b,c,d,o,u0,v0,u1,v1); else mb.q(b,a,d,c,o,u0,v0,u1,v1); }
+// a strip w wide along a run of points, laid on the ground
+function myStrip(R,w,o,lift=.1){ const n=R.length,N=R.map((p,i)=>{ const a=R[max(0,i-1)],b=R[min(n-1,i+1)],ex=b[0]-a[0],ez=b[1]-a[1],L=len2(ex,ez)||1; return [-ez/L*w/2,ex/L*w/2]; }); let v=0;
+  const at=(p,s,k)=>{ const x=p[0]+s[0]*k,z=p[1]+s[1]*k; return [x,hmAt(x,z)+lift,z]; };
+  for(let i=1;i<n;i++){ const a=R[i-1],b=R[i],L=len2(b[0]-a[0],b[1]-a[1]); myUp(mainAt(a[0],a[1]),at(a,N[i-1],1),at(a,N[i-1],-1),at(b,N[i],-1),at(b,N[i],1),o,0,v,w,v+L); v+=L; } }
+// a pyramid on four base corners, each face turned outwards
+function myPyr(mb,B,A,o){ const cx=(B[0][0]+B[1][0]+B[2][0]+B[3][0])/4,cz=(B[0][2]+B[1][2]+B[2][2]+B[3][2])/4; for(let i=0;i<4;i++){ const p=B[i],q=B[(i+1)%4],ex=q[0]-p[0],ez=q[2]-p[2],mx=(p[0]+q[0])/2-cx,mz=(p[2]+q[2])/2-cz; if(-ez*mx+ex*mz>0) mb.tri(p,q,A,o); else mb.tri(q,p,A,o); } }
+
+// ---------------------------------------------------------------- the streets round the block
+// out of the grid: ring 3 from 240 to 265 degrees, and the 250 and 260 degree streets between rings 2 and 4
+const MYG={ring:{3:[47,48,49,50,51]},rad:{2:[24,25],3:[24,25]}};
+function myNoRing(i,h){ const L=MYG.ring[i]; return !!(L&&L.includes(h)); }
+function myNoRad(i,j){ const L=MYG.rad[i]; return !!(L&&L.includes(j)); }
+// the block is kept for the towers and their park: no shop lots, and no trees or rocks scattered at random in it
+MY.zone={poly:null,x0:0,z0:0,x1:0,z1:0}; RESV.push(MY.zone);
+function myInPoly(x,z,q){ const P=q.poly; if(!P||x<q.x0||x>q.x1||z<q.z0||z>q.z1) return false; let c=false; for(let i=0,j=P.length-1;i<P.length;j=i++){ const a=P[i],b=P[j]; if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0]) c=!c; } return c; }
+function myGraph(N){
+  // the curved road down the block's west side (seen from the park, on the right, as on the map of the real one): from the
+  // avenue at 240 degrees out through ring 3 at 235 and back in to the coast road at 240, in pieces long enough for a shop
+  // lot each
+  const A=N(2,48),C=N(3,47),B=N(4,48),curve=[];
+  const half=(P,Q,f,iP,iQ)=>{ const dP=degOf(P.x,P.z),dQ=degOf(Q.x,Q.z),rP=len2(P.x,P.z),rQ=len2(Q.x,Q.z),n=4; let prev=P;
+    for(let i=1;i<=n;i++){ let nd=Q; if(i<n){ const s=i/n,d=f(dP,dQ,s),[x,z]=pol(d,lerp(rP,rQ,s)); nd=mkNode(x,z,elev(d,lerp(RINGS[iP],RINGS[iQ],s))); curve.push(nd); } mkEdge(prev,nd,1,{deg:f(dP,dQ,(i-.5)/n),my:'curve'}); prev=nd; } };
+  half(A,C,(a,b,s)=>a+(b-a)*sin(s*PI/2),2,3); curve.push(C); half(C,B,(a,b,s)=>b+(a-b)*cos(s*PI/2),3,4);
+  // diagonal streets: one from the waterfront out to the 270 degree avenue, crossing ring 1 on its way, and a short cut from
+  // the block's east corner out to that avenue
+  mkEdge(N(0,50),N(1,52),1,{deg:255,my:'diag'}); mkEdge(N(1,52),N(2,54),1,{deg:265,my:'diag'}); mkEdge(N(2,52),N(3,54),1,{deg:265,my:'diag'});
+  const P=[]; for(let h=48;h<=52;h++) P.push(N(2,h)); P.push(N(3,52)); for(let h=52;h>=48;h--) P.push(N(4,h)); P.push(...curve.slice().reverse());
+  myZone(MY.zone,P.map(n=>[n.x,n.z])); myReserve();
+}
+function myZone(q,P){ q.poly=P; q.x0=q.z0=1e9; q.x1=q.z1=-1e9; for(const [x,z] of P){ q.x0=min(q.x0,x); q.x1=max(q.x1,x); q.z0=min(q.z0,z); q.z1=max(q.z1,z); } return q; }
+// room kept for the two landmark towers by the park (myCityTowers), so that no shop lot takes it
+const MY_RT=[{deg:233.3,r:478,h:17},{deg:255,r:402,h:17}];
+MY.rt=MY_RT.map(()=>{ const q={poly:null,x0:0,z0:0,x1:0,z1:0}; RESV.push(q); return q; });
+function myReserve(){ MY_RT.forEach((t,k)=>{ const [x,z]=pol(t.deg,t.r),a=t.deg*D2R,ux=-sin(a),uz=cos(a),rx=cos(a),rz=sin(a);
+  myZone(MY.rt[k],[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[x+(ux*u+rx*v)*t.h,z+(uz*u+rz*v)*t.h])); }); }
+
+// ---------------------------------------------------------------- the plan of the block, worked out before the ground is
+// shaped and coloured so that both can follow it
+function myPlan(){ if(MY.plan) return MY.plan; const W=p=>KW(p[0],p[1]);
+  // the shared mall: a rounded slab under both towers, its back bowed out towards the lake
+  const pod=[]; for(let i=0;i<72;i++){ const a=i/72*TAU,c=cos(a),s=sin(a); let lx=62*sign(c)*pow(abs(c),.57),lz=36*sign(s)*pow(abs(s),.57); if(s>0) lz+=5*max(0,1-(lx/60)**2)*s; pod.push(W([lx,lz-19])); }
+  // the towers, 59 m apart: the front one to the west, the other further back to the east, corner to corner on the slab
+  const tw=[W([-24.75,-36]),W([24.75,-3.9])];
+  // the lake behind the mall, with an arm bending away west
+  const lake=myLoop([[44,32],[25,29],[5,31],[-15,29],[-34,32],[-50,37],[-66,43],[-76,50],[-72,58],[-60,57],[-46,51],[-30,48],[-14,51],[4,53],[22,51],[38,48],[48,41]],6).map(W);
+  // the walks: round the lake, and in from the streets on every side
+  const walks=[[[54,22],[56,34],[54,47],[40,57],[20,60],[0,62],[-20,60],[-36,58],[-50,61],[-62,64],[-80,62],[-88,53],[-85,41],[-73,34],[-62,27],[-58,21]],
+    [[93,62],[80,62],[68,61],[54,59],[40,57]],[[-10,74],[-8,67],[-4,62]],[[-121,20],[-110,26],[-97,33],[-85,41]],[[-58,21],[-70,10],[-90,6],[-110,5],[-121,4]]].map(R=>myRun(R,5).map(W));
+  // the convention centre west of the mall, and the crescent hotel by the park
+  const conv=mkObb(...W([-84,-18]),16,18,myKF().yaw);
+  const cres={c:[28,34],r0:36,r1:50,a0:-25*D2R,a1:25*D2R},arc=(r,a,b)=>Array.from({length:13},(_,i)=>{ const t=lerp(a,b,i/12); return W([cres.c[0]+cos(t)*r,cres.c[1]+sin(t)*r]); });
+  cres.out=arc(cres.r1,cres.a0,cres.a1); cres.in=arc(cres.r0,cres.a0,cres.a1); cres.P=myCW([...cres.out,...cres.in.slice().reverse()]);
+  return MY.plan={pod:myCW(pod),tw,lake:myCW(lake),walks,conv,cres};
+}
+
+// ---------------------------------------------------------------- the ground: dig the lake and level its shore
+function myTerrain(){ const K=myPlan(),L=K.lake; let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9; for(const [x,z] of L){ x0=min(x0,x); z0=min(z0,z); x1=max(x1,x); z1=max(z1,z); }
+  const I0=max(0,floor((x0-14+HALF)/HC)),I1=min(HN-1,ceil((x1+14+HALF)/HC)),J0=max(0,floor((z0-14+HALF)/HC)),J1=min(HN-1,ceil((z1+14+HALF)/HC)),D=[];
+  let lo=1e9; for(let j=J0;j<=J1;j++) for(let i=I0;i<=I1;i++){ const d=myPolyD(L,i*HC-HALF,j*HC-HALF); D.push(d); if(d>-1&&d<4) lo=min(lo,HM[j*HN+i]); }
+  const yw=MY.yw=lo-.3; let k=0;                                                   // the water sits a little below the lowest shore
+  for(let j=J0;j<=J1;j++) for(let i=I0;i<=I1;i++){ const d=D[k++],q=j*HN+i; if(d<-2.5) HM[q]=yw-1.4; else if(d<0) HM[q]=yw-.35; else if(d<11) HM[q]=lerp(yw+.3,HM[q],smooth(1.2,11,d)); }
+}
+// lawn in the block and paving round the mall (21_streets.js colours the ground with this)
+function myGround(x,z,n2){ const q=MY.zone,K=MY.plan; if(!K||!myInPoly(x,z,q)) return null; const d=myPolyD(K.pod,x,z),grass=mixc(hex(0x4f7d35),hex(0x6d9443),n2),pave=mixc(hex(0xa9a497),hex(0xbab4a6),n2); return d<8?pave:d<12?mixc(pave,grass,smooth(8,12,d)):grass; }
+// on the chart: the park, the lake, the walks and the mall (90_ui.js draws this under the buildings and streets)
+function myChart(g){ const K=MY.plan,q=MY.zone; if(!K||!q.poly) return; const path=(P,close=true)=>{ g.beginPath(); P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); if(close) g.closePath(); };
+  path(q.poly); g.fillStyle='#b7c794'; g.fill(); g.lineJoin='round'; g.lineCap='round';
+  path(K.pod); g.strokeStyle='#dccfae'; g.lineWidth=16; g.stroke();
+  g.strokeStyle='#e9dfc4'; g.lineWidth=3.2; for(const R of K.walks){ path(R,false); g.stroke(); }
+  path(K.lake); g.fillStyle='#86bdb5'; g.fill();
+  g.fillStyle='#c9b48a'; g.strokeStyle='#8d7a58'; g.lineWidth=.8; for(const P of [K.pod,K.cres.P]){ path(P); g.fill(); g.stroke(); }
+}
+
+// plain bands round an outline (cornices, collars)
+function myBand(mb,P,x,z,y0,y1,o){ for(let i=0;i<P.length;i++){ const a=P[i],b=P[(i+1)%P.length]; mb.q([x+a[0],y0,z+a[1]],[x+b[0],y0,z+b[1]],[x+b[0],y1,z+b[1]],[x+a[0],y1,z+a[1]],o); } }
+
+// ---------------------------------------------------------------- the twin towers on their shared mall
+function myKLCC(){ const K=myPlan(),F=myKF(),W=p=>KW(p[0],p[1]),R=14,FL=4,stone=hex(0xd6cfc0),steel=hex(0xbdc3ca),shine={c:hex(0xd9dee3),m:MAT.GLOSS,a:.45},glass={c:hex(0x9cc3cc),m:MAT.GLOSS,a:.6};
+  // one floor level for the whole mall: the pavement at its front doors
+  const [fx,fz]=W([0,-60]),yg=groundAt(fx,fz).y,y0=min(yg,...K.pod.map(p=>hmAt(p[0],p[1])))-1.5,yr=yg+FL*MYF,yr2=yr+.45,[cx,cz]=W([0,-19]),mb=mainAt(cx,cz),P=K.pod.map(p=>[p[0]-cx,p[1]-cz]);
+  MY.kl={x:cx,z:cz,yg,yr:yr2}; myBig(cx,cz);
+  myWalls(mb,P,cx,cz,y0,yr,yg,2,stone,FL,77,1);
+  { const Q=P.map(p=>[p[0]*1.012,p[1]*1.012]); myBand(mb,Q,cx,cz,yr-.6,yr2,{c:hex(0xc4bdaf)}); myCap(mb,Q,cx,cz,yr2,hex(0x8c877e)); }
+  // on the roof: skylights, a glass dome by the front doors and a garden at the back
+  for(const [lx,lz,hx,hz] of [[-2,-30,3,9],[-40,-10,9,2.5],[40,-40,8,2.5],[0,4,7,2.2]]){ const [x,z]=W([lx,lz]); mb.box(x,yr2,z,hx+.3,.25,hz+.3,{c:hex(0x6f6b65)},F.yaw); mb.box(x,yr2+.25,z,hx,.7,hz,glass,F.yaw); }
+  { const [x,z]=W([14,-44]); mb.cyl(x,yr2-.2,z,7.9,7.9,.55,20,{c:hex(0x8d939a)}); for(let i=0;i<5;i++){ const a0=i/5*PI/2,a1=(i+1)/5*PI/2; mb.cyl(x,yr2+.35+sin(a0)*5.5,z,cos(a0)*7.5,cos(a1)*7.5,(sin(a1)-sin(a0))*5.5,20,glass,false); } }
+  for(let i=0;i<40;i++){ const lx=lerp(-40,8,myR()),lz=lerp(2,15,myR()),[x,z]=W([lx,lz]); if(myPolyD(K.pod,x,z)>-3||len2(lx-24.75,lz+3.9)<17||len2(lx,lz-4)<9) continue; prop('bush',x,z,myR()*TAU,lerp(.7,1.2,myR()),{y:yr2,tint:myR()}); }
+  // the towers: each shaft rises from the mall's roof and steps in near the top; the windows count floors from each tier's foot
+  MY.twins=[]; const seed=[31,57];
+  K.tw.forEach(([x,z],k)=>{ const [ox,oz]=K.tw[1-k],phi=atan2(oz-z,ox-x),rot=phi-PI/8,mt=mainAt(x,z),sd=seed[k]; myBig(x,z); MY.twins.push({x,z,y:yg});
+    for(const [f0,f1,s] of [[FL,50,1],[50,56,.9],[56,61,.8],[61,65,.7],[65,68,.58],[68,70,.46]]){ const S=myStar(R*s,rot); myWalls(mt,S,x,z,yg+f0*MYF,yg+f1*MYF,yg+f0*MYF,7,steel,f1-f0,sd+f0); myCap(mt,S,x,z,yg+f1*MYF,hex(0x9a9fa6)); }
+    { const S=myStar(R*1.07,rot); myBand(mt,S,x,z,yr2-.2,yr2+1.5,{c:hex(0x8f959c),m:MAT.GLOSS,a:.3}); myCap(mt,S,x,z,yr2+1.5,hex(0x8f959c)); }
     // the round annex on the far side
-    { const bx=x-cos(phi)*R*1.02,bz=z-sin(phi)*R*1.02; for(const [f0,f1,s] of [[3,38,1],[38,41,.85],[41,44,.7]]){ const P=myCircle(R*.42*s,18,rot); myWalls(mb,P,bx,bz,yg+f0*MYF,yg+f1*MYF,yg+f0*MYF,7,steel,f1-f0,sd+90); myCap(mb,P,bx,bz,yg+f1*MYF,hex(0x9a9fa6)); } }
+    { const bx=x-cos(phi)*R*1.02,bz=z-sin(phi)*R*1.02; for(const [f0,f1,s] of [[FL,38,1],[38,41,.85],[41,44,.7]]){ const Q=myCircle(R*.42*s,18,rot); myWalls(mt,Q,bx,bz,yg+f0*MYF,yg+f1*MYF,yg+f0*MYF,7,steel,f1-f0,sd+90); myCap(mt,Q,bx,bz,yg+f1*MYF,hex(0x9a9fa6)); } }
     // the pinnacle: a stepped cone, a ball, rings and a needle
-    const yt=yg+70*MYF; mb.cyl(x,yt,z,R*.4,R*.25,6,16,shine); mb.cyl(x,yt+6,z,R*.25,R*.13,7,16,shine); mb.blob(x,yt+15,z,1.5,1.5,1.5,shine,3,0,1,1);
-    for(let i=0;i<4;i++) mb.cyl(x,yt+18+i*3.4,z,1.5-i*.22,1.5-i*.22,.35,14,shine); mb.tube([x,yt+12,z],[x,yt+52,z],.6,8,shine,.1); mb.box(x,yt+52,z,.25,.5,.25,{c:[1,.1,.05],m:MAT.BLINK,s:12+k});
-    // the sign on the podium, facing the street between the towers
-    myBoardW(mb,x+cos(phi)*R*1.19,yg+4.4,z+sin(phi)*R*1.19,cos(phi),sin(phi),9,1.7,MYS.kembar,80);
-    for(const yw of [rot+PI/4,rot]) addCol(x,z,R*.707,R*.707,yw,y0-1,yt,'b');
-    for(const yw of [0,PI/4]) addCol(x,z,R*1.18*.93,R*1.18*.93,yw,y0-1,yg+3*MYF,'b');
-    myFoot(x,z,R*1.18,70*MYF);
+    const yt=yg+70*MYF; mt.cyl(x,yt,z,R*.4,R*.25,6,16,shine); mt.cyl(x,yt+6,z,R*.25,R*.13,7,16,shine); mt.blob(x,yt+15,z,1.5,1.5,1.5,shine,3,0,1,1);
+    for(let i=0;i<4;i++) mt.cyl(x,yt+18+i*3.4,z,1.5-i*.22,1.5-i*.22,.35,14,shine); mt.tube([x,yt+12,z],[x,yt+52,z],.6,8,shine,.1); mt.box(x,yt+52,z,.25,.5,.25,{c:[1,.1,.05],m:MAT.BLINK,s:12+k});
+    for(const yw of [rot+PI/4,rot]) addCol(x,z,R*.707,R*.707,yw,yr-1,yt,'b');
+    const f=mkObb(x,z,R,R,0); f.h=70*MYF; f.round=true; BLD.push(f);
   });
   // the sky bridge on the 41st and 42nd floors, and the legs under it down to the 29th
-  const [A,B]=T,ux=(B[0]-A[0])/(2*D),uz=(B[1]-A[1])/(2*D),a=[A[0]+ux*R*.84,A[1]+uz*R*.84],b=[B[0]-ux*R*.84,B[1]-uz*R*.84],m=[(a[0]+b[0])/2,(a[1]+b[1])/2],L=len2(b[0]-a[0],b[1]-a[1]),yb=yg+41*MYF,mb=mainAt(m[0],m[1]);
-  myBig(m[0],m[1]); const o=mkObb(m[0],m[1],2.5,L/2,atan2(ux,uz)); walls(mb,o,2.5,L/2,0,0,yb,yb+2*MYF,yb,7,steel,2,0,44); flatTop(mb,o,2.5,L/2,0,0,yb+2*MYF,.3,hex(0x9a9fa6)); lbox(mb,o,0,yb-.4,0,2.6,.4,L/2,{c:hex(0x8d939a)});
-  for(const p of [a,b]) mb.tube([m[0],yb-.2,m[1]],[p[0],yg+29*MYF,p[1]],.6,8,shine,.6);
+  const [A,B]=K.tw,D=len2(B[0]-A[0],B[1]-A[1]),ux=(B[0]-A[0])/D,uz=(B[1]-A[1])/D,a=[A[0]+ux*R*.84,A[1]+uz*R*.84],b=[B[0]-ux*R*.84,B[1]-uz*R*.84],m=[(a[0]+b[0])/2,(a[1]+b[1])/2],L=len2(b[0]-a[0],b[1]-a[1]),yb=yg+41*MYF,mbb=mainAt(m[0],m[1]);
+  myBig(m[0],m[1]); const o=mkObb(m[0],m[1],2.5,L/2,atan2(ux,uz)); walls(mbb,o,2.5,L/2,0,0,yb,yb+2*MYF,yb,7,steel,2,0,44); flatTop(mbb,o,2.5,L/2,0,0,yb+2*MYF,.3,hex(0x9a9fa6)); lbox(mbb,o,0,yb-.4,0,2.6,.4,L/2,{c:hex(0x8d939a)});
+  for(const p of [a,b]) mbb.tube([m[0],yb-.2,m[1]],[p[0],yg+29*MYF,p[1]],.6,8,shine,.6);
+  // the front doors under a canopy, and the name over them
+  { const [x,z]=W([0,-57]),c=mkObb(x,z,13,2.6,F.yaw); lbox(mb,c,0,yg+5.4,0,13,.4,2.6,{c:hex(0xe9e4da)}); for(const s of [-1,1]) lbox(mb,c,s*12,yg,-2.2,.2,5.4,.2,{c:hex(0x8d939a)}); }
+  { const [x,z]=W([0,-55.4]); myBoardW(mb,x,yg+8.2,z,-F.rx,-F.rz,16,2.8,MYS.kembar,80); }
+  // the mall's walls, for the player and the shop lots
+  for(const [lz,hx,hz] of [[-19,58,22],[-19,46,31.5],[16,30,4]]){ const [x,z]=W([0,lz]),q=mkObb(x,z,hx,hz,F.yaw); claim(q); addCol(x,z,hx,hz,F.yaw,y0-1,yr2,'b'); }
+}
+
+// ---------------------------------------------------------------- the convention centre beside the mall: a low glass hall
+// under a roof of glass pyramids
+function myConvention(){ const o=myPlan().conv,mb=mainAt(o.x,o.z); let lo=1e9,hi=-1e9; for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]){ const p=LW(o,a*o.hx,b*o.hz),h=hmAt(p[0],p[1]); lo=min(lo,h); hi=max(hi,h); }
+  const yg=hi+.1,H=3*FHT[1],y0=lo-1.2,yt=yg+H; walls(mb,o,o.hx,o.hz,0,0,y0,yt+.6,yg,1,hex(0x7d9aa3),3,0,61); flatTop(mb,o,o.hx,o.hz,0,0,yt,.6,hex(0x77736c),hex(0xc9c3b8));
+  const gl={c:hex(0xa9cbd1),m:MAT.GLOSS,a:.6},n=5,m=6; for(let i=0;i<n;i++) for(let j=0;j<m;j++){ const lx=-o.hx+o.hx*2*(i+.5)/n,lz=-o.hz+o.hz*2*(j+.5)/m,w=o.hx/n*.86,d=o.hz/m*.86,B=[[-w,-d],[w,-d],[w,d],[-w,d]].map(([a,b])=>{ const p=LW(o,lx+a,lz+b); return [p[0],yt+.05,p[1]]; }),[ax,az]=LW(o,lx,lz); myPyr(mb,B,[ax,yt+min(w,d)*.9,az],gl); }
+  claim(o); addCol(o.x,o.z,o.hx,o.hz,o.yaw,y0-1,yt+2,'b'); o.h=H; BLD.push(o); MY.conv={x:o.x,z:o.z,y:yg};
+}
+
+// ---------------------------------------------------------------- the crescent hotel on the park's east side, its curve held
+// round the lake
+function myCrescent(){ const C=myPlan().cres,P=C.P,F=myKF(),[cx,cz]=KW(...C.c),mid=C.out[6],mb=mainAt(mid[0],mid[1]); let lo=1e9,hi=-1e9; for(const p of P){ const h=hmAt(p[0],p[1]); lo=min(lo,h); hi=max(hi,h); }
+  const fh=3.4,fl=24,yg=hi+.15,y0=lo-1.2,yt=yg+fl*fh,Q=P.map(p=>[p[0]-cx,p[1]-cz]),ro={c:hex(0x8d877d)},rim={c:hex(0xe9e1d0)};
+  myWalls(mb,Q,cx,cz,y0,yg+2*fh,yg,2,hex(0xc9bca3),2,23,1,fh); myWalls(mb,Q,cx,cz,yg+2*fh,yt,yg+2*fh,7,hex(0xe3d9c6),fl-2,29,0,fh);
+  for(let i=0;i<12;i++){ const a=C.out[i],b=C.out[i+1],c=C.in[i+1],d=C.in[i]; myUp(mb,[a[0],yt,a[1]],[b[0],yt,b[1]],[c[0],yt,c[1]],[d[0],yt,d[1]],ro);
+    mb.q([a[0],yt,a[1]],[b[0],yt,b[1]],[b[0],yt+3,b[1]],[a[0],yt+3,a[1]],rim); mb.q([b[0],yt,b[1]],[a[0],yt,a[1]],[a[0],yt+3,a[1]],[b[0],yt+3,b[1]],rim); }
+  for(let i=0;i<4;i++){ const a=lerp(C.a0,C.a1,(i+.5)/4),rm=(C.r0+C.r1)/2,[x,z]=KW(C.c[0]+cos(a)*rm,C.c[1]+sin(a)*rm),dx=cos(a)*F.ux+sin(a)*F.rx,dz=cos(a)*F.uz+sin(a)*F.rz,o=mkObb(x,z,rm*(C.a1-C.a0)/8+.6,(C.r1-C.r0)/2,atan2(dx,dz)); claim(o); addCol(x,z,o.hx,o.hz,o.yaw,y0-1,yt,'b'); }
+  myBig(mid[0],mid[1]); MY.cres={x:mid[0],z:mid[1],y:yg};
+}
+
+// ---------------------------------------------------------------- palms, for the park and the front of the mall
+function myPalmType(){ const trunk=C(0x8b7b66),fr=LEAF(0x4d7a31),fr2=LEAF(0x62903c),nut=C(0x5b4631);
+  propType('palm',{far:700,col:.24,h:9},m=>{ const pts=[[0,-.3,0]]; for(let i=1;i<=5;i++){ const t=i/5; pts.push([.95*t*t,8.7*t,.3*t*t]); }
+    for(let i=1;i<pts.length;i++) m.tube(pts[i-1],pts[i],.28-.025*i,6,trunk,.255-.025*i);
+    const top=pts[5],[tx,ty,tz]=top;
+    for(let k=0;k<11;k++){ const a=k/11*TAU+(k%2)*.25,L=k%2?3.3:3.9,dr=k%2?1.1:2,c=cos(a),s=sin(a),w=.6,mid=[tx+c*L*.5,ty+.45,tz+s*L*.5],tip=[tx+c*L,ty-dr,tz+s*L],o=k%2?fr:fr2;
+      for(const p of [[mid[0]-s*w,mid[1],mid[2]+c*w],[mid[0]+s*w,mid[1],mid[2]-c*w]]){ m.tri(top,p,tip,o); m.tri(top,tip,p,o); } }
+    for(let k=0;k<4;k++){ const a=k/4*TAU+.4; m.blob(tx+cos(a)*.38,ty-.4,tz+sin(a)*.38,.2,.23,.2,nut,k+5,.1,0); } });
+}
+
+// ---------------------------------------------------------------- the park: the lake and its fountains, walks, lawns and trees
+function myPark(){ const K=myPlan(),q=MY.zone,yw=MY.yw,T=[],near=(x,z,r)=>T.some(t=>(t[0]-x)**2+(t[1]-z)**2<r*r);
+  // the lake: water, a stone kerb round it (railed off with colliders), and a row of fountains in front of the mall
+  { const L=K.lake,N=myNormals(L),n=L.length,ki={c:hex(0xc9c1b1),m:MAT.STONE},yt=yw+.45; let sx=0,sz=0;
+    myFlat(L.map((p,i)=>[p[0]+N[i][0]*.3,p[1]+N[i][1]*.3]),yw,{c:[.1,.42,.45],m:MAT.POOL});
+    for(let i=0;i<n;i++){ const j=(i+1)%n,a=L[i],b=L[j],na=N[i],nb=N[j],ai=[a[0]-na[0]*.6,a[1]-na[1]*.6],bi=[b[0]-nb[0]*.6,b[1]-nb[1]*.6],ao=[a[0]+na[0]*.9,a[1]+na[1]*.9],bo=[b[0]+nb[0]*.9,b[1]+nb[1]*.9],mb=mainAt(a[0],a[1]); sx+=a[0]; sz+=a[1];
+      myUp(mb,[ai[0],yt,ai[1]],[ao[0],yt,ao[1]],[bo[0],yt,bo[1]],[bi[0],yt,bi[1]],ki);
+      mb.q([bi[0],yw-.4,bi[1]],[ai[0],yw-.4,ai[1]],[ai[0],yt,ai[1]],[bi[0],yt,bi[1]],ki);
+      mb.q([ao[0],hmAt(...ao)-.4,ao[1]],[bo[0],hmAt(...bo)-.4,bo[1]],[bo[0],yt,bo[1]],[ao[0],yt,ao[1]],ki);
+      const ex=b[0]-a[0],ez=b[1]-a[1]; addCol((a[0]+b[0])/2+(na[0]+nb[0])*.08,(a[1]+b[1])/2+(na[1]+nb[1])*.08,len2(ex,ez)/2+.2,.8,atan2(-ez,ex),yw-2,yw+1.1,'b'); }
+    MY.lake={x:sx/n,z:sz/n,y:yw};
+    const jet={c:[.9,.95,1],m:MAT.GLOW,p:6};
+    for(let i=0;i<9;i++){ const [x,z]=KW(-28+i*7,39),h=i%2?4.5:8.5,mb=mainAt(x,z); mb.cyl(x,yw-.1,z,.24,.07,h,6,jet); mb.blob(x,yw+h,z,.55,.45,.55,jet,i+3,.35,0); mb.cyl(x,yw-.05,z,.9,.9,.12,8,{c:hex(0xe8f0f0),m:MAT.GLOW,p:3}); if(i%2===0) VENTS.push({x,y:yw+h,z,r:1.2,s:.6}); }
+  }
+  // the walks, and a paved walk right round the mall
+  for(const R of K.walks) myStrip(R,3.2,{c:hex(0xc2b8a3),m:MAT.PAVE});
+  { const P=K.pod,N=myNormals(P),R=P.map((p,i)=>[p[0]+N[i][0]*2.5,p[1]+N[i][1]*2.5]); R.push(R[0]); myStrip(R,5,{c:hex(0xb4ad9f),m:MAT.PAVE}); }
+  // lamps and benches along the walks
+  for(const R of K.walks){ let acc=0,next=9,side=1; for(let i=1;i<R.length;i++){ const a=R[i-1],b=R[i],L=len2(b[0]-a[0],b[1]-a[1]); acc+=L; if(acc<next) continue; next+=24; side=-side;
+    const nx=-(b[1]-a[1])/L*side,nz=(b[0]-a[0])/L*side,x=b[0]+nx*2.4,z=b[1]+nz*2.4,bx=b[0]-nx*2.5,bz=b[1]-nz*2.5;
+    if(myInPoly(x,z,q)&&myClear(x,z)>1&&myPolyD(K.lake,x,z)>1.4){ lampOn('lampG',x,z,0,hmAt(x,z),13,LC.warm); T.push([x,z]); }
+    if(myInPoly(bx,bz,q)&&myClear(bx,bz)>1&&myPolyD(K.lake,bx,bz)>1.6) prop('bench',bx,bz,atan2(nx,nz),1,{y:hmAt(bx,bz)}); } }
+  // trees: palms round the lake and along the front of the mall, and the park's shade trees, thick as the real one's
+  const free=(x,z,pad,wp)=>myInPoly(x,z,q)&&myClear(x,z)>pad+.4&&myPolyD(K.pod,x,z)>7+pad&&myPolyD(K.lake,x,z)>1.5+pad&&K.walks.every(R=>myRunD(R,x,z)>wp)&&myPolyD(K.cres.P,x,z)>3+pad&&!inObb(x,z,K.conv,3+pad),
+    plant=(n,x,z,s)=>{ prop(n,x,z,myR()*TAU,s,{tint:myR()*.7}); T.push([x,z]); TREES_AO.push([x,z]); };
+  { const L=K.lake,N=myNormals(L); for(let i=0;i<L.length;i+=3){ const d=lerp(3,5.5,myR()),x=L[i][0]+N[i][0]*d,z=L[i][1]+N[i][1]*d; if(free(x,z,.2,2.6)&&!near(x,z,4.2)) plant('palm',x,z,lerp(.85,1.2,myR())); } }
+  for(let lx=-56;lx<=56;lx+=9.4){ if(abs(lx)<15) continue; const [x,z]=KW(lx,-60); if(myClear(x,z)>.6) plant('palm',x,z,lerp(.95,1.1,myR())); }
+  for(let i=0;i<6000&&T.length<400;i++){ const x=lerp(q.x0,q.x1,myR()),z=lerp(q.z0,q.z1,myR()); if(!free(x,z,1.5,3.6)||near(x,z,4.7)) continue; const k=myR(); plant(k<.6?'plane':k<.78?'pine2':k<.9?'palm':'cyp',x,z,lerp(.95,1.45,myR())); }
+  // bushes along the walks and the lake
+  for(let i=0,n=0;i<1200&&n<90;i++){ const R=myPick(K.walks),p=R[floor(myR()*R.length)],a=myR()*TAU,d=lerp(2.7,4.4,myR()),x=p[0]+cos(a)*d,z=p[1]+sin(a)*d; if(!free(x,z,-.5,2.4)||near(x,z,2)) continue; prop('bush',x,z,myR()*TAU,lerp(.7,1.25,myR()),{tint:myR()}); n++; }
+}
+
+// ---------------------------------------------------------------- towers that are not boxes
+// About half the tall towers downtown rise from their podium as octagons, rounded slabs, ellipses, slabs with a corner cut
+// away, or slabs with pointed ends (22_buildings.js asks here, tier by tier)
+const MY_SHAPES=[0,1,0,2,0,3,0,4,0,5],MY_FIT=[1,.84,.86,.7,.72,.8];               // the rooms inside keep within the shape
+function myShapeOf(o){ if(o.myShape===undefined) o.myShape=o.D==='The Spires'&&o.fl>=14?MY_SHAPES[o.seed%10]:0; return o.myShape; }
+function myTierShape(k,x,z){ const m=min(x,z),P=[];
+  if(k===1){ const c=m*.3; P.push([x-c,z],[x,z-c],[x,-z+c],[x-c,-z],[-x+c,-z],[-x,-z+c],[-x,z-c],[-x+c,z]); }
+  else if(k===2){ const r=m*.45; for(let q=0;q<4;q++){ const sx=q===0||q===3?1:-1,sz=q<2?1:-1; for(let i=0;i<=4;i++){ const a=(q+i/4)*PI/2; P.push([sx*(x-r)+cos(a)*r,sz*(z-r)+sin(a)*r]); } } }
+  else if(k===3){ for(let i=0;i<28;i++){ const a=i/28*TAU; P.push([cos(a)*x,sin(a)*z]); } }
+  else if(k===4){ const c=m*.55; P.push([x-c,z],[x,z-c],[x,-z],[-x,-z],[-x,z]); }
+  else { const d=m*.42; if(x>=z) P.push([x,0],[x-d,-z],[-x+d,-z],[-x,0],[-x+d,z],[x-d,z]); else P.push([0,z],[x,z-d],[x,-z+d],[0,-z],[-x,-z+d],[-x,z-d]); }
+  return P; }
+// the roof sits at y1, where the building's collider stops, inside a parapet up to y1+.9, as flatTop builds it for a box
+function myTier(mb,o,k,x,z,ox,oz,y0,y1,st,col,fl,seed){ const [cx,cz]=LW(o,ox,oz),P=myCW(myTierShape(k,x,z).map(p=>{ const q=LW(o,ox+p[0],oz+p[1]); return [q[0]-cx,q[1]-cz]; })),I=P.map(p=>[p[0]*.97,p[1]*.97]),yp=y1+.9,rim={c:mulc(col,1.1)};
+  myWalls(mb,P,cx,cz,y0,yp,y0,st,col,fl,seed,0,FHT[st]); myCap(mb,I,cx,cz,y1,hex(0x6d6a65));
+  for(let i=0;i<P.length;i++){ const j=(i+1)%P.length,a=I[i],b=I[j],A=P[i],B=P[j];
+    mb.q([cx+b[0],y1,cz+b[1]],[cx+a[0],y1,cz+a[1]],[cx+a[0],yp,cz+a[1]],[cx+b[0],yp,cz+b[1]],rim);                    // the parapet's inner face
+    myUp(mb,[cx+A[0],yp,cz+A[1]],[cx+B[0],yp,cz+B[1]],[cx+b[0],yp,cz+b[1]],[cx+a[0],yp,cz+a[1]],rim); }               // and its top
+  return P; }
+function myTierRoof(mb,o,k,x,z,ox,oz,y,h,col){ const [cx,cz]=LW(o,ox,oz),m=min(x,z); if(k===2||k===3){ mb.cyl(cx,y,cz,m*.8,m*.5,h*.35,20,{c:col},false); mb.cyl(cx,y+h*.35,cz,m*.5,m*.06,h*.45,20,{c:col}); } else mb.cyl(cx,y,cz,m*.76,m*.08,h*.7,8,{c:col}); }
+function myTierGlow(mb,P,cx,cz,y,c){ const n=P.length,s=1.014; for(let i=0;i<n;i++){ const a=P[i],b=P[(i+1)%n]; mb.q([cx+a[0]*s,y,cz+a[1]*s],[cx+b[0]*s,y,cz+b[1]*s],[cx+b[0]*s,y+.22,cz+b[1]*s],[cx+a[0]*s,y+.22,cz+a[1]*s],{c,m:MAT.GLOW,p:40}); } }
+
+// ---------------------------------------------------------------- two landmark towers by the park, in the room myReserve kept
+// for them: a round glass one across the curved road, and an elliptical one across the avenue
+function myOpenF(deg,r,search,rad){ const [cx,cz]=pol(deg,r); let best=null; for(let dx=-search;dx<=search;dx+=2) for(let dz=-search;dz<=search;dz+=2){ const x=cx+dx,z=cz+dz,c=myClear(x,z); if(c<rad+1.5||myInPoly(x,z,MY.zone)) continue;
+  if(FOOT.each(x-rad-3,z-rad-3,x+rad+3,z+rad+3,f=>circObb(x,z,rad+2,f.x,f.z,f.hx,f.hz,f.c,f.s))) continue; const sc=c-len2(dx,dz)*.05; if(!best||sc>best[2]) best=[x,z,sc]; } return best; }
+function myCityTowers(){
+  { const p=myOpenF(MY_RT[0].deg,MY_RT[0].r,14,12); if(!p) console.warn('no spot for the round tower'); else { const [x,z]=p,mb=mainAt(x,z),yg=hmAt(x,z),y0=yg-2,R=10.5,fl=36,fh=FHT[1],yt=yg+fl*fh,dome={c:hex(0xd9dee3),m:MAT.GLOSS,a:.5}; myBig(x,z);
+    myWalls(mb,myCircle(R*1.2,24),x,z,y0,yg+2*fh,yg,2,hex(0xb9b2a4),2,101,1,fh); myCap(mb,myCircle(R*1.2,24),x,z,yg+2*fh,hex(0x77736c));
+    myWalls(mb,myCircle(R,24),x,z,yg+2*fh,yt,yg+2*fh,1,hex(0x5d8796),fl-2,103,0,fh); myCap(mb,myCircle(R,24),x,z,yt,hex(0x6d6a65));
+    mb.cyl(x,yt,z,R*1.03,R*1.03,1.2,24,{c:hex(0xcfd5d8),m:MAT.GLOSS,a:.4},false); for(let i=0;i<4;i++){ const a0=i/4*PI/2,a1=(i+1)/4*PI/2; mb.cyl(x,yt+1.2+sin(a0)*R*.55,z,cos(a0)*R*.9,cos(a1)*R*.9,(sin(a1)-sin(a0))*R*.55,20,dome,false); }
+    mb.tube([x,yt+1.2+R*.55,z],[x,yt+R*.55+15,z],.25,5,dome); mb.box(x,yt+R*.55+15,z,.2,.4,.2,{c:[1,.1,.05],m:MAT.BLINK,s:21});
+    for(const yw of [0,PI/4]) addCol(x,z,R*1.2*.93,R*1.2*.93,yw,y0-1,yt,'b'); myFoot(x,z,R*1.2,fl*fh); MY.round={x,z,y:yg}; } }
+  { const p=myOpenF(MY_RT[1].deg,MY_RT[1].r,14,14); if(!p) console.warn('no spot for the elliptical tower'); else { const [x,z]=p,mb=mainAt(x,z),yg=hmAt(x,z),y0=yg-2,fh=FHT[7],col=hex(0xc7ccd2),yaw=atan2(x,z),
+    ell=(a,b)=>myCW(Array.from({length:28},(_,i)=>{ const t=i/28*TAU,lx=cos(t)*a,lz=sin(t)*b; return [lx*cos(yaw)+lz*sin(yaw),-lx*sin(yaw)+lz*cos(yaw)]; })); myBig(x,z);
+    let f=0; for(const [n,s] of [[3,1.12],[26,1],[5,.88],[3,.74]]){ const P=ell(14*s,9.5*s),a=yg+f*fh; myWalls(mb,P,x,z,f?a:y0,a+n*fh,a,f?7:2,f?col:hex(0xbdb6a8),n,111+f,f?0:1,fh); myCap(mb,P,x,z,a+n*fh,hex(0x6d6a65)); f+=n; }
+    const yt=yg+f*fh; mb.tube([x,yt,z],[x,yt+22,z],.3,5,{c:hex(0xd9dee3)}); mb.box(x,yt+22,z,.2,.4,.2,{c:[1,.1,.05],m:MAT.BLINK,s:23});
+    const o=mkObb(x,z,15.7,10.7,yaw); claim(o); addCol(x,z,14*.8,9.5*.8,yaw,y0-1,yt,'b'); addCol(x,z,15.7,10.7,yaw,y0-1,yg+3*fh,'b'); o.h=f*fh; BLD.push(o); MY.ell={x,z,y:yg}; } }
 }
 
 // ---------------------------------------------------------------- the supertall at the head of the lantern street: faceted glass, a long spire

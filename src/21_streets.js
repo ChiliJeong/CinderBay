@@ -45,7 +45,7 @@ function buildDecks(){
 }
 
 // ---------------------------------------------------------------- terrain mesh
-const inZone=(x,z,q)=>{ const r=len2(x,z),d=degOf(x,z); return r>q.r0&&r<q.r1&&inDeg(d,q.d0,q.d1); };
+const inZone=(x,z,q)=>{ if(q.poly) return myInPoly(x,z,q); const r=len2(x,z),d=degOf(x,z); return r>q.r0&&r<q.r1&&inDeg(d,q.d0,q.d1); };
 const ZONES={park:{d0:210,d1:230,r0:450,r1:583},plaza:{d0:270,d1:280,r0:372,r1:432},fair:{d0:80,d1:100,r0:450,r1:583},yard:{d0:186,d1:198.5,r0:450,r1:505},church:{d0:335.6,d1:339.4,r0:450,r1:506},cool:{d0:201.2,d1:208.8,r0:524,r1:583},port:{d0:151,d1:199.2,r0:524,r1:583},wharf:{d0:151,d1:201,r0:600,r1:655},vane:{d0:270.6,d1:279.4,r0:450,r1:505},mast:{d0:12,d1:24,r0:532,r1:576},head:{d0:20,d1:46,r0:602,r1:760},beach:{d0:60,d1:114,r0:600,r1:700}};
 const RESV=Object.values(ZONES);
 function groundCol(x,z,h,sl){
@@ -54,7 +54,7 @@ function groundCol(x,z,h,sl){
   if(len2(x-ISL.x,z-ISL.z)<100){ c=mixc(hex(0x342d2b),hex(0x57463b),n2); if(h>40) c=mixc(c,hex(0x7a3a22),smooth(40,56,h)*.8); if(n>.56&&h>8) c=mixc(c,hex(0xb59a3a),smooth(.56,.7,n)*.6); if(h>3&&h<24&&n<.47) c=mixc(c,hex(0x4f5f34),.55); return c; }
   if(isBeach(d)&&r>596) return mixc(hex(0x544b43),hex(0x6b5f52),n2*.7);
   if(h<1.3||r<286) return mixc(hex(0x4c443d),rock,.5);
-  if(inZone(x,z,ZONES.park)) c=mixc(hex(0x5f7f38),hex(0x84974a),n2); else if(inZone(x,z,ZONES.fair)) c=mixc(hex(0x7f8a48),hex(0xb3a069),n);
+  const my=myGround(x,z,n2); if(my) c=my; else if(inZone(x,z,ZONES.park)) c=mixc(hex(0x5f7f38),hex(0x84974a),n2); else if(inZone(x,z,ZONES.fair)) c=mixc(hex(0x7f8a48),hex(0xb3a069),n);
   else if(r>603) c=mixc(grass,hex(0x8d7a55),sat(n2*.8)); else { const D=districtAt(x,z); c=D==='The Shelf'?mixc(grass,hex(0x9c8a5a),n2*.5):D==='Slagside'?mixc(hex(0x7d776d),hex(0x645f58),n2):D==='The Spires'?hex(0x949089):D==='Saltmarket'?mixc(hex(0x9d8c74),hex(0x87795f),n2):D==='Millrow'?mixc(hex(0x8c8272),grass,smooth(.45,.6,n)):mixc(hex(0xa2957c),grass,smooth(.5,.65,n)); }
   return mixc(c,rock,smooth(.42,.78,sl));
 }
