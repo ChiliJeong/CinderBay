@@ -307,11 +307,12 @@ class Ctx{
       if(S){ for(const it of S) this.take(it); q=W[0]; L=W[1]; } else stuck.add(key(P)); }
     // a good part of the floor still cut off (a tank across the only aisle, a sofa across a narrow room): lift out the piece, or the
     // two, standing between the floor you can walk and the floor you can't that gives the most back. Never one with somebody on it
-    for(let k=0;k<3&&L.length>=3&&q.R;k++){ const g=q.g,edge=it=>{ let a=0,b=0; for(const A of this.obbs(it)){ const c=abs(cos(A.yaw)),s=abs(sin(A.yaw)),ex=c*A.hx+s*A.hz+.5,ez=s*A.hx+c*A.hz+.5;
+    const noWay=()=>this.uses.some(u=>(u.tag||u.exit)&&!q.g.near(q.R,u.x,u.z,u.exit?.9:max(.5,(u.r||1.25)-.15)));
+    for(let k=0;k<3&&(L.length>=3||L.length&&noWay())&&q.R;k++){ const g=q.g,edge=it=>{ let a=0,b=0; for(const A of this.obbs(it)){ const c=abs(cos(A.yaw)),s=abs(sin(A.yaw)),ex=c*A.hx+s*A.hz+.5,ez=s*A.hx+c*A.hz+.5;
           for(let z=A.z-ez;z<=A.z+ez+.01;z+=.2) for(let x=A.x-ex;x<=A.x+ex+.01;x+=.2){ const i=floor((x-g.X0)/g.S),j=floor((z-g.Z0)/g.S); if(i<0||j<0||i>=g.nx||j>=g.nz) continue; const m=j*g.nx+i; if(q.R[m]) a++; else if(g.ok[m]) b++; } } return a&&b; };
       const cost=it=>(this.spare(it)?0:2)+this.uses.filter(u=>u.it===it).length+(it.kind==='sofa'||it.kind==='bed'?3:0),
         C=this.items.filter(it=>!(it.y>.3)&&it.o.opt!==false&&!it.o.nocol&&!(it.taken&&it.taken.size)&&!this.npcs.some(p=>len2(p.x-it.x,p.z-it.z)<.3)&&!this.uses.some(u=>u.it===it&&u.tag)&&edge(it)).sort((a,b)=>cost(a)-cost(b)).slice(0,14);
-      let S=null,W=null,bs=0; const tryS=T=>{ const r=without(T),v=(L.length-r[1].length)-.6*T.reduce((n,it)=>n+cost(it),0); if(L.length-r[1].length>=2&&(!S||v>bs)){ S=T; W=r; bs=v; } };
+      let S=null,W=null,bs=0; const tryS=T=>{ const r=without(T),v=(L.length-r[1].length)-.6*T.reduce((n,it)=>n+cost(it),0); if(L.length-r[1].length>=min(2,L.length)&&(!S||v>bs)){ S=T; W=r; bs=v; } };
       // (a table goes with its chairs)
       const grp=it=>/table/.test(it.kind)&&it.kind!=='coffeetable'?[it,...this.items.filter(q=>q!==it&&/^(dining|chair|stool)/.test(q.kind)&&len2(q.x-it.x,q.z-it.z)<(it.o.w||it.F.w||1)/2+.75)]:[it],free=T=>!T.some(q=>q.taken&&q.taken.size);
       for(const it of C){ const T=grp(it); if(free(T)) tryS(T); } if(!S) for(let i=0;i<C.length;i++) for(let j=i+1;j<C.length;j++) if(len2(C[i].x-C[j].x,C[i].z-C[j].z)<3) tryS([C[i],C[j]]);
