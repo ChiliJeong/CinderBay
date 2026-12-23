@@ -4,6 +4,14 @@
 // Shoal is a made-up photo app. Its pictures of the island are drawn by the game itself, from set spots, the first time you open it.
 const GREB={name:'Greb',green:0x14a44f,css:'#14a44f',
   cell:{side:[0,1720,480,160],roof:[512,1720,256,64]}};                        // where its door decal and roof sign are painted in the sign atlas
+// phone cases and home-screen pictures for sale at Gecko Gadgets (79m_mall.js); the first of each is what the phone comes with
+const PCASE=[{name:'Plain black',bg:'#111416',rim:'#454c52',p:8,line:'Black, like the day you bought it. Very sensible.'},{name:'Coral',bg:'#e2603f',rim:'#f3a088',p:15,line:'Coral pink. Your phone looks like it has been on holiday.'},
+  {name:'Sea glass',bg:'#3f9e8c',rim:'#8fd3c2',p:15,line:'Sea-glass green, frosted, a little bit precious.'},{name:'Gold',bg:'#b8913f',rim:'#ecd08a',p:22,line:'Gold. Nobody will believe it, and everybody will look.'},
+  {name:'Lilac',bg:'#8f78c8',rim:'#c9b8f0',p:15,line:'Lilac, soft-touch. It feels like holding a cloud with buttons.'}];
+const PWALL=[{name:'Sunset',p:3,line:'The old sunset is back. Some things you shouldn’t change.'},
+  {name:'Lagoon',p:5,css:'radial-gradient(110% 70% at 50% 0%,#9ff0e2 0,#2bb3b1 30%,#137a8f 60%,#0b3d55 100%)',line:'Your home screen is a lagoon now. You can almost hear it.'},
+  {name:'Night sky',p:5,css:'radial-gradient(1.5px 1.5px at 20% 18%,#fff 98%,#0000),radial-gradient(1.5px 1.5px at 70% 10%,#fff 98%,#0000),radial-gradient(2px 2px at 82% 30%,#fffbe0 98%,#0000),radial-gradient(1.5px 1.5px at 38% 36%,#fff 98%,#0000),radial-gradient(1.5px 1.5px at 58% 24%,#fff 98%,#0000),linear-gradient(#070b1f 0,#1b2350 55%,#5a3a6e 82%,#c86a5e 100%)',line:'Stars on your home screen. More than the city ever lets you see.'},
+  {name:'Twin towers',p:5,css:'linear-gradient(90deg,#0000 34%,#dfe6ee 34% 42%,#0000 42% 58%,#dfe6ee 58% 66%,#0000 66%) 50% 100%/100% 64% no-repeat,linear-gradient(90deg,#0000 42%,#b9c3cc 42% 58%,#0000 58%) 50% 52%/100% 1.4% no-repeat,linear-gradient(90deg,#0000 37.6%,#dfe6ee 37.6% 38.4%,#0000 38.4% 61.6%,#dfe6ee 61.6% 62.4%,#0000 62.4%) 50% 18%/100% 22% no-repeat,linear-gradient(#0f1a3c 0,#2c4a86 50%,#f0a35e 88%,#f7c98a 100%)',line:'The towers, on your phone, in your pocket. Two landmarks for the price of one.'}];
 const atlasUV=(x,y,w,h)=>{ const e=2/2048; return [x/2048+e,(y+h)/2048-e,(x+w)/2048-e,y/2048+e]; };   // the same corners mySigns' cells use
 
 // The fern leaf as SVG path data: a stem with seven pairs of leaflets that shrink and turn upwards towards the tip.
@@ -155,7 +163,7 @@ function grebAd(){ const c=$h('canvas'); c.width=c.height=540; const g=c.getCont
   g.fillStyle='#fff'; const w=220,x=270-w/2,y=430; g.beginPath(); g.roundRect?g.roundRect(x,y,w,58,29):g.rect(x,y,w,58); g.fill(); g.fillStyle='#0f8c44'; g.font='800 26px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'; g.fillText('Book now',270,468); return c; }
 
 // ---- Greb: where it goes, what it costs, and the driver
-const FDEST=[['home','The Low Door','Home'],['twins','Twin Towers',()=>{ const t=MY.twins; return t&&t.length>1&&[(t[0].x+t[1].x)/2,(t[0].z+t[1].z)/2]; }],['lake','Twin Towers lake park',()=>MY.lake&&[MY.lake.x,MY.lake.z]],
+const FDEST=[['home','The Low Door','Home'],['mall','Twin Towers Mall'],['lake','Twin Towers lake park',()=>MY.lake&&[MY.lake.x,MY.lake.z]],
   ['lane','Lantern Street',()=>MY.lane&&[MY.lane.mx,MY.lane.mz]],['mamak','Bright Star Mamak'],['plaza','Kettle Square'],['vane','Vane Tower'],['clinic','St. Elmo Hospital'],['clinic2','St. Elmo Hospital'],
   ['wardens','Police Department'],['hotel','Hotel Maremoto'],['church','The Sixth Bell'],['park','Cooper Green'],['market','The Night Market'],['beach','The beach'],['ferry','Ferry terminal'],['noodle','Sunday Noodles'],
   ['yardDoor','Tolliver Towing'],['garage','Spanner & Co.'],['garage2','Spanner & Co.'],['wash','Suds car wash'],['wash2','Suds car wash'],['wash3','Suds car wash'],['tackle','Bait & Tackle'],['tackle2','Bait & Tackle']];
@@ -241,11 +249,13 @@ const PHONE={on:false,app:'home',dirty:true,th:{},told:{},clockT:0,tick:0,
     addEventListener('resize',()=>{ if(this.on) this.fit(); }); this.reset(); },
   reset(){ if(this.on) this.away(); PL.pass=false; for(const p of [...(this.posts||[]),...(this.mine||[])]) if(p.url&&p.url.startsWith('blob:')) URL.revokeObjectURL(p.url); this.th={}; for(const c of CONTACTS) this.th[c.id]={c,m:c.log.map(([w,t])=>({me:w==='out',t})),un:0,typing:false,last:''}; this.told={}; this.posts=null; this.mine=[]; this.cl=null; this.app='home'; this.wake=0; this.jobT=25; this.idleT=rr(150,260,R); this.heatT=0; this.hurtT=0; RIDE.end(); this.badge(); },
   get unread(){ let n=0; for(const k in this.th) n+=this.th[k].un; return n; },
+  // the case and the home-screen picture bought at Gecko Gadgets in the twin towers' mall (79m_mall.js), kept in the save (STAT)
+  skin(){ const c=PCASE[STAT.pcase|0]||PCASE[0],w=PWALL[STAT.pwall|0]||PWALL[0],s=this.$.style; s.setProperty('--case',c.bg); s.setProperty('--rim',c.rim); if(w.css) s.setProperty('--wall',w.css); else s.removeProperty('--wall'); },
   // the phone at the right size: drawn at 360 by 740, scaled to fit the window, or the whole screen on a small one
   fit(){ const k=min(1.15,(innerHeight-28)/744,(innerWidth*.92)/364); const full=k<.62; setC(this.$,'full',full); this.$.style.setProperty('--pk',full?1:k.toFixed(3)); },
   toggle(){ this.on?this.close():this.open(); },
   open(app){ if(GAME.state!=='play'||PL.dead||GAME.hold) return; const c=PL.car; if(c&&!PL.pass&&c.speed>3){ UI.toast('Pull over first. Eyes on the road.'); return; }
-    if(!this.on){ this.on=true; this.$.hidden=false; this.fit(); INP.fire=INP.aim=false; INP.k={}; try{ if(document.pointerLockElement) document.exitPointerLock(); }catch(_){ } sfx.click(); }
+    if(!this.on){ this.on=true; this.$.hidden=false; this.fit(); this.skin(); INP.fire=INP.aim=false; INP.k={}; try{ if(document.pointerLockElement) document.exitPointerLock(); }catch(_){ } sfx.click(); }
     let fromNote=false; if(!app&&this.noteT>0&&this.noteGo){ app=this.noteGo; fromNote=true; setC(this.$note,'on',false); this.noteT=0; }
     if(app==='thread'){ if(fromNote&&this.noteTh) this.cur=this.noteTh; if(!this.cur) app='msgs'; }
     this.go(app||(RIDE.busy||RIDE.st==='done'&&!RIDE.rated?'greb':this.app==='call'&&!this.cl?'home':this.app)); },

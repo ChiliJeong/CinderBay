@@ -346,7 +346,7 @@ Object.assign(SHP,{TAILSAY:{
   shut:['The shop is dark. The dummies in the window watch the street like doormen.','Shut. A rail of finished suits waits in the half-light, tickets on, for people who’ll come tomorrow.'],
 }});
 SHP.tailMenu=c=>{ const S=SHP.TAILSAY; return VL.menu(c.name||'Tailor',SHP.cyc(c,S.tailor),()=>[
-  ...OUTFITS.map((o,i)=>({...VL.buy(o.name,SHP.TAILPRICE[i]??40,PL.outfit===i?'You’re wearing it':'Made to measure while you wait',()=>{ PL.setOutfit(i); return pick(S.made,R); }),off:PL.outfit===i})),
+  ...OUTFITS.map((o,i)=>[o,i]).filter(([o])=>!o.mall).map(([o,i])=>({...VL.buy(o.name,SHP.TAILPRICE[i]??40,PL.outfit===i?'You’re wearing it':'Made to measure while you wait',()=>{ PL.setOutfit(i); return pick(S.made,R); }),off:PL.outfit===i})),
   VL.buy('Press what you’re wearing',5,'Steamed, pressed and brushed',()=>pick(S.pressed,R)),
   ...SHP.goods(SHP.GOT.tailor,[['Silk tie',14,'Navy, with a very small fish on it. A discreet fish.'],['Pocket square',8,'Folded into three points, like a tiny mountain range'],['Braces',12,'Red. For holding up trousers and conversations'],['Collar stiffeners',2,'Brass. Your collar will never droop again']])]); };
 
@@ -932,7 +932,7 @@ Object.assign(SHP,{JUNKSAY:{
 SHP.junkMenu=c=>VL.menu(c.name||'Junk shop',SHP.cyc(c,SHP.JUNKSAY.owner),[
   ...SHP.goods(SHP.GOT.junk,[['Ship in a bottle',4,'The ship left. The bottle stayed'],['A single oar',6,'For going round in circles'],['Diving helmet, used',45,'Smells faintly of somebody else’s breath'],
     ['Box of other people’s keys',2,'One of them opens something, somewhere'],['Portrait of a stranger',5,'He looks like an Ernest. Frame included, Ernest included'],['Jigsaw, 999 pieces',1,'The last piece is somewhere in the shop']]),
-  VL.buy('A coat off the rail',15,'It fits. Mostly. There’s a bus ticket in the pocket',()=>{ const n=OUTFITS.length; let i=floor(R()*n); if(i===PL.outfit) i=(i+1)%n; PL.setOutfit(i); return `He finds you something on the rail: “${OUTFITS[i].name}”. It smells faintly of somebody else’s holiday.`; }),
+  VL.buy('A coat off the rail',15,'It fits. Mostly. There’s a bus ticket in the pocket',()=>{ const n=BASE_FITS; let i=floor(R()*n); if(i===PL.outfit) i=(i+1)%n; PL.setOutfit(i); return `He finds you something on the rail: “${OUTFITS[i].name}”. It smells faintly of somebody else’s holiday.`; }),
   {t:'Bernard the gull',d:'Not for sale. He’s family',off:true,act(){}}]);
 
 VEN.secondhand={name:'Junk shop',door:'the junk shop',ex:.84,hours:VL.open(10,17.5),busy:h=>VL.busy.shop(h)*.85,build(c){

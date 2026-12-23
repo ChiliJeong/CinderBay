@@ -15,7 +15,14 @@ let padPrev=[]; function pollPad(dt){ let g=null; try{ for(const p of navigator.
 
 // ============================================================ the player
 const WEP=[{n:'Fists'},{n:'Pistol',key:'pistol',dmg:26,rate:.24,mag:12,spread:.010,rng:90,kick:.012},{n:'SMG',key:'smg',dmg:14,rate:.085,mag:32,spread:.030,rng:80,kick:.008,auto:true},{n:'Shotgun',key:'shotgun',dmg:11,rate:.82,mag:6,spread:.065,rng:34,kick:.04,pel:8}];
-const OUTFITS=[{name:'Night driver',top:0xe9dcc2,bot:0x2e3440,shoe:0x5a3d28,acc:0xc9502f,wear:['trouser','hairS','jacket','sleeve']},{name:'Dock hand',top:0x2f6f73,bot:0x4a4136,shoe:0x1b1817,acc:0xd9a62e,wear:['trouser','beanie','sleeve']},{name:'Boardwalk',top:0xf2efe6,bot:0x3f5568,shoe:0xe9e2d4,acc:0xd9a62e,wear:['sunhat','hairS','shades']},{name:'Black tie, no tie',top:0xf2efe6,bot:0x1f1f22,shoe:0x15130f,acc:0x1f1f22,wear:['trouser','hairS','jacket','sleeve','shades']},{name:'Sunday best',top:0xd9a62e,bot:0x8a3f4a,shoe:0xe9e2d4,acc:0x2f6f73,wear:['skirt','hairL','pack']},{name:'Race crew',top:0xc9502f,bot:0x2b2b2d,shoe:0xe9e2d4,acc:0xf1e6cc,wear:['trouser','cap','hairS','sleeve']}];
+const OUTFITS=[{name:'Night driver',top:0xe9dcc2,bot:0x2e3440,shoe:0x5a3d28,acc:0xc9502f,wear:['trouser','hairS','jacket','sleeve']},{name:'Dock hand',top:0x2f6f73,bot:0x4a4136,shoe:0x1b1817,acc:0xd9a62e,wear:['trouser','beanie','sleeve']},{name:'Boardwalk',top:0xf2efe6,bot:0x3f5568,shoe:0xe9e2d4,acc:0xd9a62e,wear:['sunhat','hairS','shades']},{name:'Black tie, no tie',top:0xf2efe6,bot:0x1f1f22,shoe:0x15130f,acc:0x1f1f22,wear:['trouser','hairS','jacket','sleeve','shades']},{name:'Sunday best',top:0xd9a62e,bot:0x8a3f4a,shoe:0xe9e2d4,acc:0x2f6f73,wear:['skirt','hairL','pack']},{name:'Race crew',top:0xc9502f,bot:0x2b2b2d,shoe:0xe9e2d4,acc:0xf1e6cc,wear:['trouser','cap','hairS','sleeve']},
+  // sold only at Cinder & Silk in the twin towers' mall (79m_mall.js); once bought they hang in the wardrobe at home too (STAT.fits)
+  {name:'Island shirt',top:0x2f9e8f,bot:0xe3d3b0,shoe:0x8a5a3a,acc:0xf0c04a,wear:['hairS','shades'],mall:true,price:45},
+  {name:'Tracksuit',top:0xf2efe6,bot:0x24406e,shoe:0xf2efe6,acc:0x24406e,wear:['trouser','sleeve','jacket','hairS'],mall:true,price:40},
+  {name:'Office smart',top:0xdfe6ee,bot:0x2b2f3a,shoe:0x1b1817,acc:0x7a2a3a,wear:['trouser','sleeve','hairS'],mall:true,price:55},
+  {name:'Evening out',top:0x6a2a4a,bot:0x1f1f22,shoe:0x15130f,acc:0xd9b24a,wear:['skirt','hairL','sleeve'],mall:true,price:60}];
+// the outfits everyone has: the ones the tailor makes, not the mall's (which come after them)
+const BASE_FITS=OUTFITS.filter(o=>!o.mall).length,ownsOutfit=i=>!OUTFITS[i]?.mall||!!((STAT.fits|0)>>i&1);
 const PL={x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,hp:100,armor:0,cash:120,car:null,wep:0,own:[true,false,false,false],mag:[0,12,32,6],ammo:[0,0,0,0],cd:0,reT:0,ph:0,sp:0,down:0,rise:0,air:false,swim:false,climb:null,dead:false,regen:0,P:newPose(),Q:newPose(),aimK:0,flash:0,outfit:0,look:null,god:false,enterT:0,combo:0,
   setOutfit(i){ this.outfit=i; const o=OUTFITS[i]; this.look=makeLook({skin:0xb27a4e,hair:0x1d1614,...o,s:1}); },
   get gunOut(){ return this.wep>0; },

@@ -16,7 +16,7 @@ const DOORS=[], DGRID=new Grid(24);
 const SIGN_VEN=['restaurant','bar','spa','cafe','bar','rope','bakery','tailor','bar','laundry','pizza','books','bar','pianos','candles','restaurant',
  'clocks','secondhand','cafe','fishmonger','records','club','cafe','lanterns','knives','umbrellas','dentist','bank','shoes','locksmith','paint','bakery',
  'radiorepair','fishmonger','secondhand','spa','tickets','grocer','drycleaner','diner','gym','inn','vet','pottery','bar','restaurant','diner','grocer','museum','pharmacy','barber','hardware'];
-const SPEC_VEN={bell:'chapel',vane:'vane',yard:'towyard',noodle:'noodle',radio:'radio',tackle:'gunshop',tackle2:'gunshop',clinic:'clinic',clinic2:'clinic',wardens:'police',home:'home',hotel:'hotel',garage:'garage',garage2:'garage',wash:'carwash',wash2:'carwash',wash3:'carwash'};
+const SPEC_VEN={bell:'chapel',vane:'vane',yard:'towyard',noodle:'noodle',radio:'radio',tackle:'gunshop',tackle2:'gunshop',clinic:'clinic',clinic2:'clinic',wardens:'police',home:'home',hotel:'hotel',garage:'garage',garage2:'garage',wash:'carwash',wash2:'carwash',wash3:'carwash',mall:'mall'};
 function inObb(x,z,o,m=0){ const dx=x-o.x,dz=z-o.z; return abs(dx*o.c-dz*o.s)<o.hx+m&&abs(dx*o.s+dz*o.c)<o.hz+m; }
 function inRoom(x,z){ const R=INT.R; return R?inObb(x,z,R,.3):false; }
 const ihash=(a,b=0,c=0)=>{ let h=imul((a|0)^0x9e3779b9,0x85ebca6b)^imul(b|0,0xc2b2ae35)^imul(c|0,0x27d4eb2f); h^=h>>>15; h=imul(h,0x2c1b3c6d); h^=h>>>12; return h>>>0; };
