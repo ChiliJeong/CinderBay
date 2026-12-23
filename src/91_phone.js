@@ -12,7 +12,7 @@ const PWALL=[{name:'Sunset',p:3,line:'The old sunset is back. Some things you sh
   {name:'Lagoon',p:5,css:'radial-gradient(110% 70% at 50% 0%,#9ff0e2 0,#2bb3b1 30%,#137a8f 60%,#0b3d55 100%)',line:'Your home screen is a lagoon now. You can almost hear it.'},
   {name:'Night sky',p:5,css:'radial-gradient(1.5px 1.5px at 20% 18%,#fff 98%,#0000),radial-gradient(1.5px 1.5px at 70% 10%,#fff 98%,#0000),radial-gradient(2px 2px at 82% 30%,#fffbe0 98%,#0000),radial-gradient(1.5px 1.5px at 38% 36%,#fff 98%,#0000),radial-gradient(1.5px 1.5px at 58% 24%,#fff 98%,#0000),linear-gradient(#070b1f 0,#1b2350 55%,#5a3a6e 82%,#c86a5e 100%)',line:'Stars on your home screen. More than the city ever lets you see.'},
   {name:'Twin towers',p:5,css:'linear-gradient(90deg,#0000 34%,#dfe6ee 34% 42%,#0000 42% 58%,#dfe6ee 58% 66%,#0000 66%) 50% 100%/100% 64% no-repeat,linear-gradient(90deg,#0000 42%,#b9c3cc 42% 58%,#0000 58%) 50% 52%/100% 1.4% no-repeat,linear-gradient(90deg,#0000 37.6%,#dfe6ee 37.6% 38.4%,#0000 38.4% 61.6%,#dfe6ee 61.6% 62.4%,#0000 62.4%) 50% 18%/100% 22% no-repeat,linear-gradient(#0f1a3c 0,#2c4a86 50%,#f0a35e 88%,#f7c98a 100%)',line:'The towers, on your phone, in your pocket. Two landmarks for the price of one.'}];
-const atlasUV=(x,y,w,h)=>{ const e=2/2048; return [x/2048+e,(y+h)/2048-e,(x+w)/2048-e,y/2048+e]; };   // the same corners mySigns' cells use
+const atlasUV=(x,y,w,h)=>{ const e=2/2048,q=2/ATH; return [x/2048+e,(y+h)/ATH-q,(x+w)/2048-e,y/ATH+q]; };   // the same corners mySigns' cells use
 
 // The fern leaf as SVG path data: a stem with seven pairs of leaflets that shrink and turn upwards towards the tip.
 // fernPath(k,o) draws it in a 100 by 100 box, scaled by k and moved by o; FERN_U is the same leaf in a map badge's units.
@@ -373,7 +373,7 @@ const PHONE={on:false,app:'home',dirty:true,th:{},told:{},clockT:0,tick:0,
     let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9; for(const p of pts){ x0=min(x0,p[0]); x1=max(x1,p[0]); z0=min(z0,p[1]); z1=max(z1,p[1]); } // room for the status bar above and the card's rounded top below
     const pt=min(56,H*.3),pb=min(36,H*.16),aw=W-44,ah=max(30,H-pt-pb),k=min(aw/max(x1-x0,140),ah/max(z1-z0,140))*d,cx=(x0+x1)/2,cz=(z0+z1)/2,ox=(22+aw/2)*d,oy=(pt+ah/2)*d;
     const g=cv.getContext('2d'); g.setTransform(1,0,0,1,0,0); g.fillStyle='#68a8a3'; g.fillRect(0,0,cv.width,cv.height); g.setTransform(k,0,0,k,ox-cx*k,oy-cz*k); g.imageSmoothingQuality='high';
-    const vx0=clamp(cx-ox/k,-HALF,HALF),vx1=clamp(cx+(cv.width-ox)/k,-HALF,HALF),vz0=clamp(cz-oy/k,-HALF,HALF),vz1=clamp(cz+(cv.height-oy)/k,-HALF,HALF),Q=MAP.q; if(vx1>vx0&&vz1>vz0) g.drawImage(MAP.img,(vx0+HALF)*Q,(vz0+HALF)*Q,(vx1-vx0)*Q,(vz1-vz0)*Q,vx0,vz0,vx1-vx0,vz1-vz0);
+    const vx0=clamp(cx-ox/k,-HALF,HALF),vx1=clamp(cx+(cv.width-ox)/k,-HALF,HALF),vz0=clamp(cz-oy/k,ZMIN,HALF),vz1=clamp(cz+(cv.height-oy)/k,ZMIN,HALF),Q=MAP.q; if(vx1>vx0&&vz1>vz0) g.drawImage(MAP.img,(vx0+HALF)*Q,(vz0-ZMIN)*Q,(vx1-vx0)*Q,(vz1-vz0)*Q,vx0,vz0,vx1-vx0,vz1-vz0);
     const P=(x,z)=>[ox+(x-cx)*k,oy+(z-cz)*k]; g.setTransform(1,0,0,1,0,0); g.lineJoin='round'; g.lineCap='round';
     if(route&&route.length>1){ for(const [col,w] of [['#ffffff',9],['#14a44f',5.5]]){ g.strokeStyle=col; g.lineWidth=w*d; g.beginPath(); route.forEach((p,i)=>{ const s=P(p[0],p[1]); i?g.lineTo(...s):g.moveTo(...s); }); g.stroke(); } }
     const dot=(x,z,r,f,s)=>{ const [X,Y]=P(x,z); g.beginPath(); g.arc(X,Y,r*d,0,TAU); g.fillStyle=f; g.fill(); if(s){ g.lineWidth=3*d; g.strokeStyle=s; g.stroke(); } return [X,Y]; };

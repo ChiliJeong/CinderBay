@@ -38,7 +38,7 @@ function partyFaces(o,F){ const out=[0,0,0,0],L=(x,z)=>LW(o,x+F.ox,z+F.oz); cons
 function addDoor(o,u,lx,w,h,kind){ const p=LW(o,lx,(o.fz??o.hz)+.8),d={b:o,u,lx,w,h,kind,x:p[0],z:p[1],y:o.yg,yaw:o.yaw}; DOORS.push(d); DGRID.addPt(d,p[0],p[1]); o.U[u].doors.push(d); return d; }
 function venueFor(o){ const D=o.D,st=o.st,h=ihash(o.seed,round(o.x),round(o.z))%100,area=o.hx*o.hz*4;
   if(st===6) return 'villa'; if(st===4) return h<40?'warehouse':h<72?'factory':'workshop';
-  if(D==='Saltmarket') return o.fl<=2?'house':'flats';
+  if(D==='Saltmarket'||D==='Old Quay') return o.fl<=2?'house':'flats';
   if(D==='Blackstrand') return st===5?'guesthouse':o.fl<=2?'house':'flats';
   if(D==='Millrow'){ if(area>190&&h<30) return 'school'; if(area>150&&h<46) return 'library'; return h<78?'office':'flats'; }
   if(D==='The Spires') return o.fl>8?(h<70?'office':'apartments'):h<45?'office':h<62?'school':'apartments';

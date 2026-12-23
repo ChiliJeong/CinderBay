@@ -136,25 +136,27 @@ function herCanopy(mb,o,w,d,h,p={}){ const y=o.yg+h,lx=o.lm.lx,m=p.mat||{c:hex(0
 // ---------------------------------------------------------------- the new buildings go up (after the trees, so that nothing before
 // them notices). Lots first: terrace, porch, steps and name board; then the outside from its own file, or the stand-in
 function herRaise(l){ const key=l.key,D=HER_DEF[key],e=l.e,sd=l.sd,lw=l.hx,hx=D.w/2,hz=D.d/2,c=edgePt(e,l.es,sd*(e.hw+e.sw+D.front+hz)),o=mkObb(c[0],c[1],hx,hz,l.yaw),zp=hz+D.front,z0=-hz-D.back;
-  const pv=[-1,-.5,0,.5,1].map(k=>edgeY(e,l.es+k*lw)+CURB),yp=pv[2],court=D.mode==='court',flush=D.mode==='flush',mb=mainAt(o.x,o.z),db=detAt(o.x,o.z),SW=min(D.w-2,key==='mosque'?9:key==='kampung'?2:6),porch=flush?D.front:key==='kampung'?2.2:2.4;
+  const pv=[-1,-.5,0,.5,1].map(k=>edgeY(e,l.es+k*lw)+CURB),yp=pv[2],court=D.mode==='court',flush=D.mode==='flush',mb=mainAt(o.x,o.z),db=detAt(o.x,o.z),pier=D.mode==='pier',SW=min(D.w-2,D.sw||(key==='mosque'?9:key==='kampung'?2:6)),porch=flush||pier?min(D.front,D.porch||2.4):D.porch||(key==='kampung'?2.2:2.4);
   // the ground: a terrace no lower than the pavement or the land in front, and the floor above that and above the land under the building
-  const front=herGround(o,-lw,hz,lw,zp-.5)[1],under=herGround(o,-hx,-hz,hx,hz)[1],yc=court?max(max(...pv)+.02,front+.05):flush?max(...pv)+.03:null;
-  const yg=court?max(yc+D.rise,under+.1):flush?yc:under+D.rise;
-  Object.assign(o,{key,name:D.name,blind:true,st:D.st,fl:D.fl,yg,seed:31+HER.keys.indexOf(key)*13,sp:{col:hex(D.col)},D:districtAt(o.x,o.z),shop:0,ib:{hx,hz,ox:0,oz:0},ifh:D.ifh,fz:hz,lm:{lx:0,w:D.door[0],h:D.door[1],kind:D.door[2]},h:D.fl*D.ifh,porch,yc,yp,zp,stepW:SW,lot:{hx:lw,z0,z1:zp},roofCol:hex(D.roof),e,road:edgePt(e,l.es,sd*(e.hw-1.6))});
+  const front=herGround(o,-lw,hz,lw,zp-.5)[1],under=herGround(o,-hx,-hz,hx,hz)[1],yc=court?max(max(...pv)+.02,front+.05):flush?max(...pv)+.03:pier?max(...pv)+.02:null;
+  const yg=court?max(yc+D.rise,under+.1):flush||pier?yc:under+D.rise;
+  Object.assign(o,{key,name:D.name,blind:true,st:D.st,fl:D.fl,yg,seed:(31+HER.keys.indexOf(key)*13)%251,sp:{col:hex(D.col)},D:districtAt(o.x,o.z),shop:0,ib:{hx,hz,ox:0,oz:0},ifh:D.ifh,fz:hz,lm:{lx:0,w:D.door[0],h:D.door[1],kind:D.door[2]},h:D.fl*D.ifh,porch,yc,yp,zp,stepW:SW,lot:{hx:lw,z0,z1:zp},roofCol:hex(D.roof),e,road:edgePt(e,l.es,sd*(e.hw-1.6))});
   HER.sites[key]=o; herSweep(o,-lw-1,z0-1,lw+1,zp); herSweep(o,-2.6,zp,2.6,zp+e.sw+.8); herSweep(o,-5.5,zp+e.sw,5.5,zp+e.sw+3);
   claim(mkObb(l.x,l.z,l.hx,l.hz,l.yaw)); BLD.push(o); o.col=herSolid(o,0,0,hx,hz,yg-4,yg+o.h);
-  if(court||flush){ // the terrace; where the pavement is lower than it, steps the whole way along its front
+  if(pier) pulDeck(o,D,mb,zp,z0,yc);   // over the sea (23r_island.js)
+  else if(court||flush){ // the terrace; where the pavement is lower than it, steps the whole way along its front
     const nS=yc-min(...pv)>.14?ceil((yc-min(...pv))/.17)*.32:0; const in_=[-hx+.3,-hz+.3,hx-.3,hz-.12]; herSlab(mb,o,-lw,z0,lw,zp-nS,yc,{hole:in_}); if(nS){ const lo=min(...pv),k=round(nS/.32); for(let i=0;i<k;i++) lbox(mb,o,0,lo-1,zp-nS+(i+.5)*.32,lw,yc-(i+1)*(yc-lo)/k-lo+1.02,.16,HER_STEP); const [x,z]=LW(o,0,zp-nS/2); addPlat(x,z,lw,nS/2,o.yaw,yc-.08,lo+.02); }
     if(court){ herSlab(mb,o,-hx-.8,-hz-.5,hx+.8,hz+porch,yg,{mat:HER_STEP,hole:in_}); herSteps(mb,o,0,hz+porch,yg,SW); } }
   else { // on its stilts: a porch at floor level, steps down to the grass and a sandy path out to the pavement
     const [x,z]=LW(o,0,hz+porch/2); addPlat(x,z,hx,porch/2,o.yaw,yg); herSolid(o,0,hz+porch/2,hx,porch/2,yg-4,yg-.4); const q=herSteps(mb,o,0,hz+porch,yg,SW,{mat:{c:hex(0x8a6646),m:MAT.PLANK}}); o.stepEnd=q.z; myStrip(Array.from({length:6},(_,i)=>LW(o,0,lerp(q.z,zp+.1,i/5))),1.8,{c:hex(0xcdbb95)},.06); }
   // the name board by the pavement, on the left as you come in, and a lamp at each corner of the lot
-  if(!flush){ const lx=-lw+2.6,lz=zp-1.5,[bx,bz]=LW(o,lx,lz),y=groundAt(bx,bz).y; for(const s of [-1,1]) lbox(mb,o,lx+s*1.7,y-.3,lz,.07,1.95,.07,HER_FRAME); herBoard(mb,o,lx,y+1.05,lz+.06,3.5,key); addCol(bx,bz,1.85,.1,o.yaw,y-1,y+1.6); o.board={lx,lz};
-    for(const s of [-1,1]){ const [x,z]=LW(o,s*(lw-.7),zp-.8); if(s>0||key!=='kampung') lampOn('lampG',x,z,o.yaw,groundAt(x,z).y,12,LC.warm); } }
+  if(!flush){ const lx=D.neck?-PUL_NECK-2.3:-lw+2.6,lz=zp-(D.neck?.3:1.5),[bx,bz]=LW(o,lx,lz),y=groundAt(bx,bz).y; for(const s of [-1,1]) lbox(mb,o,lx+s*1.7,y-.3,lz,.07,1.95,.07,HER_FRAME); herBoard(mb,o,lx,y+1.05,lz+.06,3.5,key); addCol(bx,bz,1.85,.1,o.yaw,y-1,y+1.6); o.board={lx,lz};
+    if(!D.neck) for(const s of [-1,1]){ const [x,z]=LW(o,s*(lw-.7),zp-.8); if(s>0||key!=='kampung') lampOn('lampG',x,z,o.yaw,groundAt(x,z).y,12,LC.warm); } }
   const f=herExtOf(key); if(f) try{ f(o,mb,db,yg); return; }catch(err){ console.error('herExt_'+key,err); } herStandIn(o,mb,db,yg); }
 // the outside another file has written for this building, if it has (typeof never throws, however the files are ordered)
 function herExtOf(k){ const F={mosque:typeof herExt_mosque!=='undefined'&&herExt_mosque,cntemple:typeof herExt_cntemple!=='undefined'&&herExt_cntemple,hindutemple:typeof herExt_hindutemple!=='undefined'&&herExt_hindutemple,kampung:typeof herExt_kampung!=='undefined'&&herExt_kampung,
-  kopitiam:typeof herExt_kopitiam!=='undefined'&&herExt_kopitiam,craftmarket:typeof herExt_craftmarket!=='undefined'&&herExt_craftmarket,culture:typeof herExt_culture!=='undefined'&&herExt_culture}; return F[k]||null; }
+  kopitiam:typeof herExt_kopitiam!=='undefined'&&herExt_kopitiam,craftmarket:typeof herExt_craftmarket!=='undefined'&&herExt_craftmarket,culture:typeof herExt_culture!=='undefined'&&herExt_culture}; return F[k]||HER_EXT[k]||null; }
+const HER_EXT={};   // the outsides of the places on Hornbill Island: HER_EXT.<key>=(o,mb,db,yg)=>{...}
 function herStandIn(o,mb,db,yg){ const H=o.h,col=o.sp.col,stilts=o.yc===null; walls(mb,o,o.hx,o.hz,0,0,stilts?yg-.35:yg-.3,yg+H,yg,o.st,col,o.fl,0,o.seed); hip(mb,o,o.hx,o.hz,0,0,yg+H,min(o.hx,o.hz)*.45,o.roofCol,o.seed,stilts?1.1:.6);
   if(stilts){ const wood={c:hex(0x6a4b36),m:MAT.PLANK}; lbox(mb,o,0,yg-.35,o.hz+o.porch/2,o.hx,.33,o.porch/2,wood,63); for(let i=0;i<4;i++) for(let j=0;j<4;j++){ const lx=lerp(-o.hx+.25,o.hx-.25,i/3),lz=lerp(-o.hz+.25,o.hz+o.porch-.25,j/3),[x,z]=LW(o,lx,lz),g=hmAt(x,z); lbox(mb,o,lx,g-.5,lz,.13,yg-.3-g+.5,.13,wood); } }
   herDoorway(mb,o,{w:o.lm.w+.2,h:o.lm.h}); if(o.yc===null||o.zp-o.hz<2) herSign(mb,o,0,yg+o.lm.h+.42,o.hz+.09,min(o.hx*1.7,6),o.key); }
@@ -197,7 +199,7 @@ function buildHeritage(){ for(const q of HER.ghosts){ const r=len2(q.hx,q.hz)+1;
   const keep=rnd; rnd=herR; try{ herStanding(); for(const l of HER.lots) herRaise(l); } finally{ rnd=keep; } }
 
 // ---------------------------------------------------------------- opening the doors (buildDoors in 71_interiors.js calls this first)
-function herVenues(){ for(const k of HER.keys){ SPEC_VEN[k]=k; if(!VEN[k]) VEN[k]=herPlain(k); }
+function herVenues(){ for(const k of HER.keys){ SPEC_VEN[k]=k; if(!VEN[k]) VEN[k]=herPlain(k); } if(!VEN.pulhome) VEN.pulhome=VEN.house;
   const M=VEN.mall,b=M&&M.build; if(b&&herSite('skydeck')) M.build=function(c){ b.call(this,c); herMallLift(c); };
   for(const k in HER_GLYPH) if(!GLYPHS.has(k)) GLYPHS.set(k,HER_GLYPH[k]);
   for(const k in HER_MAP) if(HER.sites[k]) FDEST.push([k,HER_MAP[k][0],()=>{ const d=herSite(k)?.door; return d&&[d.x,d.z]; }]); }
@@ -207,7 +209,7 @@ function herDoors(){ for(const k in HER.sites){ const o=HER.sites[k]; if(k!=='sk
 // one lit room and a board to read, until the real rooms are written
 const HER_PLAIN={skydeck:['The sky bridge joins the two towers on their 41st floor.','greycarpet','white'],convention:['Convention Centre. The next fair is being set up.','bluecarpet','white'],resort:['Crescent Lake Resort. The rooms are being made up.','oak','cream'],roundtower:['Drum Tower. Offices to let.','stone','white'],ovaltower:['Ellipse Tower. Offices to let.','stone','white'],
   mosque:['The Bay Mosque. Visitors are welcome outside prayer times.','greencarpet','white'],cntemple:['Harbor Lantern Temple. Visitors are welcome.','stone','oxblood'],hindutemple:['Lotus Gate Temple. Visitors are welcome.','stone','butter'],kampung:['A kampung is a village; this is how its houses are built.','plank','wood'],kopitiam:['A kopitiam is an old-style coffee shop. Opening soon.','checker','mint'],craftmarket:['Bay Craft Market. The stallholders are moving in.','concrete','cream'],culture:['Culture House. Music, puppets and dance, coming soon.','oak','cream']};
-function herPlain(k){ const [text,fl,wl]=HER_PLAIN[k]; return {name:k==='skydeck'?'The Sky Bridge':HER_MAP[k][0],stand:true,build(c){ c.room(c.x0,c.z0,c.x1,c.z1,{floor:fl,wall:wl,light:{kind:'panel',col:'soft',k:1.3}}); if(c.floors>1) c.way(); const x=(c.x0+(c.core?c.core.x0-.6:c.x1))/2,z=c.z0,w=min(3.6,(c.core?c.core.x0-.6:c.x1)-c.x0-.6);
+function herPlain(k){ const [text,fl,wl]=HER_PLAIN[k]||[HER_MAP[k][0]+'. Opening soon.','oak','cream']; return {name:k==='skydeck'?'The Sky Bridge':HER_MAP[k][0],stand:true,build(c){ c.room(c.x0,c.z0,c.x1,c.z1,{floor:fl,wall:wl,light:{kind:'panel',col:'soft',k:1.3}}); if(c.floors>1) c.way(); const x=(c.x0+(c.core?c.core.x0-.6:c.x1))/2,z=c.z0,w=min(3.6,(c.core?c.core.x0-.6:c.x1)-c.x0-.6);
     c.blank.push({x0:x-w/2-.2,z0:z-.3,x1:x+w/2+.2,z1:z+.3}); c.build(m=>{ m.box(x,1.35,z+.03,w/2+.06,w/HER_AR+.12,.03,{c:hex(0x20343a)},0,63); const uv=MYS['her_'+k]; if(uv) m.q([x-w/2,1.41,z+.065],[x+w/2,1.41,z+.065],[x+w/2,1.41+w/HER_AR,z+.065],[x-w/2,1.41+w/HER_AR,z+.065],{c:[1,1,1],m:MAT.SIGN,p:30},...uv); });
     c.use(x,z+.9,{label:'Read the sign',act:()=>UI.say('',text)});
     if(k==='skydeck') c.use(0,c.z0+2.4,{label:'Take the lift down to the mall',tag:'bridge',act:()=>herTravel('mall')}); }}; }

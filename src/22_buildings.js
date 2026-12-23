@@ -3,11 +3,12 @@ const SIGNS=['SALT & LEMON','TWO EELS BAR','PUMICE BATHS','OLD NET CAFE','THE BO
  'SLOW CLOCKS','SECOND ANCHOR','KELP!','TIN FISH CO.','MAGMA RECORDS','VELVET CRAB','BLUE KETTLE TEA','PAPER LANTERNS','GOOD KNIVES','UMBRELLA HOSPITAL','PEBBLE DENTAL','HARBOR CREDIT','LOUD SHOES','SPARE KEYS','WET PAINT CO.','CRUMB',
  'HUM RADIO REPAIR','GULL & DAUGHTER','LOST CARGO','SULFUR SPA','FERRY TICKETS','MIDNIGHT FRUIT','STEAM PRESS','COPPER PAN','BASALT GYM','ROPE WALK INN','SEA DOG VETS','CLAY & KILN','THE DAMP CELLAR','TIDE TABLES','LONG LUNCH','PICKLE EXCHANGE','BUTTON MUSEUM','NIGHT PHARMACY','BARNACLE BARBER','HARDER WARE'];
 const SPECIAL_SIGNS=['TOLLIVER TOWING','SUDS CAR WASH','SPANNER & CO.','BAIT & TACKLE','SUNDAY NOODLES','POLICE DEPARTMENT','ST. ELMO HOSPITAL','VANE HOLDINGS','FUMAROLE FM','THE LOW DOOR','HOTEL MAREMOTO','NIGHT MARKET'];
-const signUV=i=>{ const c=i%4,r=floor(i/4); return [c/8+.002,(r+1)/32-.002,(c+1)/8-.002,r/32+.002]; };
-const adUV=i=>{ const c=i%2,r=floor(i/2); return [.5+c/4+.002,(r+1)/8-.002,.5+(c+1)/4-.002,r/8+.002]; };
+const ATH=3072;                                  // the sign atlas is 2048 across and this many pixels high
+const signUV=i=>{ if(i>=64) return MYS['pul_shop'+(i-64)]; const c=i%4,r=floor(i/4); return [c/8+.002,((r+1)*64-4)/ATH,(c+1)/8-.002,(r*64+4)/ATH]; };   // from 64 on: the island's shops (23r_island.js)
+const adUV=i=>{ const c=i%2,r=floor(i/2); return [.5+c/4+.002,((r+1)*256-4)/ATH,.5+(c+1)/4-.002,(r*256+4)/ATH]; };
 const SPEC_AT=n=>52+SPECIAL_SIGNS.indexOf(n);
 function buildAtlas(){
-  const c=document.createElement('canvas'); c.width=2048; c.height=2048; const g=c.getContext('2d'); g.textAlign='center'; g.textBaseline='middle';
+  const c=document.createElement('canvas'); c.width=2048; c.height=ATH; const g=c.getContext('2d'); g.textAlign='center'; g.textBaseline='middle';
   const bg=['#1d3a3a','#7a2318','#e8dcc2','#23304a','#c98a1e','#3d2436','#f0e6d2','#2c4a2e','#141414','#b8452a'], fg=['#f6e7c1','#ffd9a0','#7a2318','#f2ead8','#1b1410','#ffc46b','#20403f','#f3e4b8','#ff8a4a','#fff3dc'];
   const F=['900 40px "Big Shoulders Stencil","Big Shoulders Stencil Display",Impact,sans-serif','700 34px Georgia,serif','italic 700 36px Georgia,serif','800 34px "Barlow Condensed","Arial Narrow",sans-serif','700 32px "Trebuchet MS",sans-serif'];
   const fit=(t,w,x,y)=>{ const m=g.measureText(t).width,k=min(1,w/m); g.save(); g.translate(x,y); g.scale(k,1); g.fillText(t,0,0); g.restore(); };
@@ -24,7 +25,7 @@ function buildAtlas(){
   ad(6,()=>{ rect(0,0,512,160,'#d8cbb0'); rect(0,160,512,96,'#215c6b'); poly([[90,172],[420,172],[390,204],[126,204]],'#f4ede0'); rect(170,128,170,44,'#f4ede0'); rect(220,92,26,40,'#c8472a'); for(let i=0;i<6;i++) rect(182+i*26,140,14,14,'#215c6b'); T('RING LINE',60,256,48,'#1d3a44'); S('Nowhere and back, hourly.',28,256,232,'#e9e0c9'); });
   ad(7,()=>{ rect(0,0,512,256,'#2c2a44'); g.fillStyle='#f0b93a'; g.beginPath(); g.roundRect(60,120,170,62,24); g.fill(); g.beginPath(); g.roundRect(92,76,104,60,22); g.fill(); circ(100,184,24,'#111'); circ(192,184,24,'#111'); circ(100,184,10,'#ccc'); circ(192,184,10,'#ccc'); T('PICO',110,372,92,'#f7efd8'); S('The car for one and a half.',29,372,172,'#f0b93a'); });
   mySigns(g);
-  TEX.atlas=mkTex(2048,2048,gl.SRGB8_ALPHA8,gl.RGBA,gl.UNSIGNED_BYTE,c,{mip:true,aniso:8});
+  TEX.atlas=mkTex(2048,ATH,gl.SRGB8_ALPHA8,gl.RGBA,gl.UNSIGNED_BYTE,c,{mip:true,aniso:8});
 }
 
 // ---------------------------------------------------------------- footprints
@@ -97,10 +98,10 @@ function addBuilding(o,D,spec,e){
   else { // terraces, brick blocks, guest houses, offices
     const par=spec.roof==='flat'?.75:.0; walls(mb,o,hx,hz,0,0,o.y0,yg+H+par,yg,st,col,spec.fl,shop|(spec.corner?10:0)*shop,seed); if(par){ flatTop(mb,o,hx,hz,0,0,yg+H,par,hex(D==='Saltmarket'?0xb08a66:0x7c766d),mulc(col,st===3?.8:1.08)); roofKit(o,hx,hz,0,0,yg+H,false); if(st===3&&rnd()<.5) waterTank(o,hx*rr(-.5,.5),hz*-.3,yg+H); } else { const ax=spec.roof==='gable2'?1:0; gable(mb,o,hx,hz,0,0,yg+H,(ax?hx:hz)*rr(.42,.62),ax,pick(ROOFS),col,seed); if(rnd()<.6) lbox(mb,o,hx*rr(-.6,.6),yg+H+1,hz*-.35,.35,rr(2.2,3.6),.35,{c:mulc(col,.8)}); } }
   if(shop&&st!==4&&st!==6){ const nb=max(1,round(hx*2/BWT[st===1?2:st])),bw=hx*2/nb,ns=ceil(nb/3),lob=spec.sign?null:lobbyBays(nb,bw,spec.fl); if(lob) o.lobby=lob;
-    for(let i=0;i<ns;i++){ const a=i*3,b=min(nb,a+3),c=-hx+bw*(a+b)/2,w=bw*(b-a); if(w<3) continue; const id=spec.sign&&i===floor((ns-1)/2)?SPEC_AT(spec.sign):ri(0,51); (o.units||(o.units=[])).push({a,b,c,w,id,nb,bw});
+    for(let i=0;i<ns;i++){ const a=i*3,b=min(nb,a+3),c=-hx+bw*(a+b)/2,w=bw*(b-a); if(w<3) continue; const id=spec.sign&&i===floor((ns-1)/2)?SPEC_AT(spec.sign):D==='Old Quay'?64+ri(0,PUL_SHOPS.length-1):ri(0,51); (o.units||(o.units=[])).push({a,b,c,w,id,nb,bw});
       // the sign and the awning keep to the shop, off the residents' door
       const sa=lob&&lob[0]===0&&a===0?lob[1]:a,sb=lob&&lob[0]>0?min(b,lob[0]):b,sc=-hx+bw*(sa+sb)/2,sw=bw*(sb-sa);
-      signOn(mb,o,sc,hz+.07,yg+fh*.80,spec.sign&&i===floor((ns-1)/2)?min(hx*2-.4,6.4):min(sw-.5,4.6),.86,signUV(id),id>=52?110:rnd()<.6?60:12); if(rnd()<.55) awning(db,o,sc,yg+fh*.78,hz+.05,sw-.4,1.25,pick(AWN)); } if(rnd()<.35){ const bx=hx*.86,[px,pz]=LW(o,bx,hz+.55),id=ri(0,51); lbox(db,o,bx,yg+fh*1.15,hz+.55,.05,2.2,.5,{c:pick(AWN),m:MAT.GLOW,p:8},63); } }
+      signOn(mb,o,sc,hz+.07,yg+fh*.80,spec.sign&&i===floor((ns-1)/2)?min(hx*2-.4,6.4):min(sw-.5,4.6),.86,signUV(id),id>=52?110:rnd()<.6?60:12); if(D!=='Old Quay'&&rnd()<.55) awning(db,o,sc,yg+fh*.78,hz+.05,sw-.4,1.25,pick(AWN)); } if(rnd()<.35){ const bx=hx*.86,[px,pz]=LW(o,bx,hz+.55),id=ri(0,51); lbox(db,o,bx,yg+fh*1.15,hz+.55,.05,2.2,.5,{c:pick(AWN),m:MAT.GLOW,p:8},63); } }
   else if(spec.sign){ signOn(mb,o,0,hz+.09,yg+(st===4?H*.60:fh*.82),min(hx*2-1,st===4?11:6.6),st===4?1.7:1,signUV(SPEC_AT(spec.sign)),110); }
   if((st===0||st===5)&&spec.fl>1){ const nb=max(1,round(hx*2/BWT[st])),bw=hx*2/nb; for(let f=1;f<spec.fl;f++) for(let i=0;i<nb;i++) if(rnd()<(st===5?.0:.22)) balcony(db,o,-hx+bw*(i+.5),yg+f*fh+.08,min(bw*.8,2)); if(st===5) for(let f=1;f<spec.fl;f++){ lbox(db,o,0,yg+f*fh-.1,hz+.5,hx-.1,.14,.5,{c:mulc(col,.92)},63); lbox(db,o,0,yg+f*fh+.95,hz+.96,hx-.1,.05,.03,DARK,63); for(let i=0;i<=nb;i++) lbox(db,o,-hx+.12+(hx*2-.24)*i/nb,yg+f*fh,hz+.96,.03,.96,.03,DARK); } }
   o.top=top; o.col=addCol(o.x,o.z,hx,hz,o.yaw,o.y0-3,yg+H+(st===4?2:0)+(spec.fl>8?top-yg-H:0),'b'); if(st===6){ /* side wing */ const s=1; } BLD.push(o); return o;
@@ -127,15 +128,19 @@ function buildSpecials(){
    ['tackle',312,365,{w:10,d:11,fl:2,st:0,col:hex(0x3f6a5e),shop:1,roof:'gable',sign:'BAIT & TACKLE'}],['tackle2',87,365,{w:12,d:11,fl:2,st:5,col:hex(0x3f6a5e),shop:1,roof:'flat',sign:'BAIT & TACKLE'}],
    ['clinic',263,440,{w:26,d:18,fl:6,st:7,col:hex(0xd9d4c8),shop:1,roof:'flat',sign:'ST. ELMO HOSPITAL'}],['clinic2',62,440,{w:20,d:14,fl:3,st:5,col:hex(0xe9e4d8),shop:1,roof:'flat',sign:'ST. ELMO HOSPITAL'}],
    ['wardens',247,440,{w:26,d:17,fl:5,st:2,col:hex(0x8f8a82),shop:1,roof:'flat',sign:'POLICE DEPARTMENT'}],['home',343,365,{w:9,d:11,fl:3,st:0,col:hex(0x93b5ad),shop:1,roof:'gable',sign:'THE LOW DOOR'}],['hotel',74,592,{w:30,d:15,fl:7,st:5,col:hex(0xf4efe4),shop:1,roof:'flat',sign:'HOTEL MAREMOTO'}]];
-  for(const [key,deg,r,sp] of L){ if(myCivic(key,sp)) continue; /* the police station and the hospitals may have a block of their own (23l_civic.js) */ const [px,pz]=pol(deg,r); let best=null,bd=1e9; const set=sp.set||0,hd=sp.d/2,hw=sp.w/2;
+  for(const [key,deg,r,sp] of L){ if(myCivic(key,sp)) continue; /* the police station and the hospitals may have a block of their own (23l_civic.js) */ specialAt(key,...pol(deg,r),sp); }
+}
+// one of them on the free lot nearest to px,pz
+function specialAt(key,px,pz,sp){
+  { let best=null,bd=1e9; const set=sp.set||0,hd=sp.d/2,hw=sp.w/2;
     EG.each(px-110,pz-110,px+110,pz+110,e=>{ if(e.br||e.kind===0&&key!=='home'||abs(e.ma)>.09) return; for(const sd of [1,-1]) for(let s=e.sa+hw+2;s<=e.sb-hw-2;s+=2){ const c=edgePt(e,s,sd*(e.hw+e.sw+set+hd)),d=len2(c[0]-px,c[1]-pz)+(abs(edgeY(e,s-hw)-edgeY(e,s+hw)))*30; if(d>=bd) continue; const o=mkObb(c[0],c[1],hw,hd,atan2(sd*e.dz,-sd*e.dx)); if(!lotFree(o,e)) continue; bd=d; best={o,e,s,sd}; } });
-    if(!best){ console.warn('no lot for',key); continue; } const {o,e,s,sd}=best,full=mkObb(...edgePt(e,s,sd*(e.hw+e.sw+(set+sp.d)/2)),hw,(set+sp.d)/2,o.yaw); claim(full); o.name=sp.sign; addBuilding(o,districtAt(o.x,o.z),sp,e); o.key=key;
+    if(!best){ console.warn('no lot for',key); return; } const {o,e,s,sd}=best,full=mkObb(...edgePt(e,s,sd*(e.hw+e.sw+(set+sp.d)/2)),hw,(set+sp.d)/2,o.yaw); claim(full); o.name=sp.sign; addBuilding(o,districtAt(o.x,o.z),sp,e); o.key=key;
     const f=set?edgePt(e,s,sd*(e.hw+e.sw+set*.45)):edgePt(e,s,sd*(e.hw+e.sw*.5)),road=edgePt(e,s,sd*(e.hw-1.6)); if(set){ const a=mkObb(...edgePt(e,s,sd*(e.hw+e.sw+set/2)),hw,set/2+.1,o.yaw),y=edgeY(e,s)+CURB+.02; mainAt(a.x,a.z).box(a.x,y-1.5,a.z,a.hx,1.5,a.hz,{c:hex(0x6f6b66),m:MAT.PAVE},a.yaw); addPlat(a.x,a.z,a.hx,a.hz,a.yaw,y); }
     const gy=groundAt(f[0],f[1]).y; POI[key]={key,x:f[0],z:f[1],y:gy,yaw:o.yaw,road,e,s,b:o,name:sp.sign}; }
 }
 const PARK=[];                                   // kerbside parking bays {x,z,y,yaw}
 function placeLots(){
-  const ord=[2,0,4,1,3],es=EDGES.filter(e=>!e.br).sort((a,b)=>(a.ring<0?9:ord.indexOf(a.ring))-(b.ring<0?9:ord.indexOf(b.ring)));
+  const ord=[2,0,4,1,3],es=EDGES.filter(e=>!e.br&&!e.far).sort((a,b)=>(a.ring<0?9:ord.indexOf(a.ring))-(b.ring<0?9:ord.indexOf(b.ring)));
   for(const e of es){ const D=districtAt(e.mx,e.mz); for(const sd of [1,-1]){
     if(e.ring===0&&sd===1) continue; if(e.ring===4&&sd===-1&&(D==='The Spires'||isBeach(degOf(e.mx,e.mz))||isPort(degOf(e.mx,e.mz)))) continue; if(e.spur&&D!=='The Shelf') continue;
     const a=sd>0?max(e.A.sR,sProj(e,e.A.Ro)):max(e.A.sL,sProj(e,e.A.Lo)),b=sd>0?min(e.len-e.B.sL,sProj(e,e.B.Lo)):min(e.len-e.B.sR,sProj(e,e.B.Ro)); let s=max(a,0)+(e.a.deg>=3?.3:.05)+(D==='The Shelf'?rr(0,9):0),end=b-(e.b.deg>=3?.3:.05),tries=0;

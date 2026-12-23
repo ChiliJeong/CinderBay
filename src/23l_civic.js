@@ -47,12 +47,12 @@ function myCivDepth(c,u){ let lo=1e9,hi=-1e9; const P=c.PL; for(let k=0;k<P.leng
 // calls this), and a lawn over all of it (myGround)
 function myCivTerrain(){ for(const c of MY_CIV){ if(!c.P) continue; let sy=0,sn=0;
   for(const s of c.F) for(let t=.06;t<.95;t+=.04){ const x=lerp(s.p0[0],s.p1[0],t)+s.n[0]*1.2,z=lerp(s.p0[1],s.p1[1],t)+s.n[1]*1.2; sy+=hmAt(x,z); sn++; }
-  const yp=c.yp=sy/sn,q=c.q,I0=max(0,floor((q.x0+HALF)/HC)),I1=min(HN-1,ceil((q.x1+HALF)/HC)),J0=max(0,floor((q.z0+HALF)/HC)),J1=min(HN-1,ceil((q.z1+HALF)/HC));
+  const yp=c.yp=sy/sn,q=c.q,I0=max(0,floor((q.x0+HALF)/HC)),I1=min(HN-1,ceil((q.x1+HALF)/HC)),J0=max(0,floor((q.z0-ZMIN)/HC)),J1=min(HNZ-1,ceil((q.z1-ZMIN)/HC));
   // a hospital's car park is at the back, in from the side street nearer the front's level: the ground rises (or falls)
   // evenly from the front to meet that street there
   c.slope=0; if(c.kind==='hosp'){ const va=myHospBack(MY_HSZ[c.big])+5.3,[sa,sb]=myCivSpan(c,va),hA=myCivRoadY(c,sa,va),hB=myCivRoadY(c,sb,va);
     c.gs=abs(hA-yp)<=abs(hB-yp)?-1:1; c.slope=clamp(((c.gs<0?hA:hB)-yp)/va,-.06,.06); }
-  for(let j=J0;j<=J1;j++) for(let i=I0;i<=I1;i++){ const x=i*HC-HALF,z=j*HC-HALF,d=-myPolyD(c.P,x,z); if(d>0){ const k=j*HN+i,v=max(0,myCivL(c,x,z)[1]); HM[k]=lerp(HM[k],yp+c.slope*v,smooth(2,c.bank+2,d)); } } } }
+  for(let j=J0;j<=J1;j++) for(let i=I0;i<=I1;i++){ const x=i*HC-HALF,z=j*HC+ZMIN,d=-myPolyD(c.P,x,z); if(d>0){ const k=j*HN+i,v=max(0,myCivL(c,x,z)[1]); HM[k]=lerp(HM[k],yp+c.slope*v,smooth(2,c.bank+2,d)); } } } }
 // the height of the road beside the block nearest to (u,v)
 function myCivRoadY(c,u,v){ const [x,z]=myCivW(c,u,v); let best=1e9,y=c.yp; for(const s of c.S){ const e=s.e; if(!e) continue; const t=(x-e.a.x)*e.dx+(z-e.a.z)*e.dz,w=abs((z-e.a.z)*e.dx-(x-e.a.x)*e.dz); if(t>=0&&t<=e.len&&w<best){ best=w; y=edgeY(e,t); } } return y; }
 function myCivGround(x,z,n2){ for(const c of MY_CIV) if(c.P&&myInPoly(x,z,c.q)) return mixc(hex(0x5b8a3b),hex(0x79a24b),n2); return null; }

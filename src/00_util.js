@@ -117,17 +117,22 @@ function rayObb(ox,oz,dx,dz,bx,bz,bhx,bhz,bc,bs){
 }
 
 // ---------------------------------------------------------------- uniform grid over the world
-const WORLD = 1600, HALF = WORLD/2;
+// The world is WORLD metres across. The city fills a square of that size round 0,0; NORTH more metres of sea and land lie beyond its
+// northern edge (Hornbill Island, 23r_island.js), so z runs from ZMIN to HALF. NORTH is a whole number of chunks and of height-map cells.
+const WORLD = 1600, HALF = WORLD/2, NORTH = 896, ZMIN = -HALF-NORTH, WZ = WORLD+NORTH;
+// the baked maps of lamplight and contact shadow (21_streets.js): texels across, rows, and the row where z = -HALF falls
+const BAKE_W = 2048, BAKE_H = 3196, BAKE_O = 1148;
 class Grid{
-  constructor(cell){ this.c=cell; this.n=ceil(WORLD/cell); this.a=new Array(this.n*this.n); this.stamp=1; }
+  constructor(cell){ this.c=cell; this.n=ceil(WORLD/cell); this.o=ceil(NORTH/cell); this.m=this.n+this.o; this.a=new Array(this.n*this.m); this.stamp=1; }   // o rows of cells north of the city's own
   clear(){ const a=this.a; for(let i=0;i<a.length;i++) if(a[i]) a[i].length=0; }
   ix(v){ return clamp(floor((v+HALF)/this.c),0,this.n-1); }
-  add(o,x0,z0,x1,z1){ const a=this.ix(x0),b=this.ix(x1),c=this.ix(z0),d=this.ix(z1); for(let j=c;j<=d;j++)for(let i=a;i<=b;i++){ const k=j*this.n+i; (this.a[k]||(this.a[k]=[])).push(o); } }
-  addPt(o,x,z){ const k=this.ix(z)*this.n+this.ix(x); (this.a[k]||(this.a[k]=[])).push(o); }
-  at(x,z){ return this.a[this.ix(z)*this.n+this.ix(x)]; }
+  iz(v){ return clamp(floor((v+HALF)/this.c)+this.o,0,this.m-1); }
+  add(o,x0,z0,x1,z1){ const a=this.ix(x0),b=this.ix(x1),c=this.iz(z0),d=this.iz(z1); for(let j=c;j<=d;j++)for(let i=a;i<=b;i++){ const k=j*this.n+i; (this.a[k]||(this.a[k]=[])).push(o); } }
+  addPt(o,x,z){ const k=this.iz(z)*this.n+this.ix(x); (this.a[k]||(this.a[k]=[])).push(o); }
+  at(x,z){ return this.a[this.iz(z)*this.n+this.ix(x)]; }
   // take out everything in a rectangle that `fn` picks (interiors put their walls and floors in and take them out again)
-  drop(x0,z0,x1,z1,fn){ const a=this.ix(x0),b=this.ix(x1),c=this.ix(z0),d=this.ix(z1); for(let j=c;j<=d;j++)for(let i=a;i<=b;i++){ const l=this.a[j*this.n+i]; if(!l) continue; let w=0; for(let q=0;q<l.length;q++) if(!fn(l[q])) l[w++]=l[q]; l.length=w; } }
-  each(x0,z0,x1,z1,fn){ const a=this.ix(x0),b=this.ix(x1),c=this.ix(z0),d=this.ix(z1), st=++this.stamp;
+  drop(x0,z0,x1,z1,fn){ const a=this.ix(x0),b=this.ix(x1),c=this.iz(z0),d=this.iz(z1); for(let j=c;j<=d;j++)for(let i=a;i<=b;i++){ const l=this.a[j*this.n+i]; if(!l) continue; let w=0; for(let q=0;q<l.length;q++) if(!fn(l[q])) l[w++]=l[q]; l.length=w; } }
+  each(x0,z0,x1,z1,fn){ const a=this.ix(x0),b=this.ix(x1),c=this.iz(z0),d=this.iz(z1), st=++this.stamp;
     for(let j=c;j<=d;j++)for(let i=a;i<=b;i++){ const l=this.a[j*this.n+i]; if(l) for(let q=0;q<l.length;q++){ const o=l[q]; if(o._gs!==st){ o._gs=st; if(fn(o)===true) return true; } } } return false; }
 }
 const el = id=>document.getElementById(id);

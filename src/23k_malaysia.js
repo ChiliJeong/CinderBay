@@ -13,7 +13,7 @@ const MYS={};                                                                   
 function mySigns(g){
   const CJK='"Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC","Microsoft YaHei","PingFang SC","Hiragino Sans GB","WenQuanYi Zen Hei","Heiti SC",sans-serif';
   const LAT='"Barlow Condensed","Arial Narrow",sans-serif',BIG='"Big Shoulders Stencil","Big Shoulders Stencil Display",Impact,sans-serif';
-  const cell=(k,x,y,w,h,f)=>{ g.save(); g.beginPath(); g.rect(x,y,w,h); g.clip(); g.translate(x,y); g.textAlign='center'; g.textBaseline='middle'; f(w,h); g.restore(); const e=2/2048; MYS[k]=[x/2048+e,(y+h)/2048-e,(x+w)/2048-e,y/2048+e]; };
+  const cell=(k,x,y,w,h,f)=>{ g.save(); g.beginPath(); g.rect(x,y,w,h); g.clip(); g.translate(x,y); g.textAlign='center'; g.textBaseline='middle'; f(w,h); g.restore(); const e=2/2048,q=2/ATH; MYS[k]=[x/2048+e,(y+h)/ATH-q,(x+w)/2048-e,y/ATH+q]; };
   const txt=(t,font,col,x,y,maxW)=>{ g.font=font; g.fillStyle=col; const m=g.measureText(t).width,k=maxW?min(1,maxW/m):1; g.save(); g.translate(x,y); g.scale(k,1); g.fillText(t,0,0); g.restore(); };
   const box=(x,y,w,h,col)=>{ g.fillStyle=col; g.fillRect(x,y,w,h); },frame=(x,y,w,h,col,lw)=>{ g.strokeStyle=col; g.lineWidth=lw; g.strokeRect(x,y,w,h); };
   const lantern=(x,y,r)=>{ box(x-r*.45,y-r*1.12,r*.9,r*.24,'#e8b443'); box(x-r*.45,y+r*.88,r*.9,r*.24,'#e8b443'); g.fillStyle='#e0321c'; g.beginPath(); g.ellipse(x,y,r,r*.95,0,0,TAU); g.fill(); g.strokeStyle='rgba(110,8,0,.55)'; g.lineWidth=2; for(const k of [.35,.75]){ g.beginPath(); g.ellipse(x,y,r*k,r*.95,0,0,TAU); g.stroke(); } box(x-1.5,y+r*1.12,3,r*.75,'#e8b443'); };
@@ -34,6 +34,7 @@ function mySigns(g){
   myCivSigns(g,cell,txt,box,frame,LAT);                                          // the police station's and the hospitals' (23l_civic.js)
   mallSigns(g,cell,txt,box,frame,LAT);                                           // the twin towers' mall (79m_mall.js)
   herSigns(g,cell,txt,box,frame,LAT);                                            // the names in 23n_heritage.js
+  pulSigns(g,cell,txt,box,frame,LAT);                                            // Hornbill Island (23r_island.js)
 }
 
 // ---------------------------------------------------------------- helpers
@@ -149,8 +150,8 @@ function myPlan(){ if(MY.plan) return MY.plan; const W=p=>KW(p[0],p[1]);
 
 // ---------------------------------------------------------------- the ground: dig the lake and level its shore
 function myTerrain(){ const K=myPlan(),L=K.lake; let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9; for(const [x,z] of L){ x0=min(x0,x); z0=min(z0,z); x1=max(x1,x); z1=max(z1,z); }
-  const I0=max(0,floor((x0-14+HALF)/HC)),I1=min(HN-1,ceil((x1+14+HALF)/HC)),J0=max(0,floor((z0-14+HALF)/HC)),J1=min(HN-1,ceil((z1+14+HALF)/HC)),D=[];
-  let lo=1e9; for(let j=J0;j<=J1;j++) for(let i=I0;i<=I1;i++){ const d=myPolyD(L,i*HC-HALF,j*HC-HALF); D.push(d); if(d>-1&&d<4) lo=min(lo,HM[j*HN+i]); }
+  const I0=max(0,floor((x0-14+HALF)/HC)),I1=min(HN-1,ceil((x1+14+HALF)/HC)),J0=max(0,floor((z0-14-ZMIN)/HC)),J1=min(HNZ-1,ceil((z1+14-ZMIN)/HC)),D=[];
+  let lo=1e9; for(let j=J0;j<=J1;j++) for(let i=I0;i<=I1;i++){ const d=myPolyD(L,i*HC-HALF,j*HC+ZMIN); D.push(d); if(d>-1&&d<4) lo=min(lo,HM[j*HN+i]); }
   const yw=MY.yw=lo-.3; let k=0;                                                   // the water sits a little below the lowest shore
   for(let j=J0;j<=J1;j++) for(let i=I0;i<=I1;i++){ const d=D[k++],q=j*HN+i; if(d<-2.5) HM[q]=yw-1.6; else if(d<0) HM[q]=yw-.8; else if(d<11) HM[q]=lerp(yw+.3,HM[q],smooth(1.2,11,d)); }
   myCivTerrain();                                                                 // the police station's and the hospitals' blocks (23l_civic.js)
