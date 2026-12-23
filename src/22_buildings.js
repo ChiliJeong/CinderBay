@@ -141,5 +141,5 @@ function placeLots(){
     const a=sd>0?max(e.A.sR,sProj(e,e.A.Ro)):max(e.A.sL,sProj(e,e.A.Lo)),b=sd>0?min(e.len-e.B.sL,sProj(e,e.B.Lo)):min(e.len-e.B.sR,sProj(e,e.B.Ro)); let s=max(a,0)+(e.a.deg>=3?.3:.05)+(D==='The Shelf'?rr(0,9):0),end=b-(e.b.deg>=3?.3:.05),tries=0;
     while(s<end-6&&tries++<40){ const sp=lotSpec(D,e,sd,s); let w=min(sp.w,end-s); if(end-s-w<6.5&&end-s<sp.w*1.45) w=end-s; if(w<6.2) break; const set=sp.set||(D==='The Spires'?.6:0); const c=edgePt(e,s+w/2,sd*(e.hw+e.sw+set+sp.d/2+.02)),o=mkObb(c[0],c[1],w/2,sp.d/2,atan2(sd*e.dz,-sd*e.dx));
       let ok=lotFree(o,e); if(!ok&&sp.d>11){ for(const k of [.8,.62]){ const d=sp.d*k,q=edgePt(e,s+w/2,sd*(e.hw+e.sw+set+d/2+.02)),p=mkObb(q[0],q[1],w/2,d/2,o.yaw); if(lotFree(p,e)){ Object.assign(o,p); ok=true; break; } } }
-      if(ok){ const y0=edgeY(e,s),y1=edgeY(e,s+w); if(abs(y1-y0)>3.2&&w>9){ ok=false; } } if(ok){ sp.corner=false; claim(sp.set?mkObb(c[0],c[1],w/2+3,sp.d/2+3,o.yaw):o); addBuilding(o,D,sp,e); s+=w+(sp.gap||0)+.02; } else s+=D==='The Shelf'?6:3; } } }
+      if(ok){ const y0=edgeY(e,s),y1=edgeY(e,s+w); if(abs(y1-y0)>3.2&&w>9){ ok=false; } } if(ok){ sp.corner=false; const q=sp.set?mkObb(c[0],c[1],w/2+3,sp.d/2+3,o.yaw):o; claim(q); if(herTaken(o)) herGhost(q,o,D,sp,e); else addBuilding(o,D,sp,e); s+=w+(sp.gap||0)+.02; } else s+=D==='The Shelf'?6:3; } } }
 }

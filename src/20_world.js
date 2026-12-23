@@ -124,9 +124,9 @@ function addCirc(x,z,r,y0,y1,prop){ const o={x,z,r,y0,y1,prop}; COL.add(o,x-r,z-
 // nearest hit along a ray (dir normalised in 3D); returns distance
 const RAY={t:0,o:null,nx:0,ny:0,nz:0};
 function rayStatic(ox,oy,oz,dx,dy,dz,maxT){
-  const h=len2(dx,dz),sk=INT.on&&INT.bc&&inObb(ox,oz,INT.bc,.2)?INT.bc:null; RAY.o=null; RAY.t=maxT; if(h>1e-4){ const ux=dx/h,uz=dz/h,L=maxT*h,st=12; let best=maxT; COL.stamp++; const seen=COL.stamp;
+  const h=len2(dx,dz),sk=INT.on&&INT.bc&&inObb(ox,oz,INT.bc,.2)?INT.bc:null,bo=INT.on?INT.bo:null; RAY.o=null; RAY.t=maxT; if(h>1e-4){ const ux=dx/h,uz=dz/h,L=maxT*h,st=12; let best=maxT; COL.stamp++; const seen=COL.stamp;
     for(let d=0;d<=L+st;d+=st){ const px=ox+ux*min(d,L),pz=oz+uz*min(d,L); if(d*1>best*h+st*2) break;
-      for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){ const l=COL.at(px+a*8,pz+b*8); if(!l) continue; for(const o of l){ if(o._gs===seen) continue; o._gs=seen; if(o.gone||o===sk) continue; let t;
+      for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){ const l=COL.at(px+a*8,pz+b*8); if(!l) continue; for(const o of l){ if(o._gs===seen) continue; o._gs=seen; if(o.gone||o===sk||o.of&&o.of===bo) continue; let t;
         if(o.r!==undefined){ const ex=o.x-ox,ez=o.z-oz,k=ex*ux+ez*uz,q=ex*ex+ez*ez-k*k; if(q>o.r*o.r||k<0) continue; t=k-sqrt(o.r*o.r-q); } else { t=rayObb(ox,oz,ux,uz,o.x,o.z,o.hx,o.hz,o.c,o.s); if(t<0) continue; }
         const T=t/h; if(T<0||T>=best) continue; const y=oy+dy*T; if(y<o.y0||y>o.y1){ if(y>o.y1&&dy<0){ const T2=(o.y1-oy)/dy; if(T2>0&&T2<best){ const qx=ox+dx*T2,qz=oz+dz*T2; if(o.r!==undefined?len2(qx-o.x,qz-o.z)<o.r:(abs((qx-o.x)*o.c-(qz-o.z)*o.s)<o.hx&&abs((qx-o.x)*o.s+(qz-o.z)*o.c)<o.hz)){ best=T2; RAY.o=o; } } } continue; } best=T; RAY.o=o; } } }
     RAY.t=best; }

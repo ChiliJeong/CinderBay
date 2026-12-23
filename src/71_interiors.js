@@ -26,8 +26,8 @@ function bldFront(o){ const st=o.pod?o.pod.st:o.st,nb=max(1,round(o.hx*2/BWT[st]
 function floorInfo(o,f){
   if(o.pod){ const P=o.pod; if(f<P.fl) return {y:o.yg+f*FHT[P.st],fh:FHT[P.st],st:P.st,hx:o.hx,hz:o.hz,ox:0,oz:0,row:f,shop:P.sh,seed:o.seed};
     let k=f-P.fl; for(const t of o.tiers){ if(k<t.fl) return {y:t.y+k*FHT[o.st],fh:FHT[o.st],st:o.st,hx:t.hx,hz:t.hz,ox:t.ox,oz:t.oz,row:k,shop:0,seed:t.seed}; k-=t.fl; } f=o.fl-1; }
-  const fh=o.ifh||FHT[o.st],B=o.ib;   // a landmark may give the box its rooms fill (ib) and its floor height (ifh)
-  return {y:o.yg+f*fh,fh,st:o.st,hx:B?B.hx:o.hx,hz:B?B.hz:o.hz,ox:B?B.ox:0,oz:B?B.oz:0,row:f,shop:o.shop,seed:o.seed};
+  const fh=o.ifh||FHT[o.st],B=o.ib;   // a landmark may give the box its rooms fill (ib), its floor height (ifh) and which real floor each lift stop is (stops)
+  return {y:o.yg+(o.stops?o.stops[f]:f)*fh,fh,st:o.st,hx:B?B.hx:o.hx,hz:B?B.hz:o.hz,ox:B?B.ox:0,oz:B?B.oz:0,row:f,shop:o.shop,seed:o.seed};
 }
 // which faces of a building have a neighbour pressed against them (no windows there); a footprint round the building
 // itself (the lot it claimed, with its yard or forecourt) is no neighbour
@@ -72,7 +72,7 @@ function portalMesh(d){ const o=d.b,F=floorInfo(o,0),w=WR_[F.st],{bw}=bldFront(o
     q.box(lx,d.h+.18,z+.36,d.w/2+.4,.07,.36,{c:hex(0x3a3633)},0,63); q.box(lx+d.w/2+.28,d.h-.3,z+.06,.07,.12,.05,{c:[1,.82,.55],m:MAT.GLOW,p:26},0,63);
     q.box(lx,-.25,z+.32,d.w/2+.25,.25,.32,{c:hex(0x8d857a)}); }); }
 const WR_=[[.29,.71,.25,.80],[.04,.96,.10,.965],[.17,.83,.20,.86],[.27,.73,.24,.80],[.12,.88,.60,.84],[.12,.88,.06,.82],[.07,.93,.07,.84],[.02,.98,.36,.80]];
-function buildDoors(){ for(const o of BLD){ if(o.st===undefined||o.yg===undefined) continue; planDoors(o); for(const u of o.U) for(const d of u.doors) if(d.kind==='portal') portalMesh(d); } }
+function buildDoors(){ herVenues(); for(const o of BLD){ if(o.st===undefined||o.yg===undefined) continue; planDoors(o); for(const u of o.U) for(const d of u.doors) if(d.kind==='portal') portalMesh(d); } herDoors(); }   // (HER: 23n_heritage.js)
 // a door opens only onto rooms somebody has furnished: a venue with no recipe stays shut rather than opening on an empty box
 function doorReady(d){ const U=d.b.U[d.u]; return !!VEN[U.venue]&&(!U.lobby||!!VEN.lobby); }
 function nearDoor(x,z,y,r=1.7){ let best=null,bd=r; const l=DGRID.at(x,z); for(const g of [l,DGRID.at(x+12,z),DGRID.at(x-12,z),DGRID.at(x,z+12),DGRID.at(x,z-12)]) if(g) for(const d of g){ if(abs(d.y-y)>1.6||!doorReady(d)) continue; const e=len2(d.x-x,d.z-z); if(e<bd){ bd=e; best=d; } } return best; }
@@ -103,6 +103,7 @@ class Ctx{
     this.core=this.floors>1?(this.lifts?{x0:max(x0,x1-2.6),z0,x1,z1:z0+1.7,lift:true}:{x0:max(x0,x1-2.2),z0,x1,z1:z0+3.7}):null; if(this.core){ const k=this.core; k.x=(k.x0+k.x1)/2; k.z=k.z1+.6; }
     this.rooms=[]; this.links=[]; this.items=[]; this.npcs=[]; this.uses=[]; this.lamps=[]; this.geo=[]; this.anims=[]; this.holes=[]; this.choles=[]; this.blank=[]; this.solid=[]; this.occ=[]; this.hung=[]; this.resv=[]; this.ver=0; this.light={kind:'panel',col:'neutral',k:1.5};
     const pf=partyFaces(o,F); this.ext={back:!this.capped&&!pf[2]&&z0<=F.oz-F.hz+.3,front:true,left:x0<=F.ox-F.hx+.3&&!pf[3],right:x1>=F.ox+F.hx-.3&&!pf[1]};
+    if(o.ext) Object.assign(this.ext,o.ext);   // or says which of its sides have windows
     if(o.blind) for(const k in this.ext) this.ext[k]=false;   // a landmark whose walls have no painted windows (its recipe makes its own)
     const V=VEN[U.venue]; this.busy=V&&V.busy?V.busy(this.hour,this):1; this.isOpen=V&&V.hours?V.hours(this.hour,this):true;
   }
@@ -419,6 +420,15 @@ function ptInObb(x,z,A,m=0){ const dx=x-A.x,dz=z-A.z,c=cos(A.yaw),s=sin(A.yaw); 
 const titleCase=s=>s.toLowerCase().replace(/(^|[\s(&.-])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\bSt\. /,'St. ').replace(/\bFm\b/g,'FM');
 
 // ---------------------------------------------------------------- turning a recipe into a room
+// where a wall is taken away (an open link) the wall left standing at either end of the gap has a cut end, WALL_T thick, which nothing else
+// draws. For each open link: the line it lies on and the stretch that is really open, with the cut end at each end that has one
+// (not at an outside wall, which runs on, nor where all four rooms round the spot are open to each other)
+function openEnds(c,k){ const A=c.rooms[k.a],B=c.rooms[k.b],T=WALL_T,e=.02; if(!A||!B) return null; let hor,l; if(abs(A.z1-B.z0)<e||abs(A.z0-B.z1)<e){ hor=true; l=abs(A.z1-B.z0)<e?A.z1:A.z0; if(min(A.x1,B.x1)-max(A.x0,B.x0)<.3) hor=undefined; }
+  if(hor===undefined){ if(abs(A.x1-B.x0)<e) l=A.x1; else if(abs(A.x0-B.x1)<e) l=A.x0; else return null; if(min(A.z1,B.z1)-max(A.z0,B.z0)<.3) return null; hor=false; }
+  const lo=hor?max(A.x0,B.x0):max(A.z0,B.z0),hi=hor?min(A.x1,B.x1):min(A.z1,B.z1),at=(u,v)=>{ const x=hor?u:v,z=hor?v:u; return c.rooms.find(r=>x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1); },
+    joined=(p,q)=>p&&q&&(p===q||c.links.some(n=>n.open&&(n.a===p.id&&n.b===q.id||n.a===q.id&&n.b===p.id))),d=.05,
+    cut=u=>{ if(abs(u-(hor?c.x0:c.z0))<e||abs(u-(hor?c.x1:c.z1))<e) return false; const Q=[at(u-d,l-d),at(u+d,l-d),at(u+d,l+d),at(u-d,l+d)]; return !Q.every((q,i)=>joined(q,Q[(i+1)%4])); },c0=cut(lo),c1=cut(hi);
+  return {hor,l,lo:c0?lo+T/2:lo,hi:c1?hi-T/2:hi,c0,c1}; }
 function wallFace(m,ax,az,bx,bz,H,holes,mat,uo=0){
   const dx=bx-ax,dz=bz-az,L=len2(dx,dz); if(L<.01) return; const ux=dx/L,uz=dz/L,P=(u,v)=>[ax+ux*u,v,az+uz*u],xs=[0,L];
   for(const h of holes){ xs.push(clamp(h.u0,0,L),clamp(h.u1,0,L)); } xs.sort((a,b)=>a-b);
@@ -471,11 +481,15 @@ function buildRoom(c){
     for(const [g0,g1] of g){ if(g0>a+.05){ const u=(a+g0)/2,d=(d0+d1)/2; col(ax+ux*u+nx*d,az+uz*u+nz*d,(g0-a)/2,abs(d1-d0)/2,yaw); } a=max(a,g1); } };
   const winMat={c:hex(0xe9e4da)},frameMat={c:hex(st2frame(F.st))},sillMat={c:hex(0xd8cfbe),m:MAT.GLOSS,a:.12};
   const extDepth=s=>{ const faceI=[2,1,0,3][s]; return faceI===0?F.oz+F.hz-c.z1:faceI===2?c.z0-(F.oz-F.hz):faceI===1?F.ox+F.hx-c.x1:c.x0-(F.ox-F.hx); };
+  const ends=new Map(); for(const k of c.links) if(k.open){ const E=openEnds(c,k); if(!E) continue; ends.set(k,E); const t=T/2,l=E.l,wm=matOf(c.rooms[k.a].wall??'plaster'),sk={c:mulc(wm.c,.55)},
+      cap=(ax,az,bx,bz,uo)=>{ wallFace(mb,ax,az,bx,bz,H,[],wm,uo); wallBox(mb,ax,az,bx,bz,0,T,0,.1,0,.014,sk,63); };
+    if(E.c0) E.hor?cap(E.lo,l+t,E.lo,l-t,-l-t):cap(l-t,E.lo,l+t,E.lo,l-t); if(E.c1) E.hor?cap(E.hi,l-t,E.hi,l+t,l-t):cap(l+t,E.hi,l-t,E.hi,-l-t); }
   for(const r of c.rooms){
     const fm=matOf(r.floor||'plank'),wm=matOf(r.wall??'plaster'),cm=matOf(r.ceil??0xf2efe8),skirt={c:mulc(wm.c,.55)},frost=r.frost??FROST_ROOM.test(r.name||'');
     flatCut(mb,r.x0,r.z0,r.x1,r.z1,0,c.holes,fm,true); flatCut(mb,r.x0,r.z0,r.x1,r.z1,H,c.choles,cm,false);
     for(let s=0;s<4;s++){
       const {ax,az,bx,bz,L,holes,gaps,bnd}=sideGeom(c,r,s);
+      for(const h of holes){ const E=h.link&&ends.get(h.link); if(E){ const p=s===0?E.lo-ax:s===2?ax-E.hi:s===1?E.lo-az:az-E.hi,q=s===0?E.hi-ax:s===2?ax-E.lo:s===1?E.hi-az:az-E.lo; h.u0=max(h.u0,p); h.u1=min(h.u1,q); } }
       if(bnd){ const dep=extDepth(s)+.02;
         for(const h of holes){ if(h.kind==='door'){ entranceDoor(mb,ax,az,bx,bz,h,dep); continue; } if(h.kind==='roller'||h.kind==='pdoor'){ fakeDoor(mb,ax,az,bx,bz,h,dep,h.kind,o.seed); continue; }
           reveal(mb,ax,az,bx,bz,h,dep,winMat); winFrame(mb,ax,az,bx,bz,h,dep,frameMat,sillMat); if(frost&&h.kind==='win'){ const k=dep-.06; wallBox(mb,ax,az,bx,bz,h.u0,h.u1,h.v0,h.v1,-k-.03,-k-.024,FROST_M); } }
@@ -550,7 +564,7 @@ function doorFrame(m,ax,az,bx,bz,h,T,k,c){ const fr={c:hex(0xe7e0d2)},w=.06; wal
     for(const u of us){ wallBox(m,ax,az,bx,bz,u-.02,u+.02,0,H,d0,d1,leaf);
       for(const s of [-1,1]){ const a=u+s*.02; for(const [p,q,v0,v1] of [[.12,.44,.1,.44],[.56,.88,.1,.44],[.12,.44,.54,.9],[.56,.88,.54,.9]]) wallBox(m,ax,az,bx,bz,min(a,a+s*.008),max(a,a+s*.008),H*v0,H*v1,d0+sd*W*p,d0+sd*W*q,pan);
         wallBox(m,ax,az,bx,bz,min(a,a+s*.05),max(a,a+s*.05),.97,1.03,d1-sd*.05,d1-sd*.14,kn); } } } }
-function lightsFor(c,r,mb){ const L={...c.light,...(r.light||{})}; if(L.kind==='none') return; L.off=(L.k??1.5)<.45; const w=r.x1-r.x0,d=r.z1-r.z0,sp=L.sp||3.1,nx=L.n?L.n[0]:max(1,round(w/sp)),nz=L.n?L.n[1]:max(1,round(d/sp)),H=c.H,col=Array.isArray(L.col)?L.col:LIGHTC[L.col]||LIGHTC.neutral;
+function lightsFor(c,r,mb){ const L={...c.light,...(r.light||{})}; if(L.kind==='none') return; L.off=(L.k??1.5)<.45; const w=r.x1-r.x0,d=r.z1-r.z0,sp=L.sp||3.1,nx=L.n?(L.n[0]??(w>=d?L.n:1)):max(1,round(w/sp)),nz=L.n?(L.n[0]!==undefined?L.n[1]:w>=d?1:L.n):max(1,round(d/sp)),H=c.H,col=Array.isArray(L.col)?L.col:LIGHTC[L.col]||LIGHTC.neutral;
   const hole=(x,z)=>c.choles.some(h=>x>h.x0-.4&&x<h.x1+.4&&z>h.z0-.4&&z<h.z1+.4); let n=0,over=null;
   for(let i=0;i<nx;i++) for(let j=0;j<nz;j++){ const x=r.x0+w*(i+.5)/nx,z=r.z0+d*(j+.5)/nz; if(hole(x,z)){ over||(over=[x,z]); continue; } FIX[L.kind]?.(mb,x,z,H,col,L); c.lamps.push({x,z,y:H-(L.kind==='pendant'?.7:.05),k:L.k??1.5,col,r:L.r??3.4,room:r.id}); n++; }
   // every fitting fell over the hole for the stairs up (a landing, or a room that is only a stairwell): one goes to the nearest clear bit of ceiling,
@@ -605,7 +619,7 @@ function mkInt(d,f,via){
   const {mb,cols}=buildRoom(c); const mesh=mkMesh(mb),glass=mb.G.n?mkMesh(mb.G):null; mb.G=null; const ch={main:mesh,detail:null,b:mesh.b,cx:o.x,cz:o.z,h:max(o.hx,o.hz)+2,big:true,ns:true}; CHUNKS.push(ch);
   const [cx,cz]=LW(o,c.cx,c.cz),R={x:cx,z:cz,c:o.c,s:o.s,hx:c.W/2,hz:c.D/2};
   const sw=c.core&&!c.lifts,v0=c.F.y-(sw&&f>0?c.fh/2+.7:.35),v1=c.F.y+c.H+(sw&&f<c.top?1.95:.3);
-  Object.assign(INT,{on:true,b:o,u:d.u,bc:o.col,door:d,fl:f,nfl:c.floors,R,ch,mesh,glass,yF:c.F.y,H:c.H,v0,v1,name:c.name,venue:c.venue,ex:V.ex??.82,fs:V.fs??1,anim:c.anims,t:0,peds:[],uses:[],cols:[],plats:[]});
+  Object.assign(INT,{on:true,b:o,u:d.u,bc:o.col,bo:o,door:d,fl:f,nfl:c.floors,R,ch,mesh,glass,yF:c.F.y,H:c.H,v0,v1,name:c.name,venue:c.venue,ex:V.ex??.82,fs:V.fs??1,anim:c.anims,t:0,peds:[],uses:[],cols:[],plats:[]});
   // the floor to stand on, then the walls and furniture to bump into
   INT.plats.push(addPlat(cx,cz,c.W/2+.2,c.D/2+.2,o.yaw,c.F.y,c.F.y,.4)); INT.plats[0].inn=true;
   // anything else solid outside that reaches into the room (a hospital's side wing, a tower's foot) stands aside until it is left
@@ -637,13 +651,13 @@ INT.firstLine=L=>{ const S=INT.said(),s0=floor(R()*L.length); for(let k=0;k<L.le
 function talkTo(p){ p.talkT=GAME.t+2.8; if(p.yaw0!==undefined&&!p.sit&&!p.lie) p.face=atan2(PL.x-p.x,PL.z-p.z); if(p.menu){ UI.menu(typeof p.menu==='function'?p.menu:()=>p.menu); return; } if(p.talkFn){ p.talkFn(p); return; }
   const L=p.lines; if(!L||!L.length) return; p.li=p.li==null?INT.firstLine(L):(p.li+1)%L.length; const s=typeof L[p.li]==='function'?L[p.li]():L[p.li]; if(typeof s==='string') INT.said().add(s); UI.say(p.role||'',s,3400); }
 function outsideIn(c){ const o=c.o,L=[],r=len2(c.W,c.D)/2,[mx,mz]=LW(o,c.cx,c.cz),y0=c.F.y+.36,y1=c.F.y+min(c.H,1.8),nx=ceil(c.W/.7),nz=ceil(c.D/.7);
-  COL.each(mx-r,mz-r,mx+r,mz+r,q=>{ if(q.gone||q.prop||q===o.col||q.tag!=='b'||q.r!==undefined||q.y1<y0||q.y0>y1) return;
+  COL.each(mx-r,mz-r,mx+r,mz+r,q=>{ if(q.gone||q.prop||q===o.col||q.of&&q.of===o||q.tag!=='b'||q.r!==undefined||q.y1<y0||q.y0>y1) return;
     for(let i=0;i<=nx;i++) for(let j=0;j<=nz;j++){ const [x,z]=LW(o,lerp(c.x0+.3,c.x1-.3,i/nx),lerp(c.z0+.3,c.z1-.3,j/nz)),dx=x-q.x,dz=z-q.z; if(abs(dx*q.c-dz*q.s)<q.hx&&abs(dx*q.s+dz*q.c)<q.hz){ L.push(q); return; } } });
   return L; }
-function dropInt(){ if(!INT.on) return; for(const q of INT.aside||[]) q.gone=false; INT.aside=null; const i=CHUNKS.indexOf(INT.ch); if(i>=0) CHUNKS.splice(i,1); freeMesh(INT.mesh); if(INT.glass) freeMesh(INT.glass); INT.mesh=INT.ch=INT.glass=null;
-  const o=INT.b,r=max(o.hx,o.hz)+3; COL.drop(o.x-r,o.z-r,o.x+r,o.z+r,q=>q.tag==='inn'); PLAT.drop(o.x-r,o.z-r,o.x+r,o.z+r,q=>!!q.inn);
+function dropInt(){ if(!INT.on) return; UI.bar(null); for(const q of INT.aside||[]) q.gone=false; INT.aside=null; const i=CHUNKS.indexOf(INT.ch); if(i>=0) CHUNKS.splice(i,1); freeMesh(INT.mesh); if(INT.glass) freeMesh(INT.glass); INT.mesh=INT.ch=INT.glass=null;
+  const o=INT.b,r=len2(o.hx,o.hz)+3; COL.drop(o.x-r,o.z-r,o.x+r,o.z+r,q=>q.tag==='inn'); PLAT.drop(o.x-r,o.z-r,o.x+r,o.z+r,q=>!!q.inn);
   for(const p of INT.peds){ p.gone=true; const k=PEDS.indexOf(p); if(k>=0) PEDS.splice(k,1); } INT.peds=[]; INT.uses=[]; INT.anim=[]; INT.cols=[]; INT.plats=[];
-  INT.on=false; INT.R=null; INT.bc=null; INT.seat=null; PL.seat=null; CAMR.cut=null; INV.u.fill(0); if(INV.tex){ gl.deleteTexture(INV.tex); INV.tex=null; } }
+  INT.on=false; INT.R=null; INT.bc=INT.bo=null; INT.seat=null; PL.seat=null; CAMR.cut=null; INV.u.fill(0); if(INV.tex){ gl.deleteTexture(INV.tex); INV.tex=null; } }
 
 // ---------------------------------------------------------------- walking in and out
 // you can step inside during a job, but not to hide from a fight or the wardens
@@ -651,7 +665,8 @@ function trouble(){ return PEDS.some(p=>p.foe&&!p.down&&!p.gone&&p.hp>0&&len2(p.
 function canEnter(d){ if(LAW.heat){ UI.toast('Not with the cops on your tail'); sfx.dry(); return false; } if(trouble()){ UI.toast('Not with trouble this close'); sfx.dry(); return false; } return true; }
 INT.enter=d=>{ if(INT.fade||!canEnter(d)) return; GAME.hold=true; INT.fade={t:0,go(){ mkInt(d,0); const c=INT.ctx,q=c.walk,g=q&&q.g,deep=z=>{ if(!g) return false; const i=floor((d.lx-g.X0)/g.S),j=floor((z-g.Z0)/g.S); return i>=0&&j>=0&&i<g.nx&&j<g.nz&&!!g.ok[j*g.nx+i]; };
     placeIn(c,d.lx,deep(c.z1-1.35)?c.z1-1.35:c.z1-.85,PI); }}; };   // a step inside the door, so the camera has room behind you
-INT.exit=(d,then)=>{ if(INT.fade) return; d=d||INT.door; GAME.hold=true; INT.fade={t:0,then,go(){ dropInt(); const o=d.b,[x,z]=LW(o,d.lx,(o.fz??o.hz)+1.45); PL.x=x; PL.z=z; PL.y=groundAt(x,z,o.yg+1.5).y; PL.vx=PL.vz=PL.vy=0; PL.yaw=o.yaw; CAMR.yaw=o.yaw; CAMR.pitch=.12; CAMR.snap=true; INT.k=0; }}; };
+// (a place with no street door of its own, the sky bridge, lets you out at its home: d.home)
+INT.exit=(d,then)=>{ if(INT.fade) return; d=d||INT.door; d=d.home||d; GAME.hold=true; INT.fade={t:0,then,go(){ dropInt(); const o=d.b,[x,z]=LW(o,d.lx,(o.fz??o.hz)+1.45); PL.x=x; PL.z=z; PL.y=groundAt(x,z,o.yg+1.5).y; PL.vx=PL.vz=PL.vy=0; PL.yaw=o.yaw; CAMR.yaw=o.yaw; CAMR.pitch=.12; CAMR.snap=true; INT.k=0; }}; };
 INT.goFloor=(f,via)=>{ if(INT.fade||!INT.on) return; const d=INT.door; GAME.hold=true; INT.fade={t:0,go(){ dropInt(); mkInt(d,f,via); const c=INT.ctx,u=c.uses.find(q=>q.tag===via),[vx,vz,vy]=u?c.view(u.x,u.z+.15,0):c.view(c.core?c.core.x-.9:c.cx,c.core?c.core.z+1.6:c.cz,0); placeIn(c,vx,vz,vy); }}; };
 function placeIn(c,lx,lz,yaw){ const o=c.o,[x,z]=LW(o,lx,lz); PL.x=x; PL.z=z; PL.y=c.F.y; PL.vx=PL.vy=PL.vz=0; PL.air=false; PL.swim=false; PL.climb=null; PL.yaw=o.yaw+yaw; CAMR.yaw=PL.yaw; CAMR.pitch=.08; CAMR.snap=true; CAMR.dist=1.5; UI.prompt(null); UI.hint(null); }
 INT.leave=()=>{ dropInt(); INT.fade=null; INT.k=0; };      // dropped without moving anyone (PL.place does the moving)
@@ -664,7 +679,7 @@ INT.update=dt=>{ const F=INT.fade; if(F){ F.t+=dt; if(F.t<.32) GFX.fade=1-F.t/.3
   for(const p of INT.peds){ if(p.yaw0===undefined||p.down||p.state==='cower'||p.sit||p.lie) continue; const t=p.talkT>GAME.t?p.face:p.yaw0; if(t!==undefined) p.yaw=dampA(p.yaw,t,5,dt); }
   if(PL.y+1.86>INT.yF+INT.H&&PL.vy>0) PL.vy=0;
 };
-INT.out=()=>{ const d=INT.door,o=d.b; return LW(o,d.lx,(o.fz??o.hz)+.9); };
+INT.out=()=>{ const d=INT.door.home||INT.door,o=d.b; return LW(o,d.lx,(o.fz??o.hz)+.9); };
 function standUp(){ const s=PL.seat; if(!s) return; const u=INT.uses.find(q=>q.seat===INT.seat); if(u) u.usedT=GAME.t; PL.seat=null; INT.seat=null; if(s.back){ PL.x=s.back[0]; PL.z=s.back[1]; } PL.y=INT.yF; PL.vx=PL.vz=0; }
 // the next thing to do, for the E prompt
 // what E does here: the use in reach with the lowest score, its distance less .45 × how squarely you face it (pickScore). A seat counts

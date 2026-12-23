@@ -33,6 +33,7 @@ function mySigns(g){
   cell('grebRoof',...GREB.cell.roof,(w,h)=>{ box(0,0,w,h,GREB.css); frame(2,2,w-4,h-4,'rgba(255,255,255,.55)',2); fernLeaf(g,34,32,54,'#fff'); txt('GREB',`800 56px ${LAT}`,'#fff',150,34,168); });
   myCivSigns(g,cell,txt,box,frame,LAT);                                          // the police station's and the hospitals' (23l_civic.js)
   mallSigns(g,cell,txt,box,frame,LAT);                                           // the twin towers' mall (79m_mall.js)
+  herSigns(g,cell,txt,box,frame,LAT);                                            // the names in 23n_heritage.js
 }
 
 // ---------------------------------------------------------------- helpers
@@ -194,7 +195,7 @@ function myKLCC(){ const K=myPlan(),F=myKF(),W=p=>KW(p[0],p[1]),R=14,FL=4,stone=
   });
   // the sky bridge on the 41st and 42nd floors, and the legs under it down to the 29th
   const [A,B]=K.tw,D=len2(B[0]-A[0],B[1]-A[1]),ux=(B[0]-A[0])/D,uz=(B[1]-A[1])/D,a=[A[0]+ux*R*.84,A[1]+uz*R*.84],b=[B[0]-ux*R*.84,B[1]-uz*R*.84],m=[(a[0]+b[0])/2,(a[1]+b[1])/2],L=len2(b[0]-a[0],b[1]-a[1]),yb=yg+41*MYF,mbb=mainAt(m[0],m[1]);
-  myBig(m[0],m[1]); const o=mkObb(m[0],m[1],2.5,L/2,atan2(ux,uz)); walls(mbb,o,2.5,L/2,0,0,yb,yb+2*MYF,yb,7,steel,2,0,44); flatTop(mbb,o,2.5,L/2,0,0,yb+2*MYF,.3,hex(0x9a9fa6)); lbox(mbb,o,0,yb-.4,0,2.6,.4,L/2,{c:hex(0x8d939a)});
+  myBig(m[0],m[1]); const o=mkObb(m[0],m[1],2.5,L/2,atan2(ux,uz)); MY.bridge={o,yb,yg,L}; walls(mbb,o,2.5,L/2,0,0,yb,yb+2*MYF,yb,7,steel,2,0,44); flatTop(mbb,o,2.5,L/2,0,0,yb+2*MYF,.3,hex(0x9a9fa6)); lbox(mbb,o,0,yb-.4,0,2.6,.4,L/2,{c:hex(0x8d939a)});
   for(const p of [a,b]) mbb.tube([m[0],yb-.2,m[1]],[p[0],yg+29*MYF,p[1]],.6,8,shine,.6);
   // the front doors under a canopy, and the name over them
   { const [x,z]=W([0,-57]),c=mkObb(x,z,13,2.6,F.yaw); lbox(mb,c,0,yg+5.4,0,13,.4,2.6,{c:hex(0xe9e4da)}); for(const s of [-1,1]) lbox(mb,c,s*12,yg,-2.2,.2,5.4,.2,{c:hex(0x8d939a)}); }
