@@ -112,6 +112,13 @@ kbd{font:800 .92em/1 var(--text);display:inline-block;min-width:1.65em;padding:.
 .bub{position:absolute;left:0;top:0;max-width:13em;background:var(--bone);color:var(--ink);font-weight:700;line-height:1.15;padding:.32em .6em .38em;border-radius:.7em;will-change:transform}
 .bub::after{content:"";position:absolute;left:50%;bottom:-.42em;border:.3em solid transparent;border-top-color:var(--bone);border-bottom:0;margin-left:-.3em;border-top-width:.45em}
 
+/* friends' names over their heads */
+#tags{position:absolute;inset:0;overflow:hidden}
+.tag{position:absolute;left:0;top:0;opacity:0;display:grid;justify-items:center;gap:.15em;font-size:.95em;line-height:1;white-space:nowrap;will-change:transform}
+.tag b{padding:.2em .45em .24em;border-radius:3px;background:#10262ad9;color:var(--bone);border-bottom:.16em solid var(--c)}
+.tag i{display:none;width:3.4em;height:.3em;background:#10262ad9;border-radius:1px;overflow:hidden}.tag.hurt i{display:block}
+.tag u{display:block;height:100%;width:100%;background:var(--c)}
+
 /* ---------- title and loading */
 #title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:flex-start;padding:clamp(18px,5vmin,64px);background:linear-gradient(72deg,#10262ae6 0,#10262a99 26%,transparent 58%);pointer-events:none;overflow:auto}
 #title>*{pointer-events:auto}
@@ -152,6 +159,10 @@ h1 span{display:block}h1 span+span{margin-left:.62em;color:var(--sulfur)}
 .row[aria-disabled]{opacity:.62;cursor:default}
 .row:focus-visible{box-shadow:inset 0 0 0 3px var(--sulfur)}
 .keys{padding:0 24px 12px;overflow:auto;display:grid;gap:14px}.keys table{border-collapse:collapse;width:100%;font-size:1.05rem}.keys caption{text-align:left;font:800 1.25rem/1.4 var(--disp)}.keys th{text-align:left;font-weight:500}.keys td{text-align:right;font-weight:700}.keys tr{border-top:1px dashed #10262a30}.keys th,.keys td{padding:3px 0}
+.fld{padding:4px 24px 14px;display:grid;gap:4px}.fld label{font-weight:600}
+.fld input{font:700 1.3rem/1.2 var(--text,'Barlow Condensed',sans-serif);color:var(--ink);background:#fffaf0;border:2px solid var(--ink);border-radius:3px;padding:9px 12px;width:100%;min-height:46px;user-select:text;-webkit-user-select:text}
+.fld input:focus{outline:3px solid var(--sulfur);outline-offset:0}.fld input.code{font-size:1.9rem;letter-spacing:.22em;text-transform:uppercase}
+.err{margin:0 24px 14px;padding:9px 12px;border-left:5px solid var(--ember);background:#c2452a1f;font-weight:600}
 .prose{padding:0 24px 14px;display:grid;gap:.6rem;font-size:1.15rem;font-weight:500}
 
 /* ---------- map */
