@@ -13970,7 +13970,7 @@ HOM.pent=(c,S)=>{ const A=HOM.ASAY,F={...HOM.vfam(c)},V=HOM.vstyle(c),E=HOM.vsch
   for(const r of [live,sitR,dineR,libR]){ if(r===undefined) continue; VL.corners(c,'bigplant',r,{keep:false},['fl','fr','bl','br']); c.hang('picture',r,'left',.5,1.5,{w:1.0,h:.7,frame:V.frame})||c.hang('picture',r,'right',.5,1.5,{w:1.0,h:.7,frame:V.frame}); }
   const art=(()=>{ for(const t of [.2,.45,.7]){ const a=c.hang('picture',P.H,'back',t,1.45,{w:1.6,h:1.0,frame:V.frame}); if(a) return a; } return null; })(); if(art) HOM.lookAt(c,art,0,'Look at the painting',HOM.PSAY.art,{d:1.0});
   for(const t of [.85,.6]) c.hang('picture',P.H,'back',t,1.45,{w:1.0,h:.7,frame:V.frame});
-  const pl=HOM.window(c,sitR??live,'plinth',{keep:false,opt:true,look:.6},[.5,.3,.7,0,1]); if(pl) VL.look(c,pl.x,pl.z-.6,'Look at the sculpture',HOM.PSAY.bust,{it:pl});
+  const pl=view===undefined?null:HOM.window(c,view,'plinth',{keep:false,opt:true,look:.6},[.5,.3,.7,0,1]); if(pl) VL.look(c,pl.x,pl.z-.6,'Look at the sculpture',HOM.PSAY.bust,{it:pl});
   for(const r of [live,dineR]) if(r!==undefined) HOM.window(c,r,'bigplant',{keep:false},[0,1]);
   VL.corners(c,'bigplant',P.S,{keep:false},['fl','fr']); if(c.core.lift){ const k=c.core; VL.look(c,k.x1-k.x0<2.15?k.x0+.8:k.x1-1.3,k.z0+1.55,'Look at the lift',A.lift,{r:.8}); }   // (where the lift's doors are; a stair core has none)
   // ---- the household, standing
@@ -13980,7 +13980,7 @@ HOM.pent=(c,S)=>{ const A=HOM.ASAY,F={...HOM.vfam(c)},V=HOM.vstyle(c),E=HOM.vsch
 VEN.apartments={name:'Apartments',door:'the apartments',ex:.84,busy:h=>h<6.5?.12:.3+.7*max(exp(-((h-8.3)**2)/1.2),exp(-((h-18.5)**2)/3)),
   floorName:(i,c)=>i===0?'the lobby':i===c.top&&c.floors>3?'the penthouse':`floor ${i}`,
   build(c){ const S=HOM.astyle(c); if(!c.core){ const id=c.room(c.x0,c.z0,c.x1,c.z1,{name:'lobby',floor:S.lobbyF,wall:S.lobbyW}); const dk=VL.wall(c,'reception',id,['back'],{w:2.2}); if(dk) VL.behind(c,dk,{role:'Concierge',lines:HOM.ASAY.concierge,menu:HOM.amenu(S,'The concierge')}); return; }
-    if(c.floor===0) HOM.apt0(c,S); else if(c.floor===c.top&&c.floors>3) HOM.pent(c,S); else HOM.aptUp(c,S); }};
+    if(c.floor===0) HOM.apt0(c,S); else if(c.floor===c.top&&c.floors>3&&c.D>=7) HOM.pent(c,S); else HOM.aptUp(c,S); }};
 
 // ================================================================ the Low Door: home
 // A narrow Saltmarket house cut into bedsits. The street door opens on a tiled hallway (the letterboxes, the doors of flats 1
