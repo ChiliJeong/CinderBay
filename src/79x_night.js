@@ -54,8 +54,8 @@ NITE.panes=(c,a,b,o)=>{ const D=o.door??null; c.open(a,b,D===null?{pass:0}:{pass
   // the lintel over the way through, and (leaf) its glazed door, swung right back against the panes
   const L0=D-.5,L1=D+.5,lc=fc(o.lintel??0xe9e1d2); c.build(m=>{ if(Z) m.box(D,2.12,o.at,.5,H-2.12,.06,lc,0,63); else m.box(o.at,2.12,D,.06,H-2.12,.5,lc,0,63);
     if(!o.leaf) return; const F=fc(o.frame||0x2b2c2e,'GLOSS',{a:.3}),G=fc(0xa9c0c4,'GLOSS',{a:.92}),k=o.leaf<0?-1:1,hc=k>0?L1:L0,mid=hc+k*.47,off=o.at-sd*(e+.1);
-    if(Z){ m.box(mid,0,off,.46,.05,.03,F,0,63); m.box(mid,2.04,off,.46,.05,.03,F,0,63); for(const s of [-1,1]) m.box(mid+s*.43,.05,off,.035,1.99,.03,F,0,63); if(!o.clear) m.box(mid,.05,off,.4,1.99,.006,G,0,3); m.box(mid-k*.36,.95,off-sd*.05,.012,.012,.05,FM.chrome,0,63); }
-    else { m.box(off,0,mid,.03,.05,.46,F,0,63); m.box(off,2.04,mid,.03,.05,.46,F,0,63); for(const s of [-1,1]) m.box(off,.05,mid+s*.43,.03,1.99,.035,F,0,63); if(!o.clear) m.box(off,.05,mid,.006,1.99,.4,G,0,12); m.box(off-sd*.05,.95,mid-k*.36,.05,.012,.012,FM.chrome,0,63); } }); };
+    if(Z){ m.box(mid,0,off,.46,.05,.03,F,0,63); m.box(mid,2.04,off,.46,.05,.03,F,0,63); for(const s of [-1,1]) m.box(mid+s*.43,.05,off,.035,1.99,.03,F,0,63); m.box(mid,.05,off,.4,1.99,.006,o.clear?FM.clear:G,0,3); m.box(mid-k*.36,.95,off-sd*.05,.012,.012,.05,FM.chrome,0,63); }
+    else { m.box(off,0,mid,.03,.05,.46,F,0,63); m.box(off,2.04,mid,.03,.05,.46,F,0,63); for(const s of [-1,1]) m.box(off,.05,mid+s*.43,.03,1.99,.035,F,0,63); m.box(off,.05,mid,.006,1.99,.4,o.clear?FM.clear:G,0,12); m.box(off-sd*.05,.95,mid-k*.36,.05,.012,.012,FM.chrome,0,63); } }); };
 
 // one or two loos side by side across [x0..x1] x [z0..z1], their doors onto din (o: n, names, floor, wall, lines, door)
 // velvet drapes, floor to rail, over every window of these rooms' outside walls (skip: sides left alone; half: drawn back to
@@ -78,7 +78,7 @@ FURN.nite_glass={w:2,d:.3,h:2.7,col:o=>[[0,0,(o.w||2)/2,.15,o.h||2.7]],build(m,o
   if(sl){ m.box(0,.07,e,w/2,sl-.07,.055,fc(o.sc||0x3a3532),0,63); m.box(0,sl,e,w/2+.005,.035,.13,o.open?fc(0x6b4630,'PLANK'):F,0,63); }
   if(o.open){ if(o.head) m.box(0,2.1,e,w/2,H-2.1,.06,fc(o.sc||0x3a3532),0,63); return; }
   m.box(0,H-.07,e,w/2,.07,.035,F,0,63); for(let i=0;i<=n;i++) m.box(-w/2+w*i/n,g0,e,.024,H-.07-g0,.035,F,0,63);
-  if(!o.clear){ m.box(0,g0,e+.02,w/2-.02,H-.07-g0,.006,G,0,1|2); m.box(0,g0,e-.02,w/2-.02,H-.07-g0,.006,G,0,1|2); }
+  if(!o.clear){ m.box(0,g0,e+.02,w/2-.02,H-.07-g0,.006,G,0,1|2); m.box(0,g0,e-.02,w/2-.02,H-.07-g0,.006,G,0,1|2); } else m.box(0,g0,e,w/2-.02,H-.07-g0,.004,FM.clear,0,1|2);
   const sh=fc(0xe8f2f4,'GLOSS',{a:.95}); for(let i=0;i<n;i++){ const x=-w/2+w*(i+.3)/n;
     if(o.clear){ for(const [dx,ww] of [[0,.05],[.14,.025]]){ const a=x+dx,b=a+ww,y0=max(g0+.2,1.35),y1=min(H-.25,2.05),k=(y1-y0)*.4; m.q([a,y0,e],[b,y0,e],[b+k,y1,e],[a+k,y1,e],sh); m.q([b,y0,e],[a,y0,e],[a+k,y1,e],[b+k,y1,e],sh); } }
     else m.q([x,1.5,e+.03],[x+.1,1.5,e+.03],[x+.35,2.1,e+.03],[x+.25,2.1,e+.03],sh); } }};
@@ -161,7 +161,7 @@ FURN.nite_mic={w:.45,d:.45,h:1.5,col:[[0,0,.22,.22,1.0]],build(m){ m.box(0,0,0,.
 FURN.nite_vit={w:1.2,d:.55,h:1.4,col:[[0,0,.6,.275,1.4]],build(m){ const W=fc(0x4a2a1c,'GLOSS',{a:.3}),B=FM.brass,sh=fc(0xe8f2f4,'GLOSS',{a:.95}),y0=.93,y1=1.37,z=.277;
   m.box(0,0,0,.6,.06,.275,FM.black); m.box(0,.06,0,.59,.84,.265,W); m.box(0,.9,0,.6,.03,.275,fc(0x6a1f2e,'CARPET'),0,63);
   for(const a of [-1,1]) for(const b of [-1,1]) m.box(a*.592,y0,b*.268,.008,y1-y0,.008,B,0,63); for(const b of [-1,1]) m.box(0,y1-.012,b*.268,.6,.012,.008,B,0,63); for(const a of [-1,1]) m.box(a*.592,y1-.012,0,.008,.012,.268,B,0,63);
-  for(const x of [-.46,.16]){ const k=.12,p=[[x,y0+.08,z],[x+.05,y0+.08,z],[x+.05+k,y1-.06,z],[x+k,y1-.06,z]]; m.q(...p,sh); m.q(p[1],p[0],p[3],p[2],sh); }
+  m.box(0,y0,0,.586,y1-y0-.012,.264,FM.clear,0,31); for(const x of [-.46]){ const k=.12,p=[[x,y0+.08,z],[x+.035,y0+.08,z],[x+.035+k,y1-.06,z],[x+k,y1-.06,z]]; m.q(...p,sh); m.q(p[1],p[0],p[3],p[2],sh); }
   m.cyl(-.33,y0,.02,.075,.075,.03,10,FM.black); m.cyl(-.33,y0+.03,.02,.065,.055,.26,10,fc(0xc9d6d6,'GLOSS',{a:.85})); m.cyl(-.33,y0+.07,.02,.018,.018,.16,6,{c:[1,.5,.15],m:MAT.GLOW,p:20});
   m.cyl(.02,y0,0,.05,.05,.02,8,FM.dark); m.blob(.02,y0+.11,0,.09,.09,.09,B,2,0,1); m.tube([.02,y0+.2,0],[.02,y0+.27,0],.008,4,B);
   m.box(.36,y0+.003,.03,.13,.003,.17,FM.paper,.12,16); for(let k=0;k<5;k++) m.box(.36,y0+.007,-.07+k*.04,.09-(k%2)*.02,.001,.004,fc(0x2b2b2d),.12,16); },
@@ -199,7 +199,7 @@ FURN.nite_wet={w:.92,d:.92,h:.04,col:o=>[[0,0,(o.w??.92)/2,(o.d??.92)/2,.04]],bu
 // ---------------------------------------------------------------- what people wear
 Object.assign(PEDLOOK,{
   nite_bouncer:()=>makeLook({top:0x1c1c1e,bot:0x1c1c1e,shoe:0x111111,acc:0x1c1c1e,wear:['trouser','jacket','sleeve',R()<.6?'hairS':'beanie'],s:rr(1.06,1.12,R)}),
-  nite_barstaff:()=>makeLook({top:pick([0x1c1c1e,0x2b2b2d,0x3a1f2a],R),bot:0x1c1c1e,shoe:0x111111,wear:[R()<.6?'trouser':'skirt','sleeve',pick(['hairS','bun','hairL'],R)]}),
+  nite_barstaff:()=>makeLook({top:pick([0x1c1c1e,0xf2efe6,0x2b2b2d],R),bot:0x1c1c1e,shoe:0x111111,acc:pick([0x3a1f2a,0x6a1f2e,0x1c1c1e,0x2a2a4a],R),wear:[R()<.6?'trouser':'skirt','sleeve','waist',pick(['hairS','bun','hairL'],R)]}),
   nite_dj:()=>makeLook({top:pick([0x2b2b2d,0x1f2a3a,0x3a2a3a,0xe9e2d4],R),bot:pick([0x1f1f22,0x2e3440],R),shoe:pick([0xe9e2d4,0x1b1817],R),acc:0x1c1c1e,wear:['trouser',pick(['cap','beanie','hairS','shades'],R)]}),
   nite_out:()=>makeLook({top:pick([0x1c1c1e,0x6a1f2e,0x2a2a4a,0xd9c3a0,0x3a5a4a,0xa8404a,0xf2efe6,0x4a2a5a],R),bot:pick([0x1f1f22,0x2e3440,0x3a2a3a,0x6a1f2e],R),shoe:pick([0x111111,0x8a2f22,0xe9e2d4],R),acc:pick([0x1c1c1e,0x2a2f3a,0x3a2a24],R),
     wear:[R()<.5?'trouser':'skirt',pick(['hairS','hairL','bun','hairL'],R),...(R()<.3?['jacket']:[]),...(R()<.5?['sleeve']:[])]}),
@@ -269,8 +269,10 @@ NITE.clubBar=c=>VL.menu(c.name||'Velvet Crab','The bar. Shout. Point. Hope.',[VL
   VL.food('Pint of tap water',1,5,'Tastes of the pipes. The pipes taste of the mountain.'),VL.food('Bowl of salted nuts',2,4,'Salted to keep you thirsty. It works.')]);
 NITE.cloakMenu=c=>VL.menu('Cloakroom','Coats, bags and umbrellas. Two dollars a hook.',[VL.buy('Check your coat',2,'A pink ticket with a number on it',()=>pick(['Ticket ninety-one. Your coat is now in a better place than you are.','Ticket forty. The attendant hangs your coat next to a stranger’s. They seem to get on.'],R)),
   VL.buy('Pay the cover',5,'A crab stamped on the back of your hand',()=>'A pink crab on the back of your hand. It will be there till Tuesday.'),VL.info('Lost property','A single shoe, three umbrellas and a ventriloquist’s dummy. Ask at the hatch.')]);
-NITE.djMenu=c=>VL.menu('The DJ','He has headphones on one ear. You get the other.',[VL.buy('Request something to dance to',3,'He nods',()=>'He nods, writes it on his hand, and plays the same record he was going to play anyway.'),
-  VL.buy('Request the slow one',3,'For the end of the night',()=>'He looks at you for a long time, then puts it on his list for four in the morning.'),VL.buy('Request anything but the shipping forecast',3,'He makes no promises',()=>'He laughs. Then he stops laughing. Then he puts on the shipping forecast.')]);
+// (deck: where you can only talk to him across the decks, a look at them as well)
+NITE.djMenu=(c,deck)=>VL.menu('The DJ','He has headphones on one ear. You get the other.',()=>[VL.buy('Request something to dance to',3,'He nods',()=>'He nods, writes it on his hand, and plays the same record he was going to play anyway.'),
+  VL.buy('Request the slow one',3,'For the end of the night',()=>'He looks at you for a long time, then puts it on his list for four in the morning.'),VL.buy('Request anything but the shipping forecast',3,'He makes no promises',()=>'He laughs. Then he stops laughing. Then he puts on the shipping forecast.'),
+  ...(deck?[VL.info('The decks',pick(deck,R))]:[])]);
 
 VEN.club={name:'Club',door:'the club',ex:.7,hours:VL.open(21,4),busy:VL.busy.night,build(c){
   const {x0,x1,z0,z1,W,D}=c,open=c.isOpen,h=c.hour,prep=!open&&h>=18,dawn=!open&&h>=4&&h<8,day=!open&&!prep&&!dawn,lit=open||prep,S=NITE.clubLook(c),Y=NITE.SAY.club;
@@ -322,10 +324,13 @@ VEN.club={name:'Club',door:'the club',ex:.7,hours:VL.open(21,4),busy:VL.busy.nig
   if(!crab) crab=NITE.first([.5,.3,.7],t=>c.hang('nite_crab',main,'front',t,min(c.H-.7,2.2),{glow:S.neon}));
   if(crab) VL.lookAt(c,crab,'Look at the neon crab',Y.crab,{d:1.1,r:1.3}); else NITE.first([.5,.3,.7],t=>c.hang('nite_crab',alc,'back',t,min(c.H-.75,1.95),{glow:S.neon})); // over the DJ it is just a sign
   // the decks in their alcove, the DJ behind them, a speaker each side when there is room
-  const A=c.R(alc); let booth=null; for(const w of [clamp(aw-1.45,1.1,1.8),clamp(aw-.5,1.2,1.8),1.2,1.0]){ booth=c.tryPut('nite_decks',(A.x0+A.x1)/2,z0+.95+.375,0,{w,glow:S.glow,off:day||dawn}); if(booth) break; }
+  const A=c.R(alc); let booth=null,deckIn=false; for(const w of [clamp(aw-1.45,1.1,1.8),clamp(aw-.5,1.2,1.8),1.2,1.0]){ booth=c.tryPut('nite_decks',(A.x0+A.x1)/2,z0+.95+.375,0,{w,glow:S.glow,off:day||dawn}); if(booth) break; }
   if(booth){ const aW=A.x1-A.x0; for(const s of [-1,1]) if(!c.tryPut('speaker',booth.x+s*(booth.o.w/2+.33),z0+.3,0,{h:1.5})){ // no floor for it: up on a bracket instead, in the back corner or, where a window or a painted door has the back wall, on the side wall over the end of the decks
         const u=min(.5,.3/aW),sd=s<0?'left':'right'; NITE.first([['back',s<0?u:1-u],['back',s<0?u+.08:.92-u],[sd,.55],[sd,.4],[sd,.7],[sd,.85],[sd,.25]],([w,t])=>c.hang('nite_wspk',alc,w,t,min(c.H-.75,2.05),{})); }
-    VL.lookAt(c,booth,'Look at the decks',day||dawn?Y.decksOff:Y.decks,{d:.4}); }
+    // (where the decks leave no floor in front of them or beside them, you talk to the DJ across them and what there is to see of the decks comes with him:
+    // a look at the decks of their own would always be nearer than he is, and he would never come up)
+    deckIn=lit&&A.z1-(booth.z+(booth.o.d??booth.F.d??.75)/2)<.6&&(A.x1-A.x0)-booth.o.w<1.2;
+    if(!deckIn) VL.lookAt(c,booth,'Look at the decks',day||dawn?Y.decksOff:Y.decks,{d:.4}); }
   // the dance floor: glass tiles lit from below, the mirror ball over it (the floor held clear while the rest goes down)
   const bx=bar&&zB<zd1?xw+e*(off+dB/2+.9):xw+e*.3,dx0=e>0?bx:x0+.3,dx1=e>0?x1-.3:bx;
   const DF=zd1-zd0>=1.5&&dx1-dx0>=1.4?[dx0,zd0,dx1,zd1]:null,hold=DF?NITE.hold(c,(DF[0]+DF[2])/2,(DF[1]+DF[3])/2,(DF[2]-DF[0])/2,(DF[3]-DF[1])/2):null;
@@ -362,7 +367,7 @@ VEN.club={name:'Club',door:'the club',ex:.7,hours:VL.open(21,4),busy:VL.busy.nig
   const cs=cloak!==null&&lit?(C=>NITE.first([0,.2,-.2,.4].flatMap(dz=>[.62,.58,.54,.5,.66].map(dx=>[xl+(ck==='left'?-dx:dx),(zf+1.05+C.z1)/2+dz])),([x,z])=>z<C.z1-.32&&c.canStand(x,z)?[x,z]:null))(c.R(cloak)):null;
   if(cs){ const [x,z]=cs; c.npc({x,z,yaw:ck==='left'?PI/2:-PI/2,role:'Cloakroom attendant',look:PEDLOOK.nite_barstaff,menu:open?NITE.cloakMenu(c):null,lines:open?null:Y.cloak.slice(0,3),verb:'Talk to'}); }
   if(bar&&(lit||dawn)){ const n=open&&c.busy>.55&&L>3?2:1; for(let i=0;i<n;i++) VL.behind(c,bar,{dx:n>1?(i?-.8:.8):0,role:'Bartender',look:PEDLOOK.nite_barstaff,pose:open?'stand':'work',menu:open&&i===0?NITE.clubBar(c):null,lines:open?(i?Y.bar:null):dawn?Y.dawn:Y.prep,verb:'Order from'}); }
-  if(booth&&lit) VL.behind(c,booth,{role:'DJ',label:'Talk to the DJ',look:PEDLOOK.nite_dj,poseFn:NITE.nod,menu:open?NITE.djMenu(c):null,lines:open?null:Y.check,verb:'Talk to'});
+  if(booth&&lit) VL.behind(c,booth,{role:'DJ',label:'Talk to the DJ',look:PEDLOOK.nite_dj,poseFn:NITE.nod,menu:open?NITE.djMenu(c,deckIn?Y.decks:null):deckIn?VL.menu('The DJ',()=>pick(Y.check,R),()=>[VL.info('The decks',pick(Y.decks,R))]):null,lines:open||deckIn?null:Y.check,verb:'Talk to'});
   if(open){
     if(DF){ const n=min(9,VL.count(c,max(1,floor((DF[2]-DF[0])*(DF[3]-DF[1])/1.2)))); let k=0; for(let i=0;i<40&&k<n&&room();i++){ const x=c.rr(DF[0]+.35,DF[2]-.35),z=c.rr(DF[1]+.35,DF[3]-.35); if(!c.canStand(x,z,.32)) continue;
         c.npc({x,z,yaw:c.rr(-PI,PI),role:'Dancer',look:PEDLOOK.nite_out,lines:Y.dancer,poseFn:NITE.DANCE[k%3]}); k++; } }
@@ -672,12 +677,13 @@ Object.assign(PEDLOOK,{
   nite_desk:()=>makeLook({top:0x23304a,bot:0x23304a,shoe:0x111111,acc:0x23304a,wear:[R()<.5?'trouser':'skirt','jacket','sleeve',pick(['bun','hairS','hairL'],R)]}),
   nite_bell:()=>makeLook({top:0x8a2f22,bot:0x1f1f22,shoe:0x111111,acc:0x8a2f22,wear:['trouser','jacket','sleeve','cap'],s:rr(.94,1.0,R)}),
   nite_conc:()=>makeLook({top:0x1c1c1e,bot:0x1c1c1e,shoe:0x111111,acc:0x1c1c1e,wear:['trouser','jacket','sleeve','hairS'],s:rr(.98,1.04,R)}),
-  nite_maid:()=>makeLook({top:0x7d93a8,bot:0x7d93a8,shoe:0x111111,acc:0x7d93a8,wear:['skirt','sleeve','bun']}),
+  nite_maid:()=>makeLook({top:0x7d93a8,bot:0x7d93a8,shoe:0x111111,acc:0xf4f2ec,wear:['skirt','sleeve','waist','bun']}),
   nite_guest:()=>makeLook({top:pick([0xe9e2d4,0x3d4d6a,0x8a7a63,0x2f4a3a,0x5a4a6a,0xd9c3a0,0x6a2a28],R),bot:pick([0x2e3440,0x4a4136,0xd9c3a0,0x1f1f22],R),shoe:pick([0x3a2a1f,0x111111,0x8a6a4a],R),acc:pick([0x2b2b2d,0x3d4d6a,0x6b4a35],R),wear:[R()<.6?'trouser':'skirt',pick(['hairS','hairL','bun'],R),...(R()<.5?['jacket']:[]),'sleeve']}),
   nite_gown:()=>{ const g=pick([0xf4f2ec,0xf4f2ec,0x7a2a28,0x3d4d6a],R); return makeLook({top:g,bot:g,shoe:0xf4f2ec,wear:['sleeve','skirt',R()<.5?'hairS':'bun']}); },
   nite_chef:()=>makeLook({top:0xf4f2ec,bot:0x2b2b2d,shoe:0x111111,acc:0xf4f2ec,wear:['trouser','sleeve','cap']}),
   nite_dresser:()=>makeLook({skin:0xd9b08c,hair:0x8a8278,top:0x5a4a6a,bot:0x2b2b2d,shoe:0x2b2b2d,acc:0x3d4d6a,wear:['skirt','sleeve','jacket','bun'],s:.95}),
-  nite_waiter:()=>makeLook({top:0xf4f2ec,bot:0x1c1c1e,shoe:0x111111,acc:0x1c1c1e,wear:['trouser','jacket','sleeve',R()<.5?'hairS':'bun']}),
+  nite_waiter:()=>makeLook({top:0xf4f2ec,bot:0x1c1c1e,shoe:0x111111,acc:0x1c1c1e,wear:['trouser','waist','sleeve',R()<.5?'hairS':'bun']}),
+  nite_barman:()=>makeLook({hair:0x2a2420,top:0xf4f2ec,bot:0x1c1c1e,shoe:0x111111,acc:0x6a1f2e,wear:['trouser','waist','sleeve','hairS'],s:1.02}),
   nite_soprano:()=>makeLook({skin:0xe9c4a4,hair:0xe6e2da,top:0x6a1f4a,bot:0x6a1f4a,shoe:0x2b2b2d,acc:0x4a1236,wear:['skirt','sleeve','bun','jacket'],s:.96}),
   nite_ferrante:()=>makeLook({skin:0xe6b58a,hair:0x1d1614,top:0xf2efe6,bot:0xe9dcc2,acc:0x8a3f4a,wear:['trouser','hairS','shades','jacket']}),
 });
@@ -693,7 +699,7 @@ NITE.SAY.hotel={
   tips:['“The noodle bar on the quay is better than ours. Never tell the chef I said that. Never tell anyone.”','“Don’t buy a car from a man who calls it ‘she’. Don’t buy a boat from a man who calls it ‘it’.”','“The mountain smokes on Tuesdays. Nobody knows why. The mountain is not taking questions.”','“Fumarole FM plays requests after ten. Dov Perrault reads them out in a voice like warm gravel.”','“If you hear sirens, it’s the wardens. If you hear bagpipes, it’s the wardens’ band. Run from both.”'],
   bell:['Bags? I can take your bags. I can take anybody’s bags. That’s the job, and also, sometimes, the trouble.','I’ve been up and down that lift four hundred times this week. I’m a quarter of the way to the moon.','Tips are not expected. Tips are hoped for, deeply, in silence.','Room 309 has seven suitcases and one shirt. I’ve carried all of them. It’s the same shirt.','The trolley’s older than me. It goes left on its own. So do I, after a double.','The hat stays on. It’s part of the uniform. It’s also hiding something I don’t want to talk about.'],
   guest:['We came for the volcano. Nobody told us you can’t go up it. We’ve been looking at it from the lobby.','The bed is very soft. I sank in at eleven and surfaced at nine.','I asked for a quiet room. They gave me one next to the lift. The lift is very quiet. The people in it are not.','Is the bar on the roof open? My husband says it opens at five. My husband says a lot of things at five.','Breakfast has kippers. I didn’t know I wanted kippers. Now I want nothing else.','I’m waiting for a taxi. I’ve been waiting since the taxis were horses.'],
-  gown:['I’m looking for the ice machine. There isn’t an ice machine. I’ve looked on every floor.','Locked myself out. In a robe. On the fourth floor. I live in this corridor now.','Is that your room? Is the television in it louder than ours? Ours is winning.','Can’t sleep. The sea’s too loud. Somebody should have a word with it.','(Whispering) Have you seen a small dog? He isn’t allowed. He isn’t here. Have you seen him?'],
+  gown:['I’m looking for the ice machine. The second floor, they said, or the fifth. I’ve tried every floor in between, in this robe.','Locked myself out. In a robe. On the fourth floor. I live in this corridor now.','Is that your room? Is the television in it louder than ours? Ours is winning.','Can’t sleep. The sea’s too loud. Somebody should have a word with it.','(Whispering) Have you seen a small dog? He isn’t allowed. He isn’t here. Have you seen him?'],
   maid:['Housekeeping. I knock twice, count to three and come in. Nobody has ever got dressed in three.','DO NOT DISTURB is a request. The trolley is a promise.','Eleven rooms by noon. Two of them had parties. One had a goat. I don’t ask about the goat.','Take a soap if you want one. Everybody takes a soap. That’s the soap’s whole purpose.','Towels in the bath mean wash them. Towels on the rail mean don’t. Towels on the lampshade mean a wedding.','You fold the end of the toilet roll into a point. It means somebody was here. It means I was here.'],
   knock:['(A television, very loud: a quiz show. Somebody gets it wrong.)','Room service? I ordered the soup an hour ago. Is that the soup? You don’t sound like soup.','(Snoring, deep and even, like the tide coming in.)','If that’s housekeeping, come back at twelve. If it’s my wife, come back never.','Just a minute! (Two minutes pass. Then a third.)','(Two people stop arguing, listen, then carry on, more quietly.)','Wrong room. We’re all in the wrong room. It’s that kind of hotel.','(A trumpet plays three notes, badly, and stops.)','We didn’t order anything. Unless it’s champagne. Is it champagne?','(Somebody runs a bath. It goes on for a very long time.)'],
   staffDoor:['(A radio inside. Somebody turns it down, guiltily.)','Staff only! Unless you’re staff. Are you staff? You don’t look like staff.','(Clean towels, by the smell of it, and somebody eating a biscuit very quietly.)'],
@@ -702,7 +708,7 @@ NITE.SAY.hotel={
   staff:['Break. Fifteen minutes. I’ve spent ten of them taking my shoes off.','Don’t tell the manager I’m sitting down. Sitting down is for guests.','The rota’s up. I’m on nights again. I’ve forgotten what the sun looks like. Yellowish?','There’s cake. It’s from the wedding that didn’t happen. It’s very good cake.','Room 517 tipped me in foreign coins. I’m saving up for a foreign country.'],
   chef:['Out of my kitchen. Unless you’re carrying butter. Are you carrying butter?','Sole meunière for six, a lobster for the duke’s cousin, and soup for the man who sends everything back. The soup will go back.','Room service wants a club sandwich at four in the morning. I don’t do four in the morning. The night porter does, badly.','Dame Celestine has had the same supper every night since 1979: one egg, softly, and a glass of something loud.','This range was here before me. It will be here after me. It will say nothing at my funeral.','The fish came in at five this morning. I came in at five this morning. Only one of us still looks fresh.'],
   kp:['Plates. All day. Then pans. Then more plates. The plates are breeding.','Chef shouted at the soup. The soup did better after.','Three years I’ve worked here. Chef calls me “you”. It’s nice to be known.','The dishwasher’s broken. I’m the dishwasher now.'],
-  waiter:['Table for one? We do have them. We just don’t like to talk about it.','The soup of the day is the soup of yesterday, improved.','Table seven sent the sole back. Chef sent it out again, louder.','If you want the lobster, I’ll need to warn the lobster.','We lay for breakfast at midnight, so the tables have something to think about.','Please don’t ask for ketchup. The last man who asked is still in the kitchen.'],
+  waiter:['Table for one? We do have them. We just don’t like to talk about it.','The soup of the day is the soup of yesterday, improved.','Table seven sent the sole back. Chef sent it out again, louder.','If you want the lobster, I’ll need to warn the lobster.','Room service, the dining room, the Belvedere: one jacket, one tray, and a lift that takes its time over all three.','Please don’t ask for ketchup. The last man who asked is still in the kitchen.'],
   diner:['I’ve been coming here for thirty years. The waiter has been coming here for thirty-one.','The fish is lovely. It’s looking at me, but it’s lovely.','Our anniversary. Forty years. He’s asleep, but he’s here.','Do you think they’d mind if I took the bread rolls? They’re very good rolls. I have a big handbag.','The man at the next table has sent his soup back three times. I’m starting to root for the soup.'],
   maitre:['“Good evening. Do you have a reservation? No? Then you have me, which is better.”','“A table by the window? All our tables are by the window, if you lean.”','“Jacket preferred. Shoes required. Manners, on the whole, encouraged.”'],
   barSub:['The barman polishes a glass that is already perfectly clean, and waits.','“Good evening. The view is free. Everything else is on the card.”','“Something to drink? Up here, everybody needs something to drink. It’s the altitude.”'],
@@ -730,7 +736,7 @@ NITE.SAY.hotel={
   cloche:['You lift the silver dome. Steak, chips and a sprig of something green that has given up. You put the dome back.','A note on the tray: “Room 4-something. NO MUSHROOMS.” Under the dome: mushrooms.','The dome is warm. Whoever ordered this is about to have a very good evening, or a very cold one.'],
   window:['From the end of the corridor: the roofs of Blackstrand, a crane, and the bay going silver.','Rain on the glass, and beyond it the ferry going out with all its lights on.'],
   phone:['You lift the receiver. “Reception. Is that the room? It isn’t your room, is it? Put the phone down, please.”','The telephone has a button for room service, one for reception and one with a little bell on it that does nothing at all.','“Room service. One egg, softly? No? Then I can’t help you.” Click.'],
-  view:[()=>GAME.hour>=7&&GAME.hour<19?'Out of the window: the street, a delivery van on the pavement and the sea at the end of it, where every street here ends.':'Out of the window: the street lamps, a taxi with its engine running and the sea at the end of it, black, where every street here ends.','Gulls on the ledge outside, looking in at the room as if they had booked it.',()=>STORY.done.tow?'Down in the street, a man in a white suit stands looking at an empty parking space.':'Down in the street, a red Vesper is parked across two spaces with great confidence.'],
+  view:[()=>GAME.hour>=7&&GAME.hour<19?'Out of the window: the street, a delivery van on the pavement and the sea at the end of it, where every street here ends.':'Between the curtains: the street lamps, a taxi with its engine running and the sea at the end of it, black, where every street here ends.','Gulls on the ledge outside, looking in at the room as if they had booked it.',()=>STORY.done.tow?'Down in the street, a man in a white suit stands looking at an empty parking space.':'Down in the street, a red Vesper is parked across two spaces with great confidence.'],
   bath:['Little bottles of shampoo, conditioner and something called BODY MILK. You wash your face with the body milk.','The towels are folded into a swan. You haven’t the heart.','A card: PLEASE THINK OF THE ENVIRONMENT BEFORE ASKING FOR NEW TOWELS. Beside it, eight new towels.'],
   scope:['Through the telescope: the harbour, the ferry, and a man on a balcony in Saltmarket eating a sandwich.','You find the mountain. It’s smoking, thoughtfully, like somebody who has just been asked a hard question.',()=>STORY.done.tow?'Through the telescope: the street below, and a man in a white suit standing where a car used to be.':'Through the telescope: a red car far below, outside the hotel. Somebody is polishing it with a silk handkerchief.'],
   piano:['You touch a key. The pianist looks at you the way a cat looks at a dog that has learned to open doors.','Middle C. Up here it goes on for a long time, and it sounds expensive.'],
@@ -742,6 +748,28 @@ NITE.SAY.hotel={
 NITE.SAY.hotel.lay=['We lay for breakfast at midnight, so the tables have something to think about.','Knife, fork, kipper knife. Nobody knows what the kipper knife is for. It goes down anyway.','Table seven gets the chipped cup. Table seven always gets the chipped cup. Table seven knows why.'];
 NITE.SAY.hotel.late=['We’ve been up in the Belvedere. My husband has been explaining the view to the barman.','Is the lift always this slow, or does it know we’ve been drinking?','Our room’s on the fourth. Or the fifth. One of the ones with a door.'];
 NITE.SAY.hotel.sleepy=['Mm. Is it breakfast? Wake me when it’s breakfast.','DO NOT DISTURB. It’s on the handle. Weren’t you told about the handle?','Five more minutes. I paid for them.'];
+Object.assign(NITE.SAY.hotel,{
+  ice:['The machine thinks about it, rumbles, and drops four cubes and a great deal of noise into the bucket.','You fill the bucket. Down the corridor a door opens two inches to see who is making all that racket.','Ice in a plastic bucket with a lid. The lid is for show. The ice is for the miniature whisky.'],
+  icegown:['Found it. I’ve been up and down this building in a robe and nobody said a word. That’s breeding.','Ice for the champagne. We haven’t got any champagne yet. The ice is a statement of intent.','It rumbles for ages before it gives you anything. I was married to a man like that.'],
+  supplies:['Towels, sheets, a hundred tiny soaps and a box of shower caps nobody in history has ever worn.','Loo rolls stacked to the ceiling in a pyramid. Somebody here is very proud of the pyramid.','A clipboard: ROOM 214 – EXTRA PILLOWS (6). Under it: ROOM 214 – EXTRA PILLOWS (6 MORE). Under that: WHY?'],
+  kid:['I pressed B4 and got shortbread. I wanted crisps. Shortbread is the sad one.','We’re on holiday. Dad says the sea’s cold. Mum says it’s bracing. It’s cold.','I’m allowed one thing from the machine. I’ve been choosing since breakfast.','The lift goes ding. I’ve made it go ding nineteen times. The man at the desk knows my name now.'],
+  notepaper:['Hotel notepaper with the crest in gold. Somebody has written “Dear” and then thought better of it.','HOTEL MAREMOTO, BLACKSTRAND across the top, and on the pad, pressed through from the sheet above: “…never again, although the kippers…”','A postcard of the hotel with the lift drawn in by hand, because it went in a year after the picture was taken.'],
+  cot:['A cot with a knitted rabbit in it. The rabbit has seen a great deal of ceiling.','A cot made up with tiny sheets. The hotel owns four cots and keeps a ledger of who has been in each.'],
+  sleepy2:['(From the other bed:) Will you stop talking? Some of us are on holiday.','Mm. You’re in my bed. No, you’re in your bed. Night night.','(Snoring, in a different key from the other bed.)'],
+  hkboard:['The housekeeping board: every room in chalk, CHECK OUT or STAYOVER, and one marked DO NOT GO IN. EVER.','A notice pinned up: THE GOAT IN 213 HAS GONE. PLEASE STOP ASKING ABOUT THE GOAT.','Who does which floor this week. The fifth floor has three names crossed out and a fourth in pencil.'],
+  suite:['A card in the flowers: WITH THE COMPLIMENTS OF THE MANAGEMENT. Under it, in pencil: AND OF THE NIGHT PORTER.','Roses and freesias, and a card: WELCOME BACK. The guest has never been here before.','The card says CONGRATULATIONS. It does not say on what.'],
+  suiteguest:['A suite: two rooms and a bath you could row across. I’m never going home.','We asked for a room with a view. They gave us two rooms with the same view.','Room service came on a trolley with a man in a white jacket. I nearly proposed.'],
+  suitepair:['He booked the suite as a surprise. The surprise was the bill.','Don’t mind us. We’re pretending to be the sort of people who stay in suites.','The soup was cold, so he sent it back. In a suite you can do that. You can do anything in a suite.'],
+  shoes:['A pair of brogues left outside a door to be polished, the way it used to be done. The night porter does them at four, with feeling.','Shoes out for polishing, and a note tucked into one: LEFT ONE PINCHES. PLEASE ADVISE.'],
+  lug:['A brass luggage trolley by the lift: a trunk, two cases and a hatbox, every tag saying 117.','The bellboy left it here “for a minute”. That was at nine. The hatbox has started to look settled.'],
+  plants:['A palm in a brass pot. The pot is polished every morning. The palm is watered when somebody remembers.','Somebody has stuck a chewing gum on a palm leaf. Somebody else has given it two eyes and a moustache.'],
+  ship5:['A model of the SS Calma, the Maremoto’s sister ship, in a glass case. She never sank. The hotel never mentions her.','The brass plate says SS CALMA 1907–1938. She was broken up for razor blades, which is no way for a ship to go.'],
+  art:{post:['Postcards of the island in one frame: the harbour, the lighthouse, the mountain smoking, and a beach nobody has ever found.','A postcard from 1952: a donkey on the quay, a bathing hut and somebody’s thumb.'],
+    sea:['A seascape: a fishing boat in a gale, painted by somebody who was plainly on dry land at the time.','Grey sea, grey sky and a red sail. The red sail is doing a lot of work.'],
+    opera:['A poster: TOSCA, 1961, and a young woman with a knife and Dame Celestine’s eyebrows.','A playbill with Dame Celestine’s name above the title and the tenor’s in very small type at the bottom, apologising.'],
+    botany:['Pressed sea-pinks and samphire, labelled in brown ink by a Victorian lady with a lot of time and a very small brush.','A print of a seaweed with a long Latin name. Somebody has pencilled under it: TASTES OF FEET.'],
+    chart:['An old chart of the bay, the depths in fathoms, and a sea monster drawn off the point where the ferry goes now.','A chart from 1890 with the reef marked HERE BE ROCKS. Under it, in another hand: AND HERE.']},
+});
 
 // ---------------------------------------------------------------- menus
 NITE.deskMenu=(c,porter)=>VL.menu('Hotel Maremoto',()=>pick(porter?NITE.SAY.hotel.porterSub:NITE.SAY.hotel.deskSub,R),()=>[
@@ -764,6 +792,82 @@ NITE.dineMenu=c=>VL.menu('The dining room',()=>{ const m=NITE.meal(GAME.hour); r
 NITE.belMenu=c=>VL.menu('The Belvedere',()=>pick(NITE.SAY.hotel.barSub,R),[VL.food('Maremoto Sling',9,12,'Rum, pineapple and something blue. The something blue is the secret.',{spice:25}),VL.food('Belvedere martini',11,10,'Dry enough to make your eyes water. It comes with an olive and a view.'),VL.food('Single malt',12,10,'From an island further north, with even more weather.'),VL.food('A glass of champagne',14,10,'It fizzes all the way up to the top floor and keeps going.'),VL.food('Half a dozen oysters',16,45,'Six oysters on ice, a lemon in muslin and a little bottle of something hot.'),VL.food('A bowl of olives',4,8,'Green ones. Eleven of them. There are always eleven.'),VL.food('A pot of tea',4,10,'Tea, in the Belvedere, after dark. The barman looks at you with new respect.')]);
 NITE.miniMenu=c=>VL.menu('The minibar','Everything in it is very small and very expensive. Leave the money on the tray.',[VL.food('Miniature whisky',8,5,'A whisky the size of your thumb. It tastes of a much bigger bottle.'),VL.food('Salted almonds',6,10,'Eleven almonds in a tin. You eat them one at a time to make it last.'),VL.food('Bar of chocolate',5,12,'Hotel chocolate with the Maremoto crest on it. You eat the crest first.'),VL.food('Bottle of water',4,8,'Island spring water, from a spring nobody has ever found.')]);
 
+// ---------------------------------------------------------------- what each guest floor is like
+// carpet and walls, the runner, the pictures in the corridor (NITE.art kinds), the bedspreads and curtains, what the two open
+// rooms are (back row ob, front row of: 'double' 'twin' 'single' 'family'), the last back bay (svc: the linen room or the ice and
+// vending alcove), whether the front row is suites (two bays each), one thing in the corridor that is that floor's own, the room walls
+NITE.HF=[
+  {floor:'carpet',wall:'cream',run:0x6a1f2e,art:'post',cover:0x3f5d7a,curtain:0x6a1f2e,ob:'twin',of:'double',svc:'linen',extra:'luggage',rw:['cream','plaster']},
+  {floor:'bluecarpet',wall:'sky',run:0x8a3f4a,art:'sea',cover:0x8a3f4a,curtain:0x2f3d55,ob:'double',of:'single',svc:'ice',extra:'shoes',rw:['sky','white']},
+  {floor:'greencarpet',wall:'sage',run:0x9a7a3a,art:'opera',cover:0x9a7a3a,curtain:0x2f4a3a,ob:'double',of:'suite',svc:'linen',suites:true,extra:'settee',rw:['sage','cream']},
+  {floor:{c:0x5a3646,m:'CARPET'},wall:'rose',run:0x2f4a3a,art:'botany',cover:0x5d7a4a,curtain:0x5a3646,ob:'family',of:'twin',svc:'linen',extra:'plants',rw:['rose','plaster']},
+  {floor:'greycarpet',wall:'butter',run:0x23304a,art:'chart',cover:0x8a3f4a,curtain:0x23304a,ob:'single',of:'double',svc:'ice',extra:'ship',rw:['butter','cream']},
+];
+// a corridor picture, by floor: o.k 'post' (island postcards in one frame), 'sea' (a seascape), 'opera' (a poster from Dame
+// Celestine's career, o.n which), 'botany' (a pressed-flower print) or 'chart' (an old sea chart)
+FURN.nite_art={w:.62,d:.04,h:.46,col:false,flat:true,build(m,o,it,c){ const w=o.w||.62,h=o.h||.46,k=o.k||'sea',r=rg(c),z=.021,iw=w/2-.035,ih=h-.07,y0=.035,P=fc;
+  m.box(0,0,0,w/2,h,.02,fc(k==='opera'?0x1c1c1e:k==='chart'?0x3a2418:k==='botany'?0x5a3a26:0xb08a3a,'GLOSS',{a:.3}),0,63);
+  if(k==='post'){ m.box(0,y0,z,iw,ih,.001,P(0x2a3a2e),0,1); for(let i=0;i<6;i++){ const cx=-iw+iw*(2*(i%3)+1)/3,cy=y0+ih*(i<3?.73:.27),pw=iw/3-.02,ph=ih/4-.025,cc=[0x7aa8c8,0xe8c87a,0xc8705a,0x8ab87a,0xd8a8c0,0x9ab0c0][(i+floor(r()*6))%6];
+      m.box(cx,cy-ph,z+.001,pw,ph*2,.001,FM.paper,0,1); m.box(cx,cy-ph+.01,z+.002,pw-.012,ph*1.15,.001,P(cc),0,1); m.box(cx,cy+ph*.2,z+.002,pw-.012,ph*.6,.001,P(0x5a8ab0),0,1); } }
+  else if(k==='sea'){ m.box(0,y0,z,iw,ih,.001,P(0x9ab4c4),0,1); m.box(0,y0,z+.001,iw,ih*.45,.001,P(0x2f5a7a),0,1); m.box(0,y0+ih*.445,z+.002,iw,.005,.001,P(0xe8f0f0),0,1);
+    const bx=(r()-.5)*iw; m.tri([bx-.05,y0+ih*.47,z+.003],[bx+.05,y0+ih*.47,z+.003],[bx,y0+ih*.78,z+.003],FM.white); m.box(bx,y0+ih*.43,z+.003,.06,.018,.001,P(0x6a2a22),0,1); m.blob(iw*.6,y0+ih*.8,z+.002,.04,.04,.002,P(0xf0e0b0),3,.1,0); }
+  else if(k==='opera'){ const t=[['TOSCA','1961'],['NORMA','1964'],['AIDA','1967'],['CARMEN','1970'],['LA BOHEME','1958']][(o.n??floor(r()*5))%5]; m.box(0,y0,z,iw,ih,.001,P([0x6a1f2e,0x1c2a44,0x2f4a3a,0x5a3646][floor(r()*4)]),0,1);
+    m.blob(0,y0+ih*.52,z+.002,iw*.3,ih*.2,.002,P(0xe9c4a4),2,.15,0); m.box(0,y0+ih*.26,z+.002,iw*.5,ih*.12,.001,P(0xd9b24a),0,1); NITE.text(m,t[0],0,y0+ih*.8,z+.003,.0075,P(0xf2efe6)); NITE.text(m,t[1],0,y0+.025,z+.003,.0055,P(0xd9b24a)); }
+  else if(k==='botany'){ m.box(0,y0,z,iw,ih,.001,P(0xefe6d0),0,1); m.box(0,y0+.04,z+.001,.004,ih*.62,.001,P(0x3f6a3a),0,1); for(let i=0;i<5;i++){ const s=i%2?1:-1; m.blob(s*.045,y0+.08+i*ih*.12,z+.002,.04,.014,.002,P(0x5a8a4a),i,.1,0); }
+    m.blob(0,y0+ih*.78,z+.002,.04,.04,.002,P([0xc84a6a,0xd9a62e,0x8a4a9a][floor(r()*3)]),5,.2,0); m.box(0,y0+.012,z+.002,iw*.6,.008,.001,P(0x6a5a4a),0,1); }
+  else { m.box(0,y0,z,iw,ih,.001,P(0xe6dcc0),0,1); m.blob(-iw*.25,y0+ih*.45,z+.001,iw*.5,ih*.3,.002,P(0xc8b48a),4,.35,0); for(let i=1;i<4;i++) m.box(0,y0+ih*i/4,z+.002,iw,.002,.001,P(0xa89878),0,1); for(let i=1;i<4;i++) m.box(-iw+2*iw*i/4,y0,z+.002,.002,ih,.001,P(0xa89878),0,1);
+    m.blob(iw*.6,y0+ih*.25,z+.003,.035,.035,.002,P(0x8a3a2a),6,0,0); m.box(iw*.6,y0+ih*.25-.045,z+.004,.003,.09,.001,P(0x2a2420),0,1); } }};
+// an ice machine: steel, a hopper door, a scoop on a chain, ICE on the front, a green light that means it is thinking
+FURN.nite_ice={w:.7,d:.65,h:1.6,front:.55,col:[[0,0,.35,.32,1.6]],light:()=>[[0,.4,1.45,.15,'cool',1.0]],build(m){ const S=FM.steel;
+  m.box(0,0,0,.35,.08,.32,fc(0x2a2e34)); m.box(0,.08,0,.35,1.5,.32,S,0,63); m.box(0,.62,.322,.28,.32,.004,fc(0xc9ccd0,'GLOSS',{a:.4}),0,1); m.box(0,.95,.326,.18,.018,.01,FM.chrome,0,63);
+  m.box(0,1.12,.322,.2,.16,.002,fc(0x2f5d8a),0,1); NITE.text(m,'ICE',0,1.16,.325,.018,FM.white); m.box(.24,1.42,.322,.03,.03,.003,{c:[.4,1,.6],m:MAT.GLOW,p:20},0,1);
+  m.tube([.3,.98,.33],[.32,.72,.35],.003,3,FM.chrome); m.box(.32,.6,.35,.035,.1,.03,fc(0xd8dcdc,'GLOSS',{a:.6}),0,63); for(let i=0;i<5;i++) m.box(0,.2+i*.06,.323,.26,.008,.002,FM.dgrey,0,1); }};
+// a snack machine: the glass front onto spiral rows of crisps, chocolate and biscuits (finished inside, so the glass shows them), the keypad, the flap
+FURN.nite_vend={w:.9,d:.8,h:1.85,front:.6,col:[[0,0,.45,.4,1.85]],light:()=>[[-.08,.42,1.3,.3,'cool',1.3]],build(m,o,it,c){ const r=rg(c),B=fc(o.col||0x6a1f2e,'GLOSS',{a:.3}),In=fc(0x2a2e34),hw=.45,hd=.4,gx=-.08,gw=.31,y0=.5,y1=1.7,zi=-hd+.08;
+  m.box(0,0,0,hw,1.85,hd,B,0,2|4|8|16); m.box(0,0,hd-.01,hw,y0,.01,B,0,1); m.box(0,y1,hd-.01,hw,1.85-y1,.01,B,0,1); m.box(-hw+(hw+gx-gw)/2,y0,hd-.01,(hw+gx-gw)/2,y1-y0,.01,B,0,1); m.box((gx+gw+hw)/2,y0,hd-.01,(hw-gx-gw)/2,y1-y0,.01,B,0,1);
+  m.box(gx,y0,zi,gw,y1-y0,.002,In,0,1); for(const s of [-1,1]) m.box(gx+s*gw,y0,(zi+hd)/2,.002,y1-y0,(hd-zi)/2,In,0,s<0?4:8); m.box(gx,y1,(zi+hd)/2,gw,.002,(hd-zi)/2,{c:[.9,.95,1],m:MAT.GLOW,p:14},0,32); m.box(gx,y0,(zi+hd)/2,gw,.002,(hd-zi)/2,In,0,16);
+  const PC=[0xc2452a,0x2f5a8a,0xe0b13a,0x3f8a4a,0x7a2a6a,0xf2efe6,0xd9792e]; for(let row=0;row<5;row++){ const y=y0+.06+row*.23; m.box(gx,y-.012,(zi+hd)/2,gw-.003,.012,(hd-zi)/2-.02,fc(0x8a9094),0,17);
+    for(let i=0;i<5;i++){ const x=gx-gw+.07+i*(2*gw-.14)/4,col=fc(PC[(row*3+i+floor(r()*2))%PC.length]); for(let q=0;q<3;q++) m.box(x,y,hd-.08-q*.1,.045,.12+.03*(row%2),.016,col,(r()-.5)*.1,63); m.tube([x-.04,y+.04,zi+.04],[x-.04,y+.04,hd-.05],.004,3,FM.chrome); } }
+  m.box(gx,y0,hd-.012,gw,y1-y0,.003,FM.clear,0,3); m.box(gx,.16,hd+.001,gw-.04,.18,.004,fc(0x1a1c1e),0,1); m.box(gx,.34,hd+.004,gw-.06,.02,.004,FM.chrome,0,63);
+  const kx=(gx+gw+hw)/2; m.box(kx,1.3,hd+.001,.07,.2,.002,fc(0x1a1c1e),0,1); for(let i=0;i<9;i++) m.box(kx-.035+(i%3)*.035,1.34+floor(i/3)*.045,hd+.004,.012,.03,.003,FM.chrome,0,63); m.box(kx,1.18,hd+.002,.03,.05,.003,FM.chrome,0,63); m.box(kx,1.55,hd+.002,.06,.06,.002,{c:[.4,1,.6],m:MAT.GLOW,p:14},0,1); }};
+// a baby's cot: white bars, a blanket, a knitted rabbit
+FURN.nite_crib={w:.66,d:1.25,h:.95,col:[[0,0,.33,.62,.95]],build(m){ const W=fc(0xf2efe6,'GLOSS',{a:.2}),Bl=fc(0xa8c8e0,'CARPET');
+  for(const a of [-1,1]) for(const b of [-1,1]) m.box(a*.31,0,b*.6,.02,.95,.02,W,0,15); for(const b of [-1,1]){ m.box(0,.88,b*.6,.31,.05,.015,W,0,63); m.box(0,.25,b*.6,.31,.05,.015,W,0,63); for(let i=0;i<8;i++) m.box(-.26+i*.075,.3,b*.6,.008,.58,.008,W,0,15); }
+  for(const a of [-1,1]){ m.box(a*.31,.88,0,.015,.05,.6,W,0,63); m.box(a*.31,.25,0,.015,.05,.6,W,0,63); for(let i=0;i<15;i++) m.box(a*.31,.3,-.54+i*.077,.008,.58,.008,W,0,15); }
+  m.box(0,.25,0,.3,.07,.59,fc(0xf6f4ee)); m.box(0,.32,.15,.3,.03,.42,Bl,0,31); m.blob(.1,.37,-.35,.05,.06,.04,fc(0xe8d8c8,'CARPET'),3,.2,1); for(const s of [-1,1]) m.blob(.1+s*.025,.45,-.35,.012,.035,.01,fc(0xe8d8c8,'CARPET'),s+2,.1,0); }};
+// a shower in a clear glass screen: the tiles, the shower head and the soap behind it show through
+FURN.nite_shower={w:.92,d:.92,h:2.1,col:[[0,-.43,.46,.03,2.1],[-.43,0,.03,.46,2.1]],build(m){ const T=fc(0xe4ecec,'FLOOR',{p:3});
+  m.box(0,0,0,.46,.06,.46,FM.porcelain); m.box(.44,.06,0,.004,1.9,.46,FM.clear,0,12); m.box(0,.06,.44,.46,1.9,.004,FM.clear,0,3); m.box(.44,.06,.44,.012,1.95,.012,FM.chrome,0,15);
+  m.box(0,1.96,.44,.46,.012,.012,FM.chrome,0,63); m.box(.44,1.96,0,.012,.012,.46,FM.chrome,0,63); m.tube([-.35,1.95,-.4],[-.2,1.95,-.25],.012,4,FM.chrome);
+  // (a chrome rail along the foot of each pane and a pull on the door, so you see the glass is there even head-on)
+  m.box(0,.075,.44,.46,.01,.01,FM.chrome,0,63); m.box(.44,.075,0,.01,.01,.46,FM.chrome,0,63); m.box(.2,1.0,.455,.008,.16,.012,FM.chrome,0,63); m.cyl(-.2,1.9,-.25,.07,.06,.04,8,FM.chrome);
+  m.cyl(-.42,1.05,-.42,.025,.025,.1,6,FM.chrome); m.box(-.25,1.25,-.445,.07,.012,.04,FM.chrome,0,63); m.box(-.28,1.262,-.445,.025,.02,.018,fc(0xe8b4b8),0,63); m.cyl(0,.061,0,.04,.04,.002,8,FM.chrome);
+  m.box(0,.06,-.455,.46,2.0,.006,T,0,1); m.box(-.455,.06,0,.006,2.0,.46,T,0,4); }};
+
+// a pair of brogues left outside a door to be polished, a note tucked into one
+FURN.nite_shoes={w:.3,d:.32,h:.1,col:false,build(m,o){ const L=fc(o.col||0x4a2a1c,'GLOSS',{a:.5}),So=fc(0x1c1410); for(const s of [-1,1]){ const x=s*.068; m.box(x,0,.0,.044,.014,.13,So,0,63); m.blob(x,.045,.03,.046,.034,.1,L,s+3,.05,1); m.blob(x,.065,-.075,.042,.03,.05,L,s+5,.05,0); m.box(x,.09,-.06,.03,.004,.035,fc(0x2a1a12),0,16); }
+  m.box(.068,.09,-.1,.025,.05,.002,FM.paper,.2,3); }};
+// the drinks cabinet in a suite
+NITE.cabMenu=c=>VL.menu('The drinks cabinet','Cut glass on a silver tray, and a little card with the prices written very small so as not to spoil the evening.',[VL.food('A glass of port',9,8,'Old, tawny and slow. It tastes of a library with the fire lit.'),VL.food('Brandy in a balloon glass',10,8,'You warm it in your hand the way they do in films. It takes longer than in films.'),
+  VL.food('Half a bottle of champagne',24,14,'The cork goes off like a starting pistol and hits the ceiling rose, which has seen worse.'),VL.food('A box of violet creams',7,14,'Chocolates with sugared violets on top. They taste of a great-aunt’s handbag, in a good way.')]);
+NITE.vendMenu=c=>VL.menu('Snack machine','It takes coins, refuses notes and keeps its own counsel.',[VL.food('Crisps, salt and vinegar',2,10,'The bag drops, hangs on the spiral for one terrible moment, then falls.'),VL.food('Chocolate bar',2,12,'Slightly bent by the drop. It tastes the same bent.'),
+  VL.food('Shortbread fingers',2,10,'A packet that will not open, and then opens everywhere.'),VL.food('Can of lemonade',2,8,'Cold, with a dent in it from the machine’s enthusiasm.'),VL.buy('Travel toothbrush',3,'Brush, paste and a comb nobody uses',()=>'A travel toothbrush in a small plastic coffin.')]);
+// the ice and vending alcove: a back-row bay open to the corridor for its first 1.75 m, the housekeeping store behind it (a door from the alcove)
+NITE.alcove=(c,hall,rect,o={})=>{ const Y=NITE.SAY.hotel,[X0,Z0,X1,Z1]=rect,fr=Z0>=c.R(hall).z1-.01,ad=1.75,a0=fr?Z0:Z1-ad,a1=fr?Z0+ad:Z1,h=c.hour,staff=h>=7&&h<21;
+  const al=c.room(X0,a0,X1,a1,{name:'ice and vending',floor:'bigtile',wall:o.wall||'cream',light:{kind:'tube',col:'cool',k:1.05,n:[1,1]}}); c.open(al,hall);
+  const st=c.room(X0,fr?a1:Z0,X1,fr?Z1:a0,{name:'housekeeping store',floor:'lino',wall:'grey',light:{kind:'tube',col:'neutral',k:staff?1.0:.25,n:[1,1]}}),dX=X1-.62; c.link(st,al,{door:true,at:dX,w:.85});
+  const bw=fr?'front':'back',zw=fr?a1:a0,tA=x=>VL.tOf(c,al,bw,x,zw),ice=c.fit('nite_ice',al,bw,tA(X0+.6),{}),vend=c.fit('nite_vend',al,bw,tA(X0+1.55),{});
+  if(ice) VL.lookAt(c,ice,'Fill the ice bucket',Y.ice,{d:.4,sfx:'clank'}); if(vend) VL.on(c,vend,'Use the snack machine',{d:.45,menu:NITE.vendMenu(c)});
+  NITE.sign(c,al,bw,tA(X0+1.05),min(2.15,c.H-.5),'ICE & SNACKS',{px:.018,col:0x1c1c1e,ink:0xd9b24a});
+  // the store: shelves of towels and loo rolls, a laundry trolley
+  const sh=VL.store(c,st,{goods:'folded',max:2,crates:0}),S=c.R(st); c.tryPut('trolley',(S.x0+S.x1)/2-.3,(S.z0+S.z1)/2,PI/2,{kind:'clean'}); if(sh.length) VL.lookAt(c,sh[0],'Look at the supplies',Y.supplies,{d:.45});
+  if(staff&&c.chance(.45)){ const p=VL.spot(c,st); if(p) c.npc({x:p[0],z:p[1],yaw:c.rr(-PI,PI),role:'Chambermaid',look:PEDLOOK.nite_maid,lines:Y.maid,pose:'work'}); }
+  // who is at the machines: at night somebody in a robe after ice; in the day, now and then, a child at the snack machine
+  const sp=it=>{ if(!it) return null; const [x,z]=VL.front(c,it,.55),[x2,z2]=c.at(it,.5,(it.o.d??it.F.d)/2+.5); return c.canStand(x2,z2)?[x2,z2]:c.canStand(x,z)?[x,z]:null; };
+  if((h>=20||h<2)&&ice&&c.chance(.5)){ const hz=fr?a0-.55:a1+.55; for(const x of [X0+2.45,X0+2.75,X0+2.15,X0+3.05]){ if(c.canStand(x,hz)){ c.npc({x,z:hz,yaw:atan2(ice.x-x,ice.z-hz),role:'Guest',look:PEDLOOK.nite_gown,lines:Y.icegown}); break; } } }
+  else if(h>=9&&h<19&&c.chance(.35)){ const p=sp(vend); if(p) c.npc({x:p[0],z:p[1],yaw:vend.yaw+PI,role:'Kid',dress:'kid',lines:Y.kid}); }
+  return {al,st}; };
+
 // ---------------------------------------------------------------- the plan every guest floor shares
 // the corridor's two walls, on the facade's bay lines either side of the middle of the depth
 NITE.hz=c=>{ const m=(c.z0+c.z1)/2; return [c.snapZ(m-1.5),c.snapZ(m+1.5)]; };
@@ -775,72 +879,179 @@ NITE.door=(c,hall,side,x,num,lines,o={})=>{ const r=c.R(hall),it=c.hang('nite_do
   c.use(px,pz,{label:o.label||'Knock on '+num,r:1.1,it,act(){ sfx.thump(undefined,0,0,.25); i=(i+1)%L.length; const s=L[i]; UI.say('',typeof s==='function'?s():s,3400); }}); return it; };
 // a shower in a corner of a bathroom, turned so its glass faces the room, with the wet floor kept clear of other fixtures
 NITE.shower=(c,id,cor)=>{ const r=c.R(id),e=WALL_T/2+.04,x=cor[1]==='l'?r.x0+.46+e:r.x1-.46-e,z=cor[0]==='b'?r.z0+.46+e:r.z1-.46-e,yaw={bl:0,br:-PI/2,fl:PI/2,fr:PI}[cor];
-  const s=c.tryPut('shower',x,z,yaw); if(s) c.put('nite_wet',x,z,0,{}); return s; };
+  const s=c.tryPut('nite_shower',x,z,yaw); if(s) c.put('nite_wet',x,z,0,{}); return s; };
 // a guest room off the corridor: a little hall inside the door with the bathroom beside it, then the bedroom and its window.
-// rect [x0,z0,x1,z1] touches the corridor. o: {num, right (the bathroom's side), wall, floor, cover, who: 'maid'|'guest'|'sleeper'}
-NITE.hroom=(c,hall,rect,o={})=>{ const Y=NITE.SAY.hotel,[X0,Z0,X1,Z1]=rect,W=X1-X0,fr=Z0>=c.R(hall).z1-.01,rt=!!o.right,nw=min(1.8,W-1.5),nd=2.3,cor=(fr?'b':'f')+(rt?'r':'l');
-  const RO={name:'Room '+o.num,floor:o.floor||'carpet',wall:o.wall||'cream',light:{kind:'pendant',col:'warm',k:.95,n:[1,1],shade:0xd9c3a0}};
-  const cv=VL.carve(c,cor,nw,nd,RO,{name:'bathroom',floor:'tile',wall:'white',light:{kind:'bulb',col:'neutral',k:1.1,n:[1,1]}},rect),B=c.R(cv.beside),N=c.R(cv.nook),Rm=c.R(cv.rest),dx=(B.x0+B.x1)/2,hr=c.R(hall),hs=fr?'front':'back';
+// rect [x0,z0,x1,z1] touches the corridor. o: {num, type: 'double'|'twin'|'single'|'family', right (the bathroom's side), wall, floor,
+// cover, curtain, who: 'maid'|'guest'|'sleeper'}
+NITE.hroom=(c,hall,rect,o={})=>{ const Y=NITE.SAY.hotel,[X0,Z0,X1,Z1]=rect,W=X1-X0,fr=Z0>=c.R(hall).z1-.01,rt=!!o.right,nw=min(1.8,W-1.5),nd=2.3,cor=(fr?'b':'f')+(rt?'r':'l'),T=o.type||'double';
+  // (the lights are on while somebody is up in the room; asleep, or out, they are off; the telly is on of an evening and first thing, for a guest who is in)
+  const up=o.who==='guest'||o.who==='maid',tv=o.who==='guest'&&(c.hour>=18||c.hour<10);
+  const RO={name:'Room '+o.num,floor:o.floor||'carpet',wall:o.wall||'cream',light:{kind:'pendant',col:'warm',k:up?.95:.1,n:[1,1],shade:0xd9c3a0}};
+  const cv=VL.carve(c,cor,nw,nd,RO,{name:'bathroom',floor:'tile',wall:'white',light:{kind:'bulb',col:'neutral',k:up?1.1:.1,n:[1,1]}},rect),B=c.R(cv.beside),N=c.R(cv.nook),Rm=c.R(cv.rest),dx=(B.x0+B.x1)/2,hr=c.R(hall),hs=fr?'front':'back';
   c.link(cv.beside,hall,{door:true,at:dx,w:.9}); c.link(cv.nook,cv.beside,{door:true,w:.72,at:fr?N.z0+.62:N.z1-.62});
   NITE.sign(c,hall,hs,VL.tOf(c,hall,hs,dx+(rt?.76:-.76),fr?hr.z1:hr.z0),1.5,String(o.num),{px:.012,col:0xb08a3a,ink:0x2b2b2d});
   // the bathroom: a shower in the far corner, the toilet and basin where they go
   NITE.shower(c,cv.nook,(fr?'f':'b')+(rt?'r':'l')); NITE.wc(c,cv.nook,Y.bath,'Wash your face');
-  // the bed's head against the party wall on the bathroom's side (the other wall when that one is the outside wall), lamps either side
-  const bo={w:1.5,cover:o.cover??0x8a3f4a,sheet:0xf6f4ee},bs=rt?'right':'left',os=rt?'left':'right',bed=c.fit('bed',cv.rest,bs,.5,bo)||c.fit('bed',cv.rest,os,.5,bo); let ns=null,dr=null,arm=null,dch=null;
-  if(bed){ const ez=fr?Z1:Z0; for(const s of [-1,1]){ const [x,z]=c.at(bed,s*1.05,-2.08/2+.22),q=c.tryPut('nightstand',x,z,bed.yaw,{lamp:true}); if(q&&(!ns||abs(q.z-ez)>abs(ns.z-ez))) ns=q; } VL.above(c,bed,'picture',1.3,{w:.9,h:.5});
-    const oside=VL.sideOf(bed)==='left'?'right':'left',t=VL.tOf(c,cv.rest,oside,0,bed.z); dr=W>=3.2?c.fit('dresser',cv.rest,oside,t,{w:1.0}):null; c.hang('tvwall',cv.rest,oside,t,dr?1.15:1.2,{w:.9,tint:[.75,.85,1]});
+  // the beds, heads against the party wall on the bathroom's side (the other wall when that one will not take them): a double (a double
+  // or a family room), two singles with a nightstand between them (a twin) or one single (a single room); lamps either side
+  const bw=T==='twin'||T==='single'?.95:1.5,bo={w:bw,cover:o.cover??0x8a3f4a,sheet:0xf6f4ee},bs=rt?'right':'left',os=rt?'left':'right',ts=T==='twin'?[.25,.75]:T==='single'?[.62]:[.5]; let beds=[];
+  for(const s of [bs,os]){ beds=ts.map(t=>c.fit('bed',cv.rest,s,t,bo)).filter(Boolean); if(beds.length===ts.length) break; for(const b of beds) c.drop(b); beds=[]; }
+  if(!beds.length){ const b=c.fit('bed',cv.rest,bs,.5,bo)||c.fit('bed',cv.rest,os,.5,bo); if(b) beds.push(b); }
+  const bed=beds[0]||null; let ns=null,dr=null,arm=null,dch=null,crib=null;
+  if(bed){ const ez=fr?Z1:Z0,keep=q=>{ if(q&&(!ns||abs(q.z-ez)>abs(ns.z-ez))) ns=q; };
+    if(beds.length>1){ const [hx,hz]=c.at(beds[0],0,-2.08/2+.22),mx=(beds[0].x+beds[1].x)/2+hx-beds[0].x,mz=(beds[0].z+beds[1].z)/2+hz-beds[0].z; keep(c.tryPut('nightstand',mx,mz,bed.yaw,{lamp:true})); for(const b of beds) VL.above(c,b,'picture',1.3,{w:.55,h:.42}); }
+    else { for(const s of [-1,1]){ const [x,z]=c.at(bed,s*(bw/2+.3),-2.08/2+.22); keep(c.tryPut('nightstand',x,z,bed.yaw,{lamp:s<0||bw>1})); } VL.above(c,bed,'picture',1.3,{w:bw>1?.9:.6,h:.5}); }
+    const bz=beds.reduce((a,b)=>a+b.z,0)/beds.length,oside=VL.sideOf(bed)==='left'?'right':'left',t=VL.tOf(c,cv.rest,oside,0,bz); dr=W>=3.2?c.fit('dresser',cv.rest,oside,t,{w:1.0}):null; c.hang('tvwall',cv.rest,oside,t,dr?1.15:1.2,{w:.9,tint:[.75,.85,1],off:!tv});
     if(dr){ const [qx,qz]=c.at(dr,0,.52); dch=c.tryPut('chair',qx,qz,dr.yaw+PI,{into:dr,col:0x6b4630}); VL.on(c,dr,'Open the minibar',{d:.45,menu:NITE.miniMenu(c)}); }
-    const xo=oside==='left'?X0+.62:X1-.62,ze=fr?Z1-.66:Z0+.66; arm=c.tryPut('armchair',xo,ze,atan2((X0+X1)/2-xo,(Rm.z0+Rm.z1)/2-ze),{col:o.arm??0x41594a});
+    const xo=oside==='left'?X0+.62:X1-.62,ze=fr?Z1-.66:Z0+.66,fa=atan2((X0+X1)/2-xo,(Rm.z0+Rm.z1)/2-ze);
+    // the window corner: an armchair; in a single room a writing table there instead; in a family room the baby's cot by the bed
+    if(T==='single'){ const dk=c.tryPut('desk',xo+(oside==='left'?.1:-.1),fr?Z1-.42:Z0+.42,fr?PI:0,{w:.95,d:.5,col:0x5a3a26,drawers:false}); if(dk){ const [qx,qz]=c.at(dk,0,.55); arm=c.tryPut('chair',qx,qz,dk.yaw+PI,{into:dk,col:0x6b4630});
+        c.build(m=>{ const [px,pz]=c.at(dk,-.2,0); m.box(px,.76,pz,.13,.006,.09,FM.paper,dk.yaw+.2,63); m.box(px+.02,.766,pz,.1,.004,.07,fc(0xe8e0cc),dk.yaw+.1,16); }); VL.lookAt(c,dk,'Read the hotel notepaper',Y.notepaper,{d:.5}); } }
+    else arm=c.tryPut('armchair',xo,ze,fa,{col:o.arm??0x41594a});
+    if(T==='family'){ for(const [lx,lz] of [[bw/2+.45,.35],[-(bw/2+.45),.35],[bw/2+.45,.75],[-(bw/2+.45),.75]]){ const [x,z]=c.at(bed,lx,lz); crib=c.tryPut('nite_crib',x,z,bed.yaw,{}); if(crib) break; }
+      if(crib) VL.lookAt(c,crib,'Look in the cot',Y.cot,{d:.4}); }
     c.tryPut('nite_case',VL.sideOf(bed)==='left'?X0+1.6:X1-1.6,fr?Z1-.42:Z0+.42,fr?PI:0,{col:c.pick([0x23304a,0x6a2a28,0x2f4a3a,0x8a6646])});
     if(ns&&abs(ns.z-ez)>1.5&&o.who!=='sleeper') VL.lookAt(c,ns,'Pick up the telephone',Y.phone,{d:.4}); }
   // the wardrobe in the little hall, clear of both doorways; the window; the curtains
   c.fit('wardrobe',cv.beside,rt?'left':'right',VL.tOf(c,cv.beside,rt?'left':'right',0,fr?Z0+1.3:Z1-1.3),{w:.8});
   VL.look(c,(X0+X1)/2,fr?Z1-1.0:Z0+1.0,'Look out of the window',Y.view,{r:1.0}); NITE.drape(c,[cv.rest],o.curtain??0x6a2a28,[],!c.night);
   // who is in
-  if(bed&&o.who==='maid'){ for(const s of [1,-1]){ const [x,z]=c.at(bed,s*1.22,.25); if(!c.canStand(x,z)) continue; c.npc({x,z,yaw:atan2(bed.x-x,bed.z-z),role:'Chambermaid',look:PEDLOOK.nite_maid,lines:Y.maid,pose:'work'}); break; } }
-  else if(bed&&o.who==='sleeper') c.sit(bed,0,{role:'Guest',dress:'pyjamas',lines:Y.sleepy,pose:'lie'});
-  else if((arm||dch)&&o.who==='guest') c.sit(arm||dch,0,{role:'Guest',look:PEDLOOK.nite_gown,lines:Y.guest});
-  VL.seats(c,[bed,arm,dch].filter(Boolean));
+  if(bed&&o.who==='maid'){ for(const s of [1,-1]){ const [x,z]=c.at(bed,s*(bw/2+.47),.25); if(!c.canStand(x,z)) continue; c.npc({x,z,yaw:atan2(bed.x-x,bed.z-z),role:'Chambermaid',look:PEDLOOK.nite_maid,lines:Y.maid,pose:'work'}); break; } }
+  else if(bed&&o.who==='sleeper'){ c.sit(bed,0,{role:'Guest',dress:'pyjamas',lines:Y.sleepy,pose:'lie'}); if(beds[1]&&c.chance(.6)) c.sit(beds[1],0,{role:'Guest',dress:'pyjamas',lines:Y.sleepy2,pose:'lie'}); }
+  else if(o.who==='guest'){ if(arm||dch) c.sit(arm||dch,0,{role:'Guest',look:PEDLOOK.nite_gown,lines:Y.guest});
+    if(T==='family'&&bed){ for(const s of [1,-1]){ const [x,z]=c.at(bed,s*(bw/2+.45),1.35); if(c.canStand(x,z)){ c.npc({x,z,yaw:atan2(bed.x-x,bed.z-z),role:'Kid',dress:'kid',lines:Y.kid}); break; } } } }
+  VL.seats(c,[...beds,arm,dch].filter(Boolean));
   return {bed,dr,arm,beside:cv.beside,rest:cv.rest,door:dx}; };
+// a suite two bays wide (the third floor's front row): a sitting room off the corridor and, through a door in the party wall, a
+// dressing hall with the wardrobe and the bedroom beyond it, with its bathroom (a bath) off the bedroom. rect [x0,z0,x1,z1] touches
+// the corridor. o: {num, name, mid (the bay line between the two halves), right (the bedroom's side, default true), floor, wall,
+// cover, curtain, who: 'maid'|'guest'|'sleeper'}
+NITE.hsuite=(c,hall,rect,o={})=>{ const Y=NITE.SAY.hotel,[X0,Z0,X1,Z1]=rect,D=Z1-Z0,hr=c.R(hall),fr=Z0>=hr.z1-.01,rt=o.right!==false,xm=o.mid??(X0+X1)/2,h=c.hour,hs=fr?'front':'back';
+  // u runs across the sitting room from its outer wall, v from the corridor wall towards the window
+  const zc=fr?Z0:Z1,iv=fr?1:-1,V=v=>zc+iv*v,sx0=rt?X0:xm,sx1=rt?xm:X1,W=sx1-sx0,BW=rt?X1-xm:xm-X0,U=u=>rt?sx0+u:sx1-u,yU=rt?PI/2:-PI/2,yV=fr?0:PI,ow=rt?'left':'right',pw=rt?'right':'left',fl=o.floor||'greencarpet';
+  const nm=o.name?o.name[0]+o.name.slice(1).toLowerCase()+' Suite':'Suite '+o.num;
+  const up=o.who==='guest'||o.who==='maid',tv=o.who==='guest'&&(h>=18||h<10);
+  const sit=c.room(sx0,Z0,sx1,Z1,{name:nm,floor:fl,wall:o.wall||'cream',light:{kind:'pendant',col:'warm',k:up?.95:.1,n:[1,2],shade:0xd9c3a0}}),dx=U(.8);
+  c.link(sit,hall,{door:true,at:dx,w:1.0}); NITE.sign(c,hall,hs,VL.tOf(c,hall,hs,dx+(rt?1.05:-1.05),fr?hr.z1:hr.z0),1.5,(o.name?o.name+' ':'')+'SUITE',{px:.011,col:0xb08a3a,ink:0x2b2b2d});
+  const nw=min(2.1,BW-1.15),cv=VL.carve(c,(fr?'b':'f')+(rt?'r':'l'),nw,2.5,{name:'bedroom',floor:fl,wall:o.bwall||'rose',light:{kind:'pendant',col:'warm',k:up?.9:.1,n:[1,1],shade:0xd9c3a0}},
+    {name:'bathroom',floor:'checker',wall:'white',light:{kind:'bulb',col:'neutral',k:up?1.1:.1,n:[1,1]}},[rt?xm:X0,Z0,rt?X1:xm,Z1]),N=c.R(cv.nook);
+  c.link(cv.beside,sit,{door:true,w:.9,at:V(1.4)}); c.link(cv.nook,cv.rest,{door:true,w:.75,at:rt?N.x0+.45:N.x1-.45});
+  // the bathroom: the bath across the corridor end with its taps on the far wall (stepped into from its side, so no room kept at its
+  // foot), the toilet along the far wall from it and the basin opposite, by the door; a shower in the corner instead when that will not
+  // go; a mat and a towel; the dressing hall's wardrobe
+  const nk=cv.nook,far=rt?'right':'left',near=rt?'left':'right',m1=fr===rt; let bt=null,to=null,ba=null;
+  for(const t of m1?[.18,.2,.22]:[.82,.8,.78]){ bt=c.fit('bath',nk,far,t,{front:0}); if(bt) break; }
+  if(bt){ for(const t of m1?[.53,.56,.6,.5,.64]:[.47,.44,.4,.5,.36]){ to=c.fit('toilet',nk,far,t,{}); if(to) break; }
+    for(const t of [.5,.47,.53,.44,.56]){ ba=c.fit('basin',nk,near,t,{}); if(ba) break; } }
+  if(!bt||!to||!ba){ for(const q of [ba,to,bt]) if(q) c.drop(q); bt=null; NITE.shower(c,nk,(fr?'f':'b')+(rt?'r':'l')); const g=VL.wc(c,nk,{lines:false}); to=g.toilet||null; ba=g.basin||null; }
+  else { VL.above(c,ba,'mirror',1.15,{w:.5,h:.6}); const mx=bt.x-(rt?.25:-.25),mz=bt.z+iv*.6; c.put('rug',mx,mz,0,{w:.7,d:.4,col:0xf4f2ec});
+    c.build(m=>{ const T=fc(0xf4f2ec,'CARPET'),tx=bt.x+(rt?.3:-.3),rz=bt.z+iv*.39; m.box(tx,.36,rz+iv*.02,.15,.22,.012,T,0,63); m.box(tx,.585,rz-iv*.04,.15,.012,.07,T,0,63); }); }
+  if(ba) VL.lookAt(c,ba,'Wash your face',Y.bath); else if(to) VL.lookAt(c,to,'Look around',VL.SAY.loo);
+  c.fit('wardrobe',cv.beside,fr?'back':'front',.5,{w:.9,col:0xe9e1d2});
+  // the bedroom: a big bed with its head to the outside wall (the party wall if that will not take it), a lamp either side, the dressing
+  // table on the party wall when the room is wide enough, the window
+  const bs=rt?'right':'left',bp=rt?'left':'right',bo={w:1.6,cover:o.cover??0x9a7a3a,sheet:0xf6f4ee},bed=c.fit('bed',cv.rest,bs,fr?.55:.45,bo)||c.fit('bed',cv.rest,bp,fr?.55:.45,bo);
+  if(bed){ for(const s of [-1,1]) c.tryPut('nightstand',...c.at(bed,s*1.1,-2.08/2+.22),bed.yaw,{lamp:true}); VL.above(c,bed,'picture',1.3,{w:1.0,h:.55}); }
+  const dt=BW>=3.25&&bed&&VL.sideOf(bed)===bs?c.fit('dresser',cv.rest,bp,VL.tOf(c,cv.rest,bp,xm,V(3.72)),{w:1.0,mirror:true,stuff:false}):null;
+  if(dt){ c.put('flowers',...c.at(dt,.3,0),0,{y:.84}); c.build(m=>{ const [x,z]=c.at(dt,-.25,.02); m.cyl(x,.845,z,.05,.05,.05,10,fc(0xe8b4b8,'GLOSS',{a:.5})); m.box(x+.02,.845,z,.07,.004,.05,FM.paper,dt.yaw+.3,16); }); }
+  VL.look(c,rt?xm+.7:xm-.7,V(D-.7),'Look out of the window',Y.view,{r:1.0}); NITE.drape(c,[sit,cv.rest],o.curtain??0x2f4a3a,[],!c.night);
+  // the sitting room: the drinks cabinet by the door, the sofa facing the television across a low table (on the outside wall, or the
+  // party wall when the outside wall is all window), an armchair at the end of the table, the telephone on a side table, a table for
+  // two in the window, a standard lamp
+  const cab=c.fit('dresser',sit,fr?'back':'front',VL.tOf(c,sit,fr?'back':'front',U(2.25),zc),{w:1.1,col:0x4a2a1c,stuff:false});
+  if(cab){ c.build(m=>{ const [x,z]=c.at(cab,-.2,-.02); m.box(x,.845,z,.24,.012,.13,FM.brass,cab.yaw,63); for(let i=0;i<3;i++){ const [bx,bz]=c.at(cab,-.36+i*.12,-.02); m.cyl(bx,.857,bz,.04,.032,.17,8,fc([0x6a2a28,0xd9a23a,0x5a2a1a][i],'GLOSS',{a:.75})); m.blob(bx,1.05,bz,.024,.024,.024,fc(0xd8e4e4,'GLOSS',{a:.8}),1,0,0); }
+      for(const s of [.2,.33]){ const [gx,gz]=c.at(cab,s,.02); m.cyl(gx,.845,gz,.026,.032,.085,8,fc(0xd8e4e4,'GLOSS',{a:.8})); } });
+    VL.on(c,cab,'Open the drinks cabinet',{d:.45,menu:NITE.cabMenu(c)}); }
+  let so=c.fit('sofa',sit,ow,VL.tOf(c,sit,ow,rt?sx0:sx1,V(3.35)),{n:3,col:0x41594a}),onP=false,tb=null,arm=null,st=null;
+  if(!so){ for(const v of [3.5,3.12]){ so=c.fit('sofa',sit,pw,VL.tOf(c,sit,pw,rt?sx1:sx0,V(v)),{n:3,col:0x41594a}); if(so) break; } onP=!!so; }
+  if(so){ tb=c.tryPut('coffeetable',...c.at(so,0,.95),so.yaw,{into:so,w:1.1}); c.put('rug',...c.at(so,0,1.25),so.yaw,{w:2.6,d:2.3,col:0x6a1f2e});
+    const tx=tb?tb.x:so.x,tz=tb?tb.z:so.z,ax=U(onP?W-1.45:1.45),az=V(1.8); arm=c.tryPut('armchair',ax,az,atan2(tx-ax,tz-az),{col:0x8a6646});
+    // (the television goes on the wall the sofa faces, on the pier between the windows when that wall is mostly glass)
+    const tw=onP?ow:pw,P=NITE.pier(c,sit,tw,so.x,so.z,1.0); if(P) c.hang('tvwall',sit,tw,VL.tOf(c,sit,tw,P.x,P.z),1.2,{w:P.w,tint:[.75,.85,1],off:!tv}); if(tb) c.put('flowers',...c.at(tb,.3,0),0,{y:.42});
+    const so2={lamp:false,col:0x4a2a1c}; st=onP?(c.tryPut('nightstand',...c.at(so,1.36,-.25),so.yaw,so2)||c.tryPut('nightstand',...c.at(so,-1.36,-.25),so.yaw,so2)):c.tryPut('nightstand',U(.3),V(1.81),so.yaw,so2);
+    if(st){ c.build(m=>{ const [px,pz]=c.at(st,0,.02); m.box(px,.56,pz,.08,.05,.06,fc(0x1c1c1e,'GLOSS',{a:.4}),st.yaw,63); m.box(px,.61,pz,.095,.025,.03,fc(0x1c1c1e,'GLOSS',{a:.4}),st.yaw,63); }); VL.lookAt(c,st,'Pick up the telephone',Y.phone,{d:.4}); } }
+  if(tb) VL.lookAt(c,tb,'Read the card in the flowers',Y.suite,{d:.5});
+  const dtb=c.tryPut('roundtable',U(onP?1.5:1.9),V(D-.7),0,{r:.4,cloth:0xf4f2ec,candle:h>=18||h<1}),dc=[];
+  if(dtb) for(const s of [-1,1]){ const q=c.tryPut('dining',dtb.x+s*.78*(rt?1:-1),dtb.z,s<0?yU:yU+PI,{into:dtb,col:0x5a3a26,seat:0x6a1f2e}); if(q) dc.push(q); }
+  c.tryPut('lamp',U(.35),V(D-.35),0,{shade:0xe9d8b8})||c.tryPut('lamp',U(W-.3),V(D-.3),0,{shade:0xe9d8b8});
+  // who is in: the bed being made; a guest on the sofa; at dinner time the two of them at the table, room service beside them; asleep
+  if(bed&&o.who==='maid'){ for(const s of [1,-1]){ const [x,z]=c.at(bed,s*1.27,.25); if(c.canStand(x,z)){ c.npc({x,z,yaw:atan2(bed.x-x,bed.z-z),role:'Chambermaid',look:PEDLOOK.nite_maid,lines:Y.maid,pose:'work'}); break; } } }
+  else if(bed&&o.who==='sleeper') c.sit(bed,0,{role:'Guest',dress:'pyjamas',lines:Y.sleepy,pose:'lie'});
+  else if(o.who==='guest'){ if(h>=18&&h<23&&dc.length===2){ c.sit(dc[0],0,{role:'Guest',look:PEDLOOK.nite_guest,lines:Y.suiteguest}); c.sit(dc[1],0,{role:'Guest',look:PEDLOOK.nite_guest,lines:Y.suitepair});
+      const rs=c.tryPut('nite_rs',U(onP?.6:.75),V(D-1.75),yV,{}); if(rs) VL.lookAt(c,rs,'Lift the silver dome',Y.cloche,{d:.4}); }
+    else if(so) c.sit(so,1,{role:'Guest',look:PEDLOOK.nite_guest,lines:Y.suiteguest}); }
+  VL.seats(c,[so,arm,...dc,bed].filter(Boolean),.8);
+  return {bed,sit,beside:cv.beside,rest:cv.rest,door:dx}; };
 
+// where on a wall of a room something up to w wide can hang nearest to the point x,z (between its doors and windows, clear of them by the
+// margins hang() wants): {x,z,w} on the wall's line, or null
+NITE.pier=(c,room,side,x,z,w=1.0)=>{ const g=c.holesOn(room,side),vt=side==='left'||side==='right',f=q=>vt?g.toU(0,q):g.toU(q,0),u1=f(0),s=f(1)-u1,u0=g.toU(x,z);
+  const H=g.holes.filter(q=>q.v0<1.95&&q.v1>1.15).sort((a,b)=>a.u0-b.u0); let a=.08,best=null;
+  for(const q of [...H,{u0:g.L-.02,u1:g.L}]){ const b=q.u0-.06; if(b-a>=.5){ const ww=min(w,b-a-.02),m=min(max(u0,a+ww/2),b-ww/2); if(!best||abs(m-u0)<abs(best.m-u0)) best={m,w:ww}; } a=max(a,q.u1+.06); }
+  if(!best) return null; const p=(best.m-u1)/s; return {x:vt?x:p,z:vt?p:z,w:best.w}; };
 // club chairs round a low table (n: 2 facing across it, 3 with one at the end), set back for the knees; returns {table, chairs}
 NITE.club=(c,x,z,r,col,n=2)=>{ const t=c.tryPut('coffeetable',x,z,r,{w:.8,d:.55,col:0x5a3a26}); if(!t) return null; const ch=[];
   for(const [lx,lz,a] of [[1.2,0,-PI/2],[-1.2,0,PI/2],[0,1.05,PI]].slice(0,n)){ const [ax,az]=c.at(t,lx,lz),q=c.tryPut('armchair',ax,az,r+a,{col,into:t}); if(q) ch.push(q); }
   if(!ch.length){ c.drop(t); return null; } return {table:t,chairs:ch}; };
-// the linen room on a guest floor: shelves of folded sheets, the folding table, the washer
-NITE.linen=(c,hall,rect)=>{ const Y=NITE.SAY.hotel,id=VL.unit(c,hall,rect,{name:'linen room',floor:'lino',wall:'grey',light:{kind:'tube',col:'neutral',k:1.0,n:[1,1]}}),r=c.R(id);
+// the linen room on a guest floor: shelves of folded sheets, the folding table, the washer, a laundry trolley and the housekeeping
+// board; the strip light goes off when the last chambermaid does
+NITE.linen=(c,hall,rect)=>{ const Y=NITE.SAY.hotel,h=c.hour,staff=h>=7&&h<21,id=VL.unit(c,hall,rect,{name:'linen room',floor:'lino',wall:'grey',light:{kind:'tube',col:'neutral',k:staff?1.0:.25,n:[1,1]}}),r=c.R(id);
+  let hb=null; for(const [s,t] of [['left',.5],['right',.5],['back',.3],['back',.7],['front',.2],['front',.8]]){ hb=c.hang('noticeboard',id,s,t,1.2,{w:.9}); if(hb) break; }
   const sh=VL.store(c,id,{goods:'folded',max:2,crates:0}); c.tryPut('washer',r.x1-.45,(r.z0+r.z1)/2,-PI/2,{}); const t=c.tryPut('table',(r.x0+r.x1)/2,(r.z0+r.z1)/2+.1,0,{w:1.2,d:.7,col:0xe9e1d2});
-  if(sh.length) VL.lookAt(c,sh[0],'Look at the linen',Y.linen,{d:.45}); return {id,table:t}; };
-// floors 1-5: a long carpeted corridor, the lift at one end and a window at the other, numbered doors either side;
-// two rooms open on each floor (one being made up by day) and, on the even floors, the linen room
-NITE.hfloor=c=>{ const {x0,x1,z0,z1}=c,f=c.floor,h=c.hour,Y=NITE.SAY.hotel,k=c.core,[za,zb]=NITE.hz(c),day=h>=8&&h<20,night=h>=23||h<6,cap=()=>c.npcs.length<20;
-  const P=[['carpet','cream',0x6a1f2e,0x3f5d7a],['bluecarpet','sky',0x2f3d55,0x8a3f4a],['greencarpet','sage',0x2f4a3a,0x9a7a3a],['carpet','rose',0x5a3646,0x5d7a4a],['bluecarpet','cream',0x23304a,0x8a3f4a]][(f-1)%5];
-  const hall=c.room(x0,za,x1,zb,{name:'corridor',floor:P[0],wall:P[1],light:{kind:'globe',col:'warm',k:night?.75:.95,n:[8,1]}});
-  const S=c.room(k.x0,z0,x1,za,{name:'lift lobby',floor:P[0],wall:P[1],light:{kind:'globe',col:'warm',k:.9,n:[1,2]}}); c.open(S,hall);
-  const bx=NITE.bays(c,x0,k.x0),fx=NITE.bays(c,x0,x1),nb=bx.length-1,nf=fx.length-1,ob=[3,5,1,6,2][(f-1)%5]%nb,of=[5,2,6,1,4][(f-1)%5]%nf,svc=f%2===0?nb-1:-1,mk=f%2?'b':'f',mt=h>=9&&h<15;
-  const doors=[],rooms=[]; let tray=null;
-  const row=(xs,side,z0r,z1r,odd)=>{ for(let i=0;i<xs.length-1;i++){ const r=[xs[i],z0r,xs[i+1],z1r],num=f*100+2*i+(odd?1:2),isO=odd?i===ob:i===of;
-    if(odd&&i===svc){ const L=NITE.linen(c,hall,r); if(L.table&&mt) c.npc({x:L.table.x,z:L.table.z+.75,yaw:PI,role:'Chambermaid',look:PEDLOOK.nite_maid,lines:Y.maid,pose:'work'}); continue; }
-    if(isO){ const made=mk===(odd?'b':'f')&&mt,who=made?'maid':night?(c.chance(.6)?'sleeper':null):c.chance(.5)?'guest':null; const q=NITE.hroom(c,hall,r,{num,right:i%2===0,who,wall:c.pick(['cream','plaster','sky','sage','butter']),cover:P[3],curtain:P[2]}); rooms.push({q,made,side}); continue; }
-    const x=(r[0]+r[2])/2+(i%2?-.55:.55),d=NITE.door(c,hall,side,x,num,Y.knock,{dnd:c.chance(.22),dndLines:Y.dnd}); if(d){ doors.push({d,x,side});
-      if(!tray&&(h<11||h>=20)&&c.chance(.3)){ const hr=c.R(hall),tz=side==='back'?hr.z0+.28:hr.z1-.28; tray=c.tryPut('nite_tray',x+.78,tz,side==='back'?0:PI,{}); } } } };
-  row(bx,'back',z0,za,true); row(fx,'front',zb,z1,false);
-  // the corridor: a runner, little brass lights between the doors, console tables with mirrors, the window seat at the end
-  c.put('rug',(x0+x1)/2,(za+zb)/2,0,{w:x1-x0-1.4,d:1.3,col:P[2]});
+  if(t) c.build(m=>{ for(let i=0;i<3;i++){ const [x,z]=c.at(t,-.35+i*.06,0); m.box(x,.76+i*.045,z,.2,.045,.15,fc(i%2?0xe8eef0:0xf6f4ee,'CARPET'),.05*i,63); } });
+  for(const [x,z] of [[r.x0+.55,(r.z0+r.z1)/2+.95],[r.x0+.55,(r.z0+r.z1)/2-.95],[(r.x0+r.x1)/2-.9,(r.z0+r.z1)/2+1.1]]) if(c.tryPut('trolley',x,z,PI/2,{kind:'clean'})) break;
+  if(sh.length) VL.lookAt(c,sh[0],'Look at the linen',Y.linen,{d:.45}); if(hb) VL.lookAt(c,hb,'Read the housekeeping board',Y.hkboard,{d:.6}); return {id,table:t}; };
+// floors 1-5: a long carpeted corridor, the lift at one end and a window at the other, numbered doors either side. Each floor is its
+// own (NITE.HF): the carpet, walls, runner and pictures, which kinds of room are open, a linen room or an ice and vending alcove in the
+// last bay by the lift, and one thing in the corridor no other floor has. The third floor's front row is suites, two bays each.
+NITE.hfloor=c=>{ const {x0,x1,z0,z1}=c,f=c.floor,h=c.hour,Y=NITE.SAY.hotel,k=c.core,[za,zb]=NITE.hz(c),day=h>=8&&h<20,night=h>=23||h<6,cap=()=>c.npcs.length<20,Q=NITE.HF[(f-1)%5];
+  const hall=c.room(x0,za,x1,zb,{name:'corridor',floor:Q.floor,wall:Q.wall,light:{kind:'globe',col:'warm',k:night?.75:.95,n:[8,1]}});
+  const S=c.room(k.x0,z0,x1,za,{name:'lift lobby',floor:Q.floor,wall:Q.wall,light:{kind:'globe',col:'warm',k:.9,n:[1,2]}}); c.open(S,hall);
+  const bx=NITE.bays(c,x0,k.x0),fx=NITE.bays(c,x0,x1),nb=bx.length-1,nf=fx.length-1,svc=Q.svc&&nb>2?nb-1:-1,mk=f%2?'b':'f',mt=h>=9&&h<15,SN=['TOSCA','NORMA','AIDA','CARMEN','BOHEME'];
+  // the front row's units: a bay each, or on the suite floor two bays each (an odd bay left at the lift end is an ordinary room)
+  const fu=[]; if(Q.suites&&nf>=3){ let i=0; for(;i+2<=nf;i+=2) fu.push([fx[i],fx[i+2],fx[i+1]]); if(i<nf) fu.push([fx[i],fx[nf],null]); } else for(let i=0;i<nf;i++) fu.push([fx[i],fx[i+1],null]);
+  const su=fu.map((u,i)=>u[2]!=null?i:-1).filter(i=>i>=0),ob0=[3,5,1,6,2][(f-1)%5]%nb,ob=ob0===svc?(ob0+2)%nb:ob0,of=su.length?su[(f+1)%su.length]:[5,2,6,1,4][(f-1)%5]%fu.length;
+  const doors=[],rooms=[],art=[]; let tray=null;
+  const who=side=>{ const made=mk===(side==='back'?'b':'f')&&mt; return [made,made?'maid':night?(c.chance(.6)?'sleeper':null):c.chance(.55)?'guest':null]; };
+  const picture=(x,side)=>{ const a=c.hang('nite_art',hall,side,VL.tOf(c,hall,side,x,side==='back'?za:zb),1.35,{k:Q.art,n:art.length+f}); if(a) art.push(a); };
+  const knock=(x,side,n)=>{ const d=NITE.door(c,hall,side,x,n,Y.knock,{dnd:c.chance(.22),dndLines:Y.dnd}); if(!d) return null; doors.push({d,x,side});
+    if(!tray&&(h<11||h>=20)&&c.chance(.3)){ const hr=c.R(hall),tz=side==='back'?hr.z0+.28:hr.z1-.28; tray=c.tryPut('nite_tray',x+.78,tz,side==='back'?0:PI,{}); } return d; };
+  const room=(r,side,n,i,type)=>{ const [made,w]=who(side),q=NITE.hroom(c,hall,r,{num:n,type,right:i%2===0,who:w,floor:Q.floor,wall:c.pick(Q.rw),cover:Q.cover,curtain:Q.curtain}); rooms.push({x:q.door,made,side}); };
+  // the back row (odd numbers): the open room, the service bay by the lift, the other doors with a picture between each pair
+  for(let i=0;i<nb;i++){ const r=[bx[i],z0,bx[i+1],za],n=f*100+2*i+1,xc=(bx[i]+bx[i+1])/2;
+    if(i===svc){ if(Q.svc==='ice') NITE.alcove(c,hall,r,{wall:Q.wall}); else { const L=NITE.linen(c,hall,r); if(L.table&&mt) c.npc({x:L.table.x,z:L.table.z+.75,yaw:PI,role:'Chambermaid',look:PEDLOOK.nite_maid,lines:Y.maid,pose:'work'}); } continue; }
+    if(i===ob){ room(r,'back',n,i,Q.ob); continue; }
+    if(knock(xc+(i%2?-.55:.55),'back',n)) picture(xc+(i%2?.85:-.85),'back'); }
+  // the front row (even numbers); on the suite floor each suite has its name by the door
+  fu.forEach((u,i)=>{ const r=[u[0],zb,u[1],z1],n=f*100+2*fx.indexOf(u[0])+2,xc=(u[0]+u[1])/2;
+    if(u[2]!=null){ const rt=i%2===0,nm=SN[i%SN.length];
+      if(i===of){ const [made,w]=who('front'),q=NITE.hsuite(c,hall,r,{num:n,name:nm,mid:u[2],right:rt,who:w,floor:Q.floor,wall:c.pick(Q.rw),cover:Q.cover,curtain:Q.curtain}); rooms.push({x:q.door,made,side:'front'}); picture(u[2]+(rt?.95:-.95),'front'); return; }
+      const x=rt?u[0]+.8:u[1]-.8; if(knock(x,'front',n)){ NITE.sign(c,hall,'front',VL.tOf(c,hall,'front',x+(rt?1.05:-1.05),zb),1.5,nm+' SUITE',{px:.011,col:0xb08a3a,ink:0x2b2b2d}); picture(u[2]+(rt?.95:-.95),'front'); } return; }
+    if(i===of){ room(r,'front',n,i,Q.of); return; }
+    if(knock(xc+(i%2?-.55:.55),'front',n)) picture(xc+(i%2?.85:-.85),'front'); });
+  // the corridor: the floor's runner, little brass lights on the bay lines, two console tables with mirrors, the window seat at the end
+  c.put('rug',(x0+x1)/2,(za+zb)/2,0,{w:x1-x0-1.4,d:1.3,col:Q.run}); const cx=[fx[2],fx[nf-2]].filter(x=>x!==undefined&&x>x0&&x<x1);
   for(const x of bx.slice(1,-1)) c.hang('nite_sconce',hall,'back',VL.tOf(c,hall,'back',x,za),1.62,{});
-  for(const x of fx.slice(1,-1)) c.hang('nite_sconce',hall,'front',VL.tOf(c,hall,'front',x,zb),1.62,{});
-  for(const x of [fx[2],fx[nf-2]]){ if(x===undefined) continue; const q=c.fit('nite_hall',hall,'front',VL.tOf(c,hall,'front',x,zb),{}); if(q) VL.above(c,q,'mirror',1.1,{w:.6,h:.75}); }
-  const zm=(za+zb)/2,wt=c.tryPut('roundtable',x0+1.0,zm,0,{r:.25,col:0x5a3a26}),wa=[]; for(const s of [-1,1]){ const q=c.tryPut('armchair',x0+.95,zm+s*.76,-PI/2+s*.12,{col:P[2]}); if(q) wa.push(q); }
+  for(const x of fx.slice(1,-1)) if(!cx.includes(x)) c.hang('nite_sconce',hall,'front',VL.tOf(c,hall,'front',x,zb),1.62,{});
+  for(const x of cx){ const q=c.fit('nite_hall',hall,'front',VL.tOf(c,hall,'front',x,zb),{vase:Q.cover}); if(q) VL.above(c,q,'mirror',1.1,{w:.6,h:.75}); }
+  const zm=(za+zb)/2,lz=(k.z1+za)/2,wa=[]; c.tryPut('roundtable',x0+1.0,zm,0,{r:.25,col:0x5a3a26}); for(const s of [-1,1]){ const q=c.tryPut('armchair',x0+.95,zm+s*.76,-PI/2+s*.12,{col:Q.run}); if(q) wa.push(q); }
   VL.look(c,x0+1.75,zm,'Look out of the window',Y.window,{r:1.0}); c.tryPut('bigplant',x1-.45,zb-.45,0,{}); c.tryPut('extinguisher',k.x0+.3,za-.25,0,{});
-  NITE.sign(c,S,'left',.55,1.7,'ROOMS '+(f*100+1)+'-'+(f*100+nf*2),{px:.02,col:0x1c1c1e,ink:0xd9b24a});
-  if(tray) VL.lookAt(c,tray,'Look at the tray',Y.tray,{d:.4});
+  NITE.sign(c,S,'left',.55,1.7,'ROOMS '+(f*100+1)+'-'+(f*100+2*nf),{px:.02,col:0x1c1c1e,ink:0xd9b24a});
+  if(tray) VL.lookAt(c,tray,'Look at the tray',Y.tray,{d:.4}); if(art.length) VL.lookAt(c,art[(f*3)%art.length],'Look at the picture',Y.art[Q.art],{d:.55});
+  // the thing this floor has that the others don't
+  if(Q.extra==='luggage'){ const t=c.tryPut('luggage',x1-.4,lz,0,{}); if(t) VL.look(c,t.x-.85,t.z,'Look at the luggage trolley',Y.lug,{r:.85,it:t}); }
+  else if(Q.extra==='shoes'){ const hr=c.R(hall); for(const D of doors){ const b=D.side==='back',sz=b?hr.z0+.16:hr.z1-.16,sx=D.x+.3,s=c.tryPut('nite_shoes',sx,sz,b?0:PI,{}); if(s){ VL.look(c,sx,b?sz+.6:sz-.6,'Look at the shoes',Y.shoes,{r:.8,it:s}); break; } } }
+  else if(Q.extra==='settee'){ const t=c.tryPut('sofa',x1-.44,lz,-PI/2,{n:2,col:0x4a2a3a}); if(t){ wa.push(t); c.hang('nite_art',S,'right',VL.tOf(c,S,'right',x1,lz),1.4,{k:'opera',n:f+3,w:.7,h:.55}); } }
+  else if(Q.extra==='plants'){ const p=[]; for(const [x,z] of [[x1-.42,lz+1.0],[x1-.42,lz-1.0],[k.x0+.42,lz+.9]]){ const q=c.tryPut('bigplant',x,z,0,{}); if(q) p.push(q); } if(p.length) VL.look(c,p[0].x-.75,p[0].z,'Look at the palms',Y.plants,{r:.85,it:p[0]}); }
+  else if(Q.extra==='ship'){ const sh=c.tryPut('plinth',x1-.45,lz,-PI/2,{show:'ship'}); if(sh){ c.build(m=>{ const Br=FM.brass,y=.99,hh=.52; m.box(sh.x,y,sh.z,.27,hh,.27,FM.clear,0,31); for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]) m.box(sh.x+a*.265,y,sh.z+b*.265,.008,hh,.008,Br,0,15);
+      for(const b of [-1,1]){ m.box(sh.x,y+hh-.008,sh.z+b*.265,.27,.008,.008,Br,0,63); m.box(sh.x+b*.265,y+hh-.008,sh.z,.008,.008,.27,Br,0,63); } }); VL.look(c,sh.x-.8,sh.z,'Look at the model ship',Y.ship5,{r:.85,it:sh}); } }
   // the housekeeping trolley outside the room being made up
-  for(const R0 of rooms) if(R0.made){ const hr=c.R(hall),tz=R0.side==='back'?hr.z0+.36:hr.z1-.36; for(const dx of [1.25,-1.25,1.6,-1.6]){ const t=c.tryPut('trolley',R0.q.door+dx,tz,0,{kind:'clean'}); if(t){ VL.lookAt(c,t,'Take a tiny soap',Y.trolley,{d:.4}); break; } } }
+  for(const R0 of rooms) if(R0.made){ const hr=c.R(hall),tz=R0.side==='back'?hr.z0+.36:hr.z1-.36; for(const dx of [1.25,-1.25,1.6,-1.6]){ const t=c.tryPut('trolley',R0.x+dx,tz,0,{kind:'clean'}); if(t){ VL.lookAt(c,t,'Take a tiny soap',Y.trolley,{d:.4}); break; } } }
   // people in the corridor
   const nw=h>=7&&h<23?1+(c.chance(c.busy)?1:0):0; for(let i=0;i<nw&&cap();i++){ const sp=VL.spot(c,hall,[x0+2,za+.5,k.x0-1,zb-.5]); if(sp) c.npc({x:sp[0],z:sp[1],role:'Guest',look:PEDLOOK.nite_guest,lines:Y.guest,pose:'wander',area:[x0+2,za+.45,x1-1,zb-.45]}); }
   if(h>=18&&h<21.5&&c.chance(.6)) for(const dx of [.75,1.5]){ const x=k.x0+dx,z=za-.55; if(c.canStand(x,z)) c.npc({x,z,yaw:PI,role:'Guest',look:PEDLOOK.nite_guest,lines:['We’re going up to the Belvedere. He says it’s for the view. It is not for the view.','Dinner at eight. It’s ten to. The lift is on the ground floor, thinking.','Do I look all right? Don’t answer. The lift has a mirror. The lift will tell me.']}); }
   if(h>=18&&h<23&&doors.length&&c.chance(.75)){ const D=doors[(f*3)%doors.length],hr=c.R(hall),tz=D.side==='back'?hr.z0+.4:hr.z1-.4,t=c.tryPut('nite_rs',D.x-1.2,tz,0,{})||c.tryPut('nite_rs',D.x+1.2,tz,0,{});
-    if(t){ VL.lookAt(c,t,'Lift the silver dome',Y.cloche,{d:.4}); const [wx,wz]=[t.x,D.side==='back'?tz+.75:tz-.75]; if(c.canStand(wx,wz)) c.npc({x:wx,z:wz,yaw:D.side==='back'?PI:0,role:'Room service',look:PEDLOOK.nite_waiter,lines:Y.waiter}); } }
+    if(t){ VL.lookAt(c,t,'Lift the silver dome',Y.cloche,{d:.4}); const sx=t.x<D.x?-1:1; for(const [u,v] of [[.8,.05],[.85,.2],[.8,.35]]){ const wx=t.x+sx*u,wz=D.side==='back'?tz+v:tz-v; if(c.canStand(wx,wz)){ c.npc({x:wx,z:wz,yaw:-sx*PI/2,role:'Waiter',label:'Talk to the room-service waiter',look:PEDLOOK.nite_waiter,lines:Y.waiter}); break; } } } }
   if(night&&c.chance(.7)&&cap()){ const sp=VL.spot(c,hall,[x0+2,za+.5,k.x0-1,zb-.5]); if(sp) c.npc({x:sp[0],z:sp[1],yaw:c.rr(-PI,PI),role:'Guest',look:PEDLOOK.nite_gown,lines:Y.gown}); }
   if(h>=14&&h<19&&c.chance(.45)){ const [bx2,bz2]=[k.x0-.9,za+.6]; if(c.canStand(bx2,bz2)) c.npc({x:bx2,z:bz2,yaw:PI/2,role:'Bellboy',look:PEDLOOK.nite_bell,lines:Y.bell}); }
   if(wa.length&&day&&c.chance(.35)) c.sit(wa[0],0,{role:'Guest',look:PEDLOOK.nite_guest,lines:Y.guest});
@@ -884,7 +1095,8 @@ NITE.hotel0=c=>{ const {x0,x1,z0,z1}=c,h=c.hour,Y=NITE.SAY.hotel,k=c.core,cap=()
   const gw=NITE.club(c,xR+1.8,z1-1.45,0,0x6a1f2e,2); if(gw) la.push(...gw.chairs);
   // ---- a writing desk at the front window, the model ship, palms
   const wd=NITE.desk(c,xc+1.65,z1-.72,PI,{w:1.2,col:0x5a3a26,pc:0,chair:'chair'});
-  const sh=c.tryPut('plinth',x1-.5,zb+.75,-PI/2,{show:'ship'}); if(sh) VL.lookAt(c,sh,'Look at the model ship',Y.ship,{d:.45});
+  const sh=c.tryPut('plinth',x1-.5,zb+.75,-PI/2,{show:'ship'}); if(sh){ c.build(m=>{ const Br=FM.brass,y=.99,hh=.52; m.box(sh.x,y,sh.z,.27,hh,.27,FM.clear,0,31); for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]) m.box(sh.x+a*.265,y,sh.z+b*.265,.008,hh,.008,Br,0,15);
+    for(const b of [-1,1]){ m.box(sh.x,y+hh-.008,sh.z+b*.265,.27,.008,.008,Br,0,63); m.box(sh.x+b*.265,y+hh-.008,sh.z,.008,.008,.27,Br,0,63); } }); VL.lookAt(c,sh,'Look at the model ship',Y.ship,{d:.45}); }   // in its glass case
   for(const [x,z] of [[xL+.4,zb+.45],[xO+.45,zb+.45],[xR+.45,z1-.45],[xL-.5,z1-.45],[x1-.45,z1-.45]]) c.tryPut('bigplant',x,z,0,{});
   // ---- the concierge and the bell trolley by the far door
   const zq=c.snapZ((zb+z1)/2+.1),cd=c.tryPut('reception',x1-1.55,zq,-PI/2,{w:1.4,col:0x4a2a1c,bell:false}); if(cd){ const [px,pz]=c.at(cd,0,.425); c.put('nite_sign',px,pz,cd.yaw,{y:.68,text:'CONCIERGE',px:.02,col:0x1c1c1e,ink:0xd9b24a}); }
@@ -931,7 +1143,7 @@ NITE.hotel0=c=>{ const {x0,x1,z0,z1}=c,h=c.hour,Y=NITE.SAY.hotel,k=c.core,cap=()
   if(kr&&(h>=11&&h<14.5||h>=17&&h<22.5)){ const [x,z]=VL.front(c,kr,.45); if(c.canStand(x,z)) c.npc({x,z,yaw:kr.yaw+PI,role:'Cook',look:PEDLOOK.nite_chef,lines:Y.chef.slice(1,4),pose:'work'}); }
   if(ku&&h>=7&&h<23){ const [x,z]=VL.front(c,ku,.45); if(c.canStand(x,z)) c.npc({x,z,yaw:ku.yaw+PI,role:'Kitchen porter',look:PEDLOOK.nite_chef,lines:Y.kp,pose:'work'}); }
   if(md&&md.chair&&h>=9&&h<18) NITE.seat(c,md.chair,{role:'Manager',look:PEDLOOK.nite_conc,lines:Y.manager});
-  if(ad&&ad.chair&&h>=9&&h<17) NITE.seat(c,ad.chair,{role:'Accounts',look:PEDLOOK.nite_desk,lines:Y.clerk});
+  if(ad&&ad.chair&&h>=9&&h<17) NITE.seat(c,ad.chair,{role:'Accounts clerk',look:PEDLOOK.nite_desk,lines:Y.clerk});
   if(sc.length&&c.chance(.75)) NITE.seat(c,sc[0],c.chance(.5)?{role:'Bellboy',look:PEDLOOK.nite_bell,lines:Y.staff}:{role:'Chambermaid',look:PEDLOOK.nite_maid,lines:Y.staff});
   VL.seats(c,[sofa,...la,ot,...sc,wd&&wd.chair].filter(Boolean),.8); VL.seats(c,tabs,.6);
   c.way(); };
@@ -982,7 +1194,7 @@ NITE.hotel6=c=>{ const {x0,x1,z0,z1}=c,f=c.floor,h=c.hour,Y=NITE.SAY.hotel,k=c.c
   const ch2=c.tryPut('sofa',x1-1.6,z1-.95,PI,{n:2,col:0x6a1f4a}); VL.bath(c,cv.nook,{shower:false,lines:Y.bath});
   // ---- people
   const ST=STORY.done;
-  if(bar&&open) VL.behind(c,bar,{role:'Barman',label:'Talk to Teodor',look:PEDLOOK.nite_conc,menu:NITE.belMenu(c)}); else if(bar&&h>=11&&h<17) VL.behind(c,bar,{role:'Barman',look:PEDLOOK.nite_waiter,lines:Y.barback,pose:'work'});
+  if(bar&&open) VL.behind(c,bar,{role:'Barman',label:'Talk to Teodor',look:PEDLOOK.nite_barman,menu:NITE.belMenu(c)}); else if(bar&&h>=11&&h<17) VL.behind(c,bar,{role:'Barman',look:PEDLOOK.nite_waiter,lines:Y.barback,pose:'work'});
   if(pb&&h>=19&&h<24) c.sit(pb,0,{role:'Pianist',look:PEDLOOK.nite_conc,lines:Y.pianist,poseFn:(P,q)=>{ poseSit(P); NITE.count(P,q); }});
   if(sing&&pn){ const [x,z]=c.at(pn,1.25,-.2); if(c.canStand(x,z)) c.npc({x,z,yaw:pn.yaw+PI/2,role:'Dame Celestine',label:'Talk to Dame Celestine',look:PEDLOOK.nite_soprano,lines:Y.soprano}); }
   if(open&&h>=18||h<1){ const p=VL.spot(c,bel,[x0+4,z0+1,xb-3,z1-1]); if(p&&cap()) c.npc({x:p[0],z:p[1],yaw:c.rr(-PI,PI),role:'Waiter',look:PEDLOOK.nite_waiter,lines:Y.waiter}); }
@@ -995,7 +1207,7 @@ NITE.hotel6=c=>{ const {x0,x1,z0,z1}=c,f=c.floor,h=c.hour,Y=NITE.SAY.hotel,k=c.c
   if(!sing){ if(h>=23||h<9){ if(bed) c.sit(bed,0,{role:'Dame Celestine',label:'Talk to Dame Celestine',look:PEDLOOK.nite_soprano,lines:Y.diva,pose:'lie'}); }
     else if(h>=17&&sb) c.sit(sb,0,{role:'Dame Celestine',label:'Talk to Dame Celestine',look:PEDLOOK.nite_soprano,lines:Y.soprano});
     else if(so) c.sit(so,1,{role:'Dame Celestine',label:'Talk to Dame Celestine',look:PEDLOOK.nite_soprano,lines:Y.soprano}); }
-  if(h>=9&&h<21&&sa.length) c.sit(sa[0],0,{role:'Companion',look:PEDLOOK.nite_dresser,lines:Y.companion});
+  if(h>=9&&h<21&&sa.length) c.sit(sa[0],0,{role:'Companion',label:'Talk to Dame Celestine’s companion',look:PEDLOOK.nite_dresser,lines:Y.companion});
   if(h>=7&&h<11){ const p=VL.spot(c,st); if(p) c.npc({x:p[0],z:p[1],yaw:c.rr(-PI,PI),role:'Barman',look:PEDLOOK.nite_waiter,lines:Y.barback,pose:'work'}); }
   VL.seats(c,[...grp.flatMap(g=>g.chairs),...t2.flatMap(t=>t.chairs),...stools,so,...sa,ch2,bed].filter(Boolean),.7);
   c.way(); };

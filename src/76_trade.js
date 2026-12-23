@@ -8,7 +8,9 @@ TRD.sp=(c,list,salt=0)=>list[ihash(c.seed,salt*7+3)%list.length];          // th
 TRD.first=(L,f)=>{ for(const a of L){ const r=f(a); if(r) return r; } return null; };
 TRD.got={};                                                                   // one-off things already given, by building
 // goods for show (VL.goods), but handed over in the trade's own words rather than the island's stock ones
-TRD.goods=(said,rows)=>rows.map(([t,p,d,f])=>VL.buy(t,p,d,f||(()=>pick(said,R))));
+// (the shop's stock lines go round in turn from a random start, so two things bought one after the other never get the same one)
+TRD.cycle=L=>{ let i=floor(R()*L.length); return ()=>L[i=(i+1)%L.length]; };
+TRD.goods=(said,rows)=>{ const cy=new Map(),get=L=>{ if(!cy.has(L)) cy.set(L,TRD.cycle(L)); return cy.get(L); }; return rows.map(([t,p,d,f])=>VL.buy(t,p,d,Array.isArray(f)?get(f):f||get(said))); };   // (f: the row's own line, or its own list to go round)
 
 // ---------------------------------------------------------------- the plan of a shop unit
 // The shop floor at the front; a back room (the workshop or the stock) across the back behind a staff door at the end away
@@ -21,7 +23,7 @@ TRD.plan=(c,o={})=>{ const {x0,x1,z0,z1,W,D}=c,d0=c.doors[0],lx=d0?d0.lx:(x0+x1)
   let bd=o.bd??clamp(D*(o.share??.3),2.4,o.max??4.4); const mf=o.minF??4.4; if(D-bd<mf) bd=max(o.minB??2.0,D-mf);
   const zb=z0+bd,F=c.room(x0,zb,x1,z1,{name:'shop',floor:'plank',wall:'plaster',...(o.front||{})}),ww=1.5,hasWc=o.wc!==false&&W>=(o.wcW??4.8)&&bd>=2.2;
   const BO={name:'back room',floor:'concrete',wall:'grey',light:{kind:'tube',col:'cool',k:1.3},...(o.back||{})}; let B,wc=null;
-  if(hasWc){ B=c.room(sd==='left'?x0:x0+ww,z0,sd==='left'?x1-ww:x1,zb,BO); wc=c.room(sd==='left'?x1-ww:x0,z0,sd==='left'?x1:x0+ww,zb,{name:'WC',floor:'tile',wall:'white',light:{kind:'bulb',col:'soft',k:o.wcK??(BO.light&&BO.light.k<.5?.3:1.0),n:[1,1]}}); c.link(B,wc,{door:true,w:.75}); }   // (its bulb off when the back room's lights are)
+  if(hasWc){ B=c.room(sd==='left'?x0:x0+ww,z0,sd==='left'?x1-ww:x1,zb,BO); wc=c.room(sd==='left'?x1-ww:x0,z0,sd==='left'?x1:x0+ww,zb,{name:'WC',floor:'tile',wall:'white',light:{kind:'bulb',col:'soft',k:o.wcK??(BO.light&&BO.light.k<.5?TRD.OFF:1.0),n:[1,1]}}); c.link(B,wc,{door:true,w:.75}); }   // (its bulb off when the back room's lights are)
   else B=c.room(x0,z0,x1,zb,BO);
   const dx=sd==='left'?x0+.72:x1-.72; c.link(F,B,{at:dx,door:o.doorCol??true,w:.86});
   return {F,B,wc,sd,e,xs:sd==='left'?x0:x1,zb,dx,lx,dw,W,D}; };
@@ -39,12 +41,37 @@ TRD.z0of=(c,P,run,s,zf)=>{ const F=c.R(P.F); if(s===P.sd) return zf+.1; if(!run.
 TRD.backRest=(c,P,run,kind,o={},gap=1.0,n=3)=>{ if(!run.length) return []; const F=c.R(P.F),Lw=F.x1-F.x0,xa=min(...run.map(q=>q.x-q.o.w/2)),xb=max(...run.map(q=>q.x+q.o.w/2)),[fa,fb]=xa-F.x0>F.x1-xb?[0,(xa-gap-F.x0)/Lw]:[(xb+gap-F.x0)/Lw,1];
   return fb-fa>(o.w||1.2)/Lw?c.along(kind,P.F,'back',{gap:.05,from:fa,to:fb,max:n},o):[]; };
 // a free place to stand in front of a piece (d metres out, nudged sideways), or null
-TRD.before=(c,it,d=.5,dxs=[0,.3,-.3,.55,-.55])=>{ if(!it) return null; for(const dd of [d,d+.2,d-.1]) for(const dx of dxs){ const [x,z]=c.at(it,dx,(it.o.d??it.F.d??.5)/2+dd); if(c.canStand(x,z,.26)) return [x,z]; } return null; };
+// (apart: also clear of the uses by that much, see TRD.clear)
+TRD.before=(c,it,d=.5,dxs=[0,.3,-.3,.55,-.55],apart=0,ok=null)=>{ if(!it) return null; for(const dd of [d,d+.2,d-.1]) for(const dx of dxs){ const [x,z]=c.at(it,dx,(it.o.d??it.F.d??.5)/2+dd); if(c.canStand(x,z,.26)&&(!apart||TRD.clear(c,x,z,apart))&&(!ok||ok(x,z))) return [x,z]; } return null; };
+// someone browsing at a piece leaves room to get past behind them (else two of them back to back, or one in a narrow aisle, wall it off)
+TRD.passable=(c,x,z,it)=>{ const sx=sin(it.yaw),sz=cos(it.yaw); return [.5,.62,.75].some(d=>c.canWalk(x+sx*d,z+sz*d,.22)); };
+// clear of the things you can use: no use but a seat within d metres and nobody already standing there. Whoever stands on top of
+// a use wins the prompt from it, so customers keep to the gaps between the uses (which are all made before the people)
+TRD.clear=(c,x,z,d=.85)=>!c.uses.some(u=>!u.seat&&hypot(u.x-x,u.z-z)<d)&&!c.npcs.some(q=>hypot(q.x-x,q.z-z)<.6)&&TRD.talkable(c,x,z);
+// and somewhere to talk to them from: floor you can get to from the door (the engine's walk grid, kept while no furniture comes or goes),
+// 0.6 or 0.85 m from x,z, where facing them they beat every use in reach at the prompt (the engine's own pickScore; a use wins a tie).
+// Else, in a pocket behind a counter or tucked behind a use, they are the audit's "can never be picked"
+TRD.reach=c=>{ const k=c.items.length,l=c.items[k-1],q=c._trdR; if(q&&q.k===k&&q.l===l) return q; const {g,R}=c.reachAll(); return c._trdR={k,l,g,R}; };
+TRD.talkable=(c,x,z)=>{ const {g,R}=TRD.reach(c),on=(px,pz)=>{ const i=floor((px-g.X0)/g.S),j=floor((pz-g.Z0)/g.S); return i>=0&&j>=0&&i<g.nx&&j<g.nz&&R[j*g.nx+i]; };
+  for(const r of [.6,.85]) for(let k=0;k<12;k++){ const a=k*TAU/12,px=x+sin(a)*r,pz=z+cos(a)*r; if(!on(px,pz)||!c.canWalk(px,pz,.22)) continue; const fx=(x-px)/r,fz=(z-pz)/r,su=pickScore(r,x-px,z-pz,fx,fz,false);
+    if(!c.uses.some(u=>{ if(u.seat) return false; const ex=u.x-px,ez=u.z-pz,e=hypot(ex,ez); return e<=(u.r||1.25)&&pickScore(e,ex,ez,fx,fz,false)<=su; })) return true; } return false; };
 // customers browsing: standing in front of some of these pieces, facing them
-TRD.browse=(c,items,n,o)=>{ const out=[],L=items.filter(Boolean); for(let i=0;i<L.length&&out.length<n;i++){ const it=L[(i+c.ri(0,L.length-1))%L.length],p=TRD.before(c,it,.48); if(!p) continue; const q=typeof o==='function'?o(out.length):o;
-  out.push(c.npc({role:'Customer',pose:'stand',...q,x:p[0],z:p[1],yaw:atan2(it.x-p[0],it.z-p[1])+c.rr(-.25,.25)})); } return out; };
-// a short queue in front of the till (lx: the till along the counter)
-TRD.queue=(c,it,lx,n,o)=>{ const out=[]; if(!it) return out; for(let i=0;i<n;i++){ const [x,z]=c.at(it,lx+c.rr(-.12,.12),(it.o.d??.6)/2+.55+i*.72); if(!c.canStand(x,z,.26)) break; out.push(c.npc({role:'Customer',pose:'stand',...(typeof o==='function'?o(i):o),x,z,yaw:it.yaw+PI})); } return out; };
+// (in the gaps between the uses; still short, as in a narrow shop where every piece has its use in front of it, a step further back)
+// (each customer opens with a line nobody else in the shop is already saying: their lines turned round to start at a fresh one)
+TRD.fresh=(c,L)=>{ if(!Array.isArray(L)||L.length<2) return L; const used=new Set(c.npcs.map(q=>Array.isArray(q.lines)?q.lines[0]:null)),k0=floor(R()*L.length); for(let j=0;j<L.length;j++){ const k=(k0+j)%L.length,T=k?L.slice(k).concat(L.slice(0,k)):L; if(!used.has(T[0])) return T; } return L; };
+// (and they say that line first, then go round in order: left to itself, talking starts each person at a random line, so two customers sharing a pool could still open alike)
+TRD.say=p=>{ const L=p.lines; if(!L||!L.length) return; p.li=((p.li??-1)+1)%L.length; const s=typeof L[p.li]==='function'?L[p.li]():L[p.li]; UI.say(p.role||'',s,3400); };
+TRD.who=(c,q)=>q&&Array.isArray(q.lines)&&q.lines.length>1&&!q.menu&&!q.talk?{...q,lines:TRD.fresh(c,q.lines),talk:TRD.say}:q;
+TRD.browse=(c,items,n,o)=>{ const out=[],L=items.filter(Boolean),put=(it,p)=>{ const q=typeof o==='function'?o(out.length):o; out.push(c.npc({role:'Customer',pose:'stand',...TRD.who(c,q),x:p[0],z:p[1],yaw:atan2(it.x-p[0],it.z-p[1])+c.rr(-.25,.25)})); };
+  for(let i=0;i<L.length&&out.length<n;i++){ const it=L[(i+c.ri(0,L.length-1))%L.length],w=it.o.w??it.F.w??1,ok=(x,z)=>TRD.passable(c,x,z,it),p=TRD.before(c,it,.48,[0,.3,-.3,.55,-.55,w/2,-w/2,w/2+.3,-w/2-.3],.85,ok); if(p) put(it,p); }
+  for(let i=0;i<L.length&&out.length<n;i++){ const it=L[i],w=it.o.w??it.F.w??1,ok=(x,z)=>TRD.passable(c,x,z,it),p=TRD.before(c,it,.48,[w/2+.3,-w/2-.3,.55,-.55,w/2,-w/2],.62,ok)||TRD.before(c,it,.9,[.55,-.55,0,w/2,-w/2,.3,-.3],.62,ok); if(p) put(it,p); }
+  return out; };
+// a short queue at a counter (lx: the till along it), in the nearest lane along the counter that keeps clear of the uses on it;
+// with none, waiting a step back from the till
+TRD.queue=(c,it,lx,n,o)=>{ const out=[]; if(!it) return out; const hd=(it.o.d??.6)/2,w=it.o.w??1,ok=(x,z,d)=>c.canStand(x,z,.26)&&TRD.clear(c,x,z,d); let z0=hd+.55;
+  let lane; for(const d of [.8,.62]){ lane=[0,.85,-.85,.6,-.6,1.1,-1.1].map(a=>lx+a).find(x=>abs(x)<=w/2+.4&&ok(...c.at(it,x,z0),d)); if(lane!==undefined) break; }
+  if(lane===undefined&&ok(...c.at(it,lx,hd+1.05),.5)){ lane=lx; z0=hd+1.05; } if(lane===undefined) return out;
+  for(let i=0;i<n;i++){ const [x,z]=c.at(it,lane+c.rr(-.04,.04),z0+i*.72); if(!ok(x,z,.5)) break; const q=typeof o==='function'?o(i):o; out.push(c.npc({role:'Customer',pose:'stand',...TRD.who(c,q),x,z,yaw:it.yaw+PI})); } return out; };
 // something standing on top of a piece (a till, a machine, a radio): put at local px,pz on it, at its height
 TRD.on=(c,it,kind,px,pz,o={})=>{ if(!it) return null; const [x,z]=c.at(it,px,pz); return c.put(kind,x,z,it.yaw+(o.turn||0),{...o,y:(it.o.h??it.F.h??1)+(o.dy||0)}); };
 // a use on the customer's side of a counter piece, at local px along it
@@ -53,6 +80,10 @@ TRD.over=(c,it,px,label,lines,o={})=>{ if(!it) return null; const [x,z]=c.at(it,
 // (uo.apart: not within that many metres of a use already there, so that it is never the one that loses at the prompt)
 TRD.hangLook=(c,kind,room,tries,y,o,label,lines,uo={})=>{ const {apart,...lo}=uo; for(const [s,t] of tries){ const it=c.hang(kind,room,s,t,y,o); if(!it) continue; const p=[.55,.85].map(d=>VL.front(c,it,d)).find(([x,z])=>c.canWalk(x,z,.22));
   if(!p||apart&&c.uses.some(u=>hypot(u.x-p[0],u.z-p[1])<apart)){ c.drop(it); continue; } if(label) VL.look(c,p[0],p[1],label,lines,{it,r:1.3,...lo}); return it; } return null; };
+// a look use at the first of these spots round a piece (its own [dx,dz]) that you can stand at, clear of the other uses and of the places
+// in o.avoid (seats someone may sit in: a person there always wins the prompt); else the first you can stand at
+TRD.lookSpot=(c,it,label,lines,offs,o={})=>{ if(!it) return null; const {avoid=[],...lo}=o,P=offs.map(([dx,dz])=>c.at(it,dx,dz)),walk=([x,z])=>c.canWalk(x,z,.22);
+  const p=P.find(q=>walk(q)&&!c.uses.some(u=>hypot(u.x-q[0],u.z-q[1])<.8)&&!avoid.some(a=>hypot(a[0]-q[0],a[1]-q[1])<.75))||P.find(walk)||P[0]; return VL.look(c,p[0],p[1],label,lines,{it,...lo}); };
 // a few pieces along the walls of a room from a list of [side, t] tries (stops at n)
 TRD.walls=(c,kind,room,tries,o={},n=1)=>{ const out=[]; for(const [s,t] of tries){ if(out.length>=n) break; const it=c.fit(kind,room,s,t,typeof o==='function'?o(out.length):o); if(it) out.push(it); } return out; };
 // shelving down a side wall of the shop floor, from just in front of the counter (za) to short of the street (zb)
@@ -78,11 +109,17 @@ TRD.window=(c,room,kind,o={},max=2)=>{ const out=[],d0=c.doors[0]; if(!d0) retur
 TRD.underWin=(c,P,zf,kind,o,hmax=.72,hmin=.44,n=3)=>{ const F=c.R(P.F),out=[],w=o.w||1,L=F.z1-F.z0; for(const s of ['left','right']){ const hs=c.holesOn(P.F,s).holes.filter(q=>q.v0>.1); if(!hs.length) continue;
   const h=min(hmax,min(...hs.map(q=>q.v0))+.2); if(h<hmin) continue; const X=s==='left'?F.x0:F.x1,ta=VL.tOf(c,P.F,s,X,zf+.1),tb=VL.tOf(c,P.F,s,X,F.z1-.3); let k=0;
   for(let t=min(ta,tb)+(w/2+.1)/L;t<=max(ta,tb)-(w/2+.1)/L&&k<n;t+=.25/L){ const it=c.fit(kind,P.F,s,t,{...o,h}); if(it){ out.push(it); k++; t+=(w+.2)/L; } } } return out; };
-// the light in a room by the state of the shop: open, someone about (staff before or after hours), shut
-TRD.k=(on,staff,k=1.35)=>on?k:staff?k*.6:k*.22;
+// the light in a room by the state of the shop: open, someone about (staff before or after hours), shut (switched off: only the
+// glow of the street and a fridge or two, so that after dark a shut shop reads as shut)
+TRD.OFF=.05;
+TRD.k=(on,staff,k=1.35)=>on?k:staff?k*.6:TRD.OFF;
+// out of hours the lights are on only where somebody is working: a room with nobody in it is dark (its WC with it)
+TRD.lightsFollow=c=>{ if(c.isOpen) return; const who=new Set(c.npcs.map(q=>c.roomAt(q.x,q.z)?.id)); for(const r of c.rooms) if(r.light&&(r.light.k??1.5)>=.45&&!who.has(r.id)) r.light={...r.light,k:TRD.OFF}; };
 // someone at work at a piece (standing in front of it, facing it); null when there is no floor there
 TRD.worker=(c,it,o,d=.42,dxs=[0,.25,-.25])=>{ if(!it) return null; const p=TRD.before(c,it,d,dxs); if(!p) return null; return c.npc({pose:'work',...o,x:p[0],z:p[1],yaw:it.yaw+PI}); };
 // a person somewhere free in a room (an area within it), facing yaw (or any way)
+// one of each of these on the walls (VL.decor picks with replacement, and a small room with two clocks looks like a mistake); then perhaps a plant
+TRD.hangs=(c,room,kinds,o={})=>{ for(const k of kinds) VL.decor(c,room,{n:1,hang:[k],plant:false}); if(o.plant) VL.decor(c,room,{n:0,plant:true,plantP:o.plantP}); };
 TRD.someone=(c,room,o,area)=>{ const p=VL.spot(c,room,area); if(!p) return null; return c.npc({pose:'stand',yaw:c.rr(-PI,PI),...o,x:p[0],z:p[1]}); };
 // a disc on a horizontal axis (along x, or along z with az): a grinding wheel, a dial, a reel
 TRD.disc=(m,x,y,z,r,t,n,M,az=false)=>{ const P=(u,a)=>az?[x+r*cos(a),y+r*sin(a),z+u]:[x+u,y+r*cos(a),z+r*sin(a)]; m.tube(az?[x,y,z-t/2]:[x-t/2,y,z],az?[x,y,z+t/2]:[x+t/2,y,z],r,n,M);
@@ -102,23 +139,26 @@ Object.assign(PEDLOOK,{
   // customers: dressed for going to the shops (sleeves, something on the legs, a coat as often as not, in a sober colour)
   trd_civvy:()=>makeLook({top:pick(TRD.TOPS,R),acc:pick([0x2b2b2d,0x3d4d6a,0x4a4136,0x2f4a3a,0x5a4a6a,0x6b4a35,0x5a2f2a,0x8a7a63],R),wear:pick(TRD.WEAR,R)}),
   trd_cutler:()=>makeLook({top:0xe9e4d8,bot:0x2b2b2d,shoe:0x15130f,acc:pick([0x243a30,0x2a2a2e,0x3a2a24],R),wear:['trouser','jacket','sleeve',R()<.6?'hairS':'bun'],s:rr(.96,1.04,R)}),
-  trd_apprentice:()=>makeLook({top:pick([0x6a6458,0x3f4a52,0x5a4a3a],R),bot:0x2e3440,shoe:0x1b1817,acc:0x4a3c30,wear:['trouser','sleeve',R()<.5?'cap':'hairS']}),
+  trd_apprentice:()=>makeLook({top:pick([0x6a6458,0x3f4a52,0x5a4a3a],R),bot:0x2e3440,shoe:0x1b1817,acc:0x4a3c30,wear:['trouser','waist','sleeve',R()<.5?'cap':'hairS']}),   // in a leather apron
+  // tradesmen in for nails and timber: work jackets, a beanie or a cap (customers, so no apron)
+  trd_trades:()=>makeLook({top:pick([0x5a6a4a,0x3f4a52,0x7a5a3a,0x8a3f2a,0x6a6458],R),bot:pick([0x3a3f46,0x4a4136,0x2e3440],R),shoe:0x2a2320,acc:pick([0x2b2b2d,0x3a3f46,0x4a3c30,0x2f4a3a],R),wear:pick([['trouser','sleeve','jacket','beanie'],['trouser','sleeve','cap'],['trouser','sleeve','jacket','hairS']],R)}),
 });
 
 // ================================================================ knives: a cutler's. Blades under glass, the big wheel, the grinding shop
 FURN.trd_knifecase={w:1.3,d:.6,h:1.0,front:.6,build(m,o,it,c){ const w=o.w||1.3,d=o.d||.6,W=fc(o.col||FM.walnut),r=rg(c),G=fc(o.baize||0x1f4a38),y=.84,hw=w/2,hd=d/2;
   m.box(0,0,0,hw,y,hd,W,0,31); for(const s of [-1,1]) m.box(0,.1,s*(hd+.001),hw-.05,y-.2,.004,fc(mulc(W.c,.8)),0,s>0?1:2); m.box(0,y,0,hw-.015,.006,hd-.015,G,0,16);
   const n=max(2,floor((w-.12)/.16)); for(let i=0;i<n;i++) for(const z of [-.25,-.0]){ if(r()<.1) continue; TRD.knife(m,-hw+.06+(i+.5)*(w-.12)/n,y+.008,z,(r()-.5)*.2,.08+r()*.09,r); }
-  // the glass is only its chrome frame (the glass itself would hide the blades)
+  // the glass: a clear lid, front, back and ends in a chrome frame
   for(const s of [-1,1]){ m.box(0,y+.13,s*(hd-.008),hw,.012,.008,FM.chrome,0,63); m.box(s*(hw-.008),y+.13,0,.008,.012,hd,FM.chrome,0,63); m.box(0,y,s*(hd-.006),hw,.012,.006,FM.chrome,0,63); }
   for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]) m.box(a*(hw-.008),y,b*(hd-.008),.008,.142,.008,FM.chrome,0,15);
-  if(o.card!==false){ m.q([-.07,y+.008,hd-.06],[.07,y+.008,hd-.06],[.07,y+.07,hd-.1],[-.07,y+.07,hd-.1],FM.paper); } },light:()=>[[0,0,.98,.12,'cool',.7]]};
-// a tall cabinet: knives standing in slotted racks on three shelves against green baize, behind a framed glass door (left open)
+  m.box(0,y+.138,0,hw-.008,.004,hd-.008,FM.clear,0,63); for(const s of [-1,1]){ m.box(0,y+.012,s*(hd-.008),hw-.012,.118,.003,FM.clear,0,3); m.box(s*(hw-.008),y+.012,0,.003,.118,hd-.012,FM.clear,0,12); }
+  if(o.card!==false){ m.q([-.07,y+.008,hd-.06],[.07,y+.008,hd-.06],[.07,y+.07,hd-.1],[-.07,y+.07,hd-.1],FM.paper); } },light:o=>o.on===false?[]:[[0,0,.98,.12,'cool',.7]]};
+// a tall cabinet: knives standing in slotted racks on three shelves against green baize, behind a brass-framed glass door
 FURN.trd_knifecab={w:.9,d:.4,h:1.9,front:.45,build(m,o,it,c){ const w=o.w||.9,W=fc(o.col||FM.walnut),r=rg(c),hw=w/2;
   m.box(0,0,0,hw,.8,.2,W); m.box(0,.8,-.17,hw,1.08,.03,W); for(const s of [-1,1]) m.box(s*(hw-.02),.8,0,.02,1.08,.2,W); m.box(0,1.88,0,hw,.02,.2,W,0,63); m.box(0,.82,-.139,hw-.04,1.04,.002,fc(0x1f4a38),0,1);
   for(let i=0;i<3;i++){ const y=.82+i*.35; m.box(0,y,0,hw-.04,.012,.18,FM.pale,0,16); m.box(0,y+.012,-.06,hw-.06,.05,.03,FM.dark);
     for(let x=-hw+.1;x<hw-.08;x+=.075+r()*.04){ if(r()<.1) continue; const L=.12+r()*.1; m.box(x,y+.062,-.06,.01,.05,.008,fc([0x2a1a12,0x6b4630,0x1c1c1e,0xc9b28a][floor(r()*4)])); m.box(x,y+.112,-.06,.013+r()*.006,L,.002,FM.chrome,0,15); } }
-  const B=FM.brass; for(const [x,hx] of [[-hw+.03,.012],[hw-.03,.012]]) m.box(x,.82,.205,hx,1.04,.008,B,0,15); m.box(0,.82,.205,hw-.03,.012,.008,B,0,31); m.box(0,1.85,.205,hw-.03,.012,.008,B,0,31);
+  const B=FM.brass; for(const [x,hx] of [[-hw+.03,.012],[hw-.03,.012]]) m.box(x,.82,.205,hx,1.04,.008,B,0,15); m.box(0,.82,.205,hw-.03,.012,.008,B,0,31); m.box(0,1.85,.205,hw-.03,.012,.008,B,0,31); m.box(0,.832,.205,hw-.042,1.018,.002,FM.clear,0,3);
   m.box(hw-.08,1.25,.215,.008,.12,.01,B,0,63); m.box(0,.1,.201,hw-.05,.62,.004,fc(mulc(W.c,.85)),0,1); m.box(0,.72,.202,.03,.02,.006,B,0,1); }};
 // knives hanging on magnetic strips on a walnut board (hang it)
 FURN.trd_knifewall={w:1.4,d:.05,h:.9,col:false,build(m,o,it,c){ const w=o.w||1.4,h=o.h||.9,r=rg(c),W=fc(o.col||FM.walnut); m.box(0,0,-.01,w/2,h,.014,W,0,63);
@@ -189,10 +229,10 @@ FURN.trd_blocks={w:1.2,d:.7,h:.85,front:.45,build(m,o,it,c){ const w=o.w||1.2,d=
 VEN.knives={name:'Good Knives',door:'the cutler’s',ex:.8,hours:VL.open(9,18),busy:VL.busy.shop,build(c){
   const open=c.isOpen,h=c.hour,late=!open&&h>=18&&h<21,early=!open&&h>=8&&h<9,staff=late||early,{W,D}=c;
   const wall=TRD.sp(c,['green','oxblood','navy','cream'],2),P=TRD.plan(c,{share:.28,max:4.0,front:{name:'shop',floor:TRD.sp(c,['dark','oak','plank'],3),wall,light:{kind:'spot',col:'warm',k:TRD.k(open,staff,1.45),n:[clamp(round(W/2.2),1,4),clamp(round((D*.72)/2.4),2,4)]}},
-    back:{name:'grinding shop',floor:'concrete',wall:TRD.sp(c,['brick','grey','slate'],5),light:{kind:'tube',col:'cool',k:open?1.4:early?.8:.25}}}),F=c.R(P.F),wood=TRD.sp(c,[FM.walnut,FM.dark,FM.oak],4);
+    back:{name:'grinding shop',floor:'concrete',wall:TRD.sp(c,['brick','grey','slate'],5),light:{kind:'tube',col:'cool',k:open?1.4:early?.8:TRD.OFF}}}),F=c.R(P.F),wood=TRD.sp(c,[FM.walnut,FM.dark,FM.oak],4);
   // the counter: glass cases of blades from the far wall, the till at the staff end
-  const room=W-1.05-.1,nc=clamp(floor((room-1.1)/1.3),1,4),parts=W>=3.7?[...Array(nc)].map(()=>({kind:'trd_knifecase',w:1.3,col:wood})).concat([{kind:'counter',w:1.1,col:wood,top:FM.dark,till:0,stuff:false}])
-    :[{kind:'trd_knifecase',w:clamp(room-.72,.8,1.3),col:wood},{kind:'counter',w:.7,col:wood,top:FM.dark,till:0,stuff:false}];
+  const room=W-1.05-.1,nc=clamp(floor((room-1.1)/1.3),1,4),parts=W>=3.7?[...Array(nc)].map(()=>({kind:'trd_knifecase',w:1.3,col:wood,on:open||staff})).concat([{kind:'counter',w:1.1,col:wood,top:FM.dark,till:0,stuff:false}])
+    :[{kind:'trd_knifecase',w:clamp(room-.72,.8,1.3),col:wood,on:open||staff},{kind:'counter',w:.7,col:wood,top:FM.dark,till:0,stuff:false}];
   const run=TRD.run(c,P,parts,{back:1.2}),till=run.find(q=>q.kind==='counter')||null,cases=run.filter(q=>q.kind==='trd_knifecase'),cz=run.length?run[0].z:F.z0+1.6,zf=cz+.3+.75;
   // behind it: knives on the wall
   const wb=[]; for(const t of P.sd==='left'?[.62,.88,.38,.15]:[.38,.12,.62,.85]){ if(wb.length>=clamp(floor(W/3),1,3)) break; const it=c.hang(wb.length%2?'trd_shears':'trd_knifewall',P.F,'back',t,1.15,{w:min(1.3,W*.3),col:wood}); if(it) wb.push(it); }
@@ -209,20 +249,20 @@ VEN.knives={name:'Good Knives',door:'the cutler’s',ex:.8,hours:VL.open(9,18),b
   const sw=[]; if(W<3.7){ const X=os==='left'?F.x0:F.x1; for(let z=zf+.7;z<zfr-.6&&sw.length<3;z+=.35){ const it=c.hang(sw.length%2?'trd_shears':'trd_knifewall',P.F,os,VL.tOf(c,P.F,os,X,z),1.2,{w:1.0,col:wood}); if(it){ sw.push(it); z+=1.0; } } }
   // islands in a wider shop: a case of the good knives, a table of blocks and boards; a bench to wait on by the wheel
   const isl=[],mz=(zf+F.z1-1.6)/2+.2,cx=(F.x0+F.x1)/2;
-  if(W>=5.4&&F.z1-zf>4.2){ if(W>=7.2){ isl.push(c.tryPut('trd_knifecase',cx-1.0,mz,0,{w:1.3,col:wood,keep:true})); isl.push(c.tryPut('trd_blocks',cx+1.0,mz,0,{w:1.2,col:wood,keep:true})); }
-    else isl.push(c.tryPut(TRD.sp(c,['trd_knifecase','trd_blocks'],6),cx,mz,0,{w:1.25,col:wood,keep:true})); }
+  if(W>=5.4&&F.z1-zf>4.2){ if(W>=7.2){ isl.push(c.tryPut('trd_knifecase',cx-1.0,mz,0,{w:1.3,col:wood,keep:true,on:open||staff})); isl.push(c.tryPut('trd_blocks',cx+1.0,mz,0,{w:1.2,col:wood,keep:true})); }
+    else isl.push(c.tryPut(TRD.sp(c,['trd_knifecase','trd_blocks'],6),cx,mz,0,{w:1.25,col:wood,keep:true,on:open||staff})); }
   const bench=wheel&&W>=4.4?TRD.first([[ws,zf+1.55],[ws,zf+2.0]],([s,z])=>c.fit('bench',P.F,s,VL.tOf(c,P.F,s,s==='left'?F.x0:F.x1,z+.6),{w:1.2,col:wood})):null;
   const wins=TRD.window(c,P.F,'trd_knifewin',{w:1.1,col:wood},2);
   if(!wheel) wheel=VL.wall(c,'trd_whetstone',P.F,[fs,os],{},[.5,.3,.7]);
   // what you can press E at
   const isle=isl.find(q=>q&&q.kind==='trd_knifecase'),tab=isl.find(q=>q&&q.kind==='trd_blocks');
-  if(cases.length) TRD.over(c,cases[0],0,'Look at the knives',TRD.KN.cases); if(isle) VL.lookAt(c,isle,'Look at the knives',TRD.KN.cases.slice().reverse(),{d:.5});
+  if(cases.length) TRD.over(c,cases[0],0,'Look at the knives',TRD.KN.cases); if(isle) VL.lookAt(c,isle,'Look in the display case',TRD.KN.cases.slice().reverse(),{d:.5});
   if(cabs.length) VL.lookAt(c,cabs[0],'Look in the cabinet',TRD.KN.cab,{d:.5}); if(tab) VL.lookAt(c,tab,'Look at the knife blocks',TRD.KN.blocks,{d:.45});
   if(chests.length) VL.lookAt(c,chests[0],'Open a drawer',TRD.KN.drawer,{d:.45,sfx:'click'});
   if(wheel) VL.on(c,wheel,open?'Have something sharpened · $4':'Look at the wheel',open?{act:()=>price(4,TRD.knSharpen(c,wheel))}:{act:()=>UI.say('',pick(TRD.KN.wheel,R),3800)});
   if(till){ TRD.over(c,till,0,'Read the sign by the till',TRD.KN.sign); TRD.on(c,till,'trd_papertest',P.sd==='left'?.14:-.14,-.05,{}); TRD.over(c,till,P.sd==='left'?.34:-.34,'Test an edge on the paper',TRD.KN.paper,{sfx:'click'}); }
   if(wb.length&&cases.length>1) TRD.over(c,cases[1],0,'Look at the knives on the wall',TRD.KN.wall); else if(sw.length) VL.lookAt(c,sw[0],'Look at the knives on the wall',TRD.KN.wall,{d:.5});
-  VL.decor(c,P.F,{n:W>=5?2:1,hang:['clock','picture'],plant:false});
+  TRD.hangs(c,P.F,W>=5?['clock','picture']:[c.pick(['clock','picture'])]);
   // the grinding shop: a bench under a tool wall, the grinder, shelves of boxes, a bucket of handles
   const B=P.B,RB=c.R(B),bw=min(2,RB.x1-RB.x0-1.7),bench2=bw>=1.0?VL.wall(c,'workbench',B,['back','left','right'],{w:bw},[.5,.3,.7]):null; if(bench2) VL.above(c,bench2,'toolwall',1.05,{w:min(1.6,bench2.o.w-.2)});
   const grind=VL.wall(c,'trd_grinder',B,['left','right','back','front'],{},[.5,.3,.7,.15,.85]); if(grind) VL.lookAt(c,grind,'Look at the grinder',TRD.KN.grinder,{d:.5});
@@ -233,10 +273,11 @@ VEN.knives={name:'Good Knives',door:'the cutler’s',ex:.8,hours:VL.open(9,18),b
   const cutler={role:'Cutler',dress:'trd_cutler'};
   if(open){ const ct=till||cases[0]; const p=ct?VL.behind(c,ct,{...cutler,menu:TRD.knMenu(c,wheel),verb:'Buy from',lines:TRD.KN.cutler}):null; if(!p&&ct) VL.on(c,ct,'Buy a knife',{menu:TRD.knMenu(c,wheel)});
     const n=VL.count(c,W>=6?4:3); TRD.browse(c,[...cases,...isl,...cabs,...chests,...wins,...uw],n,i=>({dress:'trd_civvy',lines:i%2?TRD.KN.cust:TRD.KN.cust.slice().reverse()}));
-    if(c.busy>.5&&till) TRD.queue(c,till,0,1,{dress:'trd_civvy',lines:TRD.KN.cust.slice(2)});
+    if(c.busy>.5&&till) TRD.queue(c,till,0,1,{dress:'trd_civvy',lines:TRD.KN.cust});
     if(bench&&c.chance(.6)) c.sit(bench,0,{role:'Customer',dress:'trd_civvy',lines:TRD.KN.wait});
     if(h>=9.5&&h<17.5) TRD.worker(c,grind||bench2,{role:'Apprentice',dress:'trd_apprentice',lines:TRD.KN.appr,poseFn:TRD.grindPose}); }
   else if(staff){ const ct=till||cases[0]; if(ct){ VL.behind(c,ct,{...cutler,pose:'work',lines:TRD.KN.shut}); if(late&&till) TRD.books(c,till,P.sd==='left'?-.1:.1); } }
+  TRD.lightsFollow(c);
 }};
 // hands held forward to a wheel, the head down over the work
 TRD.grindPose=(P,q)=>{ poseIdle(P,GAME.t+q.off*20); P.la=P.ra=-1.0; P.lf=P.rf=-1.0+.08*sin(GAME.t*7+q.off); P.las=P.ras=.25; P.hx=.25; P.tx=.12; };
@@ -281,8 +322,8 @@ FURN.trd_theatre={w:1.6,d:.8,h:.92,front:.6,build(m,o,it,c){ const w=o.w||1.6,r=
   m.tube([.12,y+.3,.1],[.02,y+.48,.22],.004,3,FM.steel); m.tube([.15,y+.25,-.12],[.3,y+.1,-.3],.004,3,FM.steel);
   m.box(-hw+.2,y,.22,.12,.01,.08,FM.steel,0,63); for(let i=0;i<3;i++) m.box(-hw+.14+i*.05,y+.01,.22,.008,.006,.06,FM.chrome,i*.3,63); m.cyl(-hw+.4,y,.25,.03,.03,.04,8,fc(0xa8402c));
   m.box(hw-.05,0,-.3,.04,1.9,.04,FM.chrome); m.box(hw-.3,1.9,-.3,.27,.03,.025,FM.chrome,0,63); m.box(hw-.28,1.9,-.15,.025,.03,.16,FM.chrome,0,63);
-  m.cyl(hw-.3,1.62,0,.2,.08,.22,12,FM.lgrey,false); m.cyl(hw-.3,1.62,0,.19,.19,.0,12,{c:[1,.98,.9],m:MAT.GLOW,p:30}); m.box(hw-.3,1.84,0,.02,.06,.02,FM.chrome); },
-  light:o=>[[(o.w||1.6)/2-.3,0,1.6,.5,'cold',1.6]]};
+  m.cyl(hw-.3,1.62,0,.2,.08,.22,12,FM.lgrey,false); m.cyl(hw-.3,1.62,0,.19,.19,.0,12,o.on===false?fc(0xd8d6cf):{c:[1,.98,.9],m:MAT.GLOW,p:30}); m.box(hw-.3,1.84,0,.02,.06,.02,FM.chrome); },
+  light:o=>o.on===false?[]:[[(o.w||1.6)/2-.3,0,1.6,.5,'cold',1.6]]};
 // a little iron cot for one patient: an umbrella tucked in under a blanket, its handle on the pillow, its chart on the foot rail.
 // Its head goes to the wall (back), the foot (front) faces the ward
 FURN.trd_umbcot={w:.6,d:1.15,h:.62,front:.4,build(m,o,it,c){ const r=rg(c),I=fc(0xe8e4dc,'GLOSS',{a:.3}),hd=.575,col=TRD.UMB[floor(r()*TRD.UMB.length)];
@@ -327,15 +368,15 @@ TRD.lolly=()=>{ if(PL.hp>=100){ UI.say('Nurse','Go on, have one. Lemon. You’re
 VEN.umbrellas={name:'Umbrella Hospital',door:'the Umbrella Hospital',ex:.8,hours:VL.open(9,17.5),busy:VL.busy.shop,build(c){
   const open=c.isOpen,h=c.hour,late=!open&&h>=17.5&&h<21,early=!open&&h>=8.5&&h<9,staff=late||early,{W,D,H}=c;
   const P=TRD.plan(c,{share:.34,max:4.6,minB:2.4,minF:4.2,front:{name:'admissions',floor:TRD.sp(c,['lino','checker','tile'],2),wall:TRD.sp(c,['clinic','mint','sky'],3),light:{kind:'panel',col:'neutral',k:TRD.k(open,staff,1.5)}},
-    back:{name:'ward',floor:'ward',wall:'clinic',light:{kind:'panel',col:'soft',k:open?1.2:late?.75:.18}}}),F=c.R(P.F),RB=c.R(P.B);
+    back:{name:'ward',floor:'ward',wall:'clinic',light:{kind:'panel',col:'soft',k:open?1.2:late?.75:TRD.OFF}}}),F=c.R(P.F),RB=c.R(P.B);
   // the admissions desk across the back, the lollies on it, ADMISSIONS over it
   const dw=clamp(W*.42,1.2,2.2),wide=W-1.05-dw>=1.9,run=TRD.run(c,P,[{kind:'counter',w:dw,col:FM.white,top:FM.lgrey,panels:true,till:P.sd==='left'?dw/2-.4:.4-dw/2,stuff:false}],{back:1.15,from:wide?'staff':''}),desk=run[0]||null;
   if(desk){ VL.above(c,desk,'sign',1.95,{w:min(1.4,desk.o.w),h:.3,col:0x2f6f6b,ink:0xf4efe6}); TRD.on(c,desk,'trd_lollies',P.sd==='left'?.3-desk.o.w/2+.2:desk.o.w/2-.3,-.05,{}); }
   const zf=(desk?desk.z:F.z0+1.5)+.3+.7,fs=P.sd==='left'?'right':'left',os=P.sd;
   // the theatre: against a side wall near the back, or in the ward if the shop floor is too narrow
-  let th=wide&&desk?TRD.first(P.sd==='left'?[.75,.85,.65]:[.25,.15,.35],t=>c.fit('trd_theatre',P.F,'back',t,{})):null;
-  if(!th) th=W>=4.6?TRD.first([[fs,zf+.15],[os,zf+.15],[fs,zf+1.0]],([s,z])=>c.fit('trd_theatre',P.F,s,VL.tOf(c,P.F,s,s==='left'?F.x0:F.x1,z+.8),{})):null; const thIn=th?P.F:P.B;
-  if(!th) th=VL.wall(c,'trd_theatre',P.B,['back','left','right'],{},[.5,.3,.7]);
+  let th=wide&&desk?TRD.first(P.sd==='left'?[.75,.85,.65]:[.25,.15,.35],t=>c.fit('trd_theatre',P.F,'back',t,{on:open})):null;
+  if(!th) th=W>=4.6?TRD.first([[fs,zf+.15],[os,zf+.15],[fs,zf+1.0]],([s,z])=>c.fit('trd_theatre',P.F,s,VL.tOf(c,P.F,s,s==='left'?F.x0:F.x1,z+.8),{on:open})):null; const thIn=th?P.F:P.B;
+  if(!th) th=VL.wall(c,'trd_theatre',P.B,['back','left','right'],{on:open},[.5,.3,.7]);
   let iv=null; if(th){ for(const dx of [1.0,-1.0]){ const [x,z]=c.at(th,dx,-.05); if(c.fits('ivstand',x,z,0,{})){ iv=c.put('ivstand',x,z,0,{}); break; } } }
   // racks of umbrellas for sale down the walls; a waiting row; stands of furled umbrellas by the window and on the floor
   const ths=th&&thIn===P.F?VL.sideOf(th):null,racks=[],waits=[];
@@ -354,7 +395,7 @@ VEN.umbrellas={name:'Umbrella Hospital',door:'the Umbrella Hospital',ex:.8,hours
   const parts=VL.wall(c,'cabinet',P.B,['front','left','right','back'],{goods:'boxes',col:FM.white},P.sd==='left'?[.2,.5,.8]:[.8,.5,.2]);
   const chair=VL.corners(c,'chair',P.B,{},['bl','br','fl','fr']); if(!open&&late) c.lamp((RB.x0+RB.x1)/2,(RB.z0+RB.z1)/2,H-.4,{k:.5,col:'warm',r:3,room:P.B});
   if(cots.length>1){ const cb=cots[1],[x,z]=c.at(cb,.48,-.2); if(c.fits('ivstand',x,z,0,{})) c.put('ivstand',x,z,0,{}); } if(cots.length>2){ const [x,z]=c.at(cots[2],-.55,-.35); if(c.fits('nightstand',x,z,cots[2].yaw,{})){ c.put('nightstand',x,z,cots[2].yaw,{lamp:false}); c.put('flowers',x,z,cots[2].yaw,{y:.56}); } }
-  VL.decor(c,P.B,{n:2,hang:['clock','picture'],plant:false});
+  TRD.hangs(c,P.B,['clock','picture']);
   if(P.wc!==null) VL.wc(c,P.wc);
   // what you can press E at
   if(parts&&!(late&&chair&&hypot(chair.x-parts.x,chair.z-parts.z)<2.2)) VL.lookAt(c,parts,'Look in the spare-parts cupboard',TRD.UH.parts,{d:.45});
@@ -367,13 +408,14 @@ VEN.umbrellas={name:'Umbrella Hospital',door:'the Umbrella Hospital',ex:.8,hours
   let atDesk=null;
   if(open){ const nurse=atDesk=desk?VL.behind(c,desk,{role:'Nurse',dress:'nurse',menu:TRD.umbMenu,verb:'Talk to',lines:TRD.UH.nurse}):null; if(!nurse&&desk) VL.on(c,desk,'Admissions',{menu:TRD.umbMenu});
     if(th) TRD.worker(c,th,{role:'Surgeon',dress:'doctor',lines:TRD.UH.surgeon},.42,[-.5,-.3,.5,0]);
-    const nw=VL.count(c,3); let k=0; for(const wt of waits) for(let i=0;i<(wt.seats||[]).length&&k<nw;i++,k++) if(c.chance(.75)) c.sit(wt,i,{role:'Customer',dress:'trd_civvy',lines:TRD.UH.wait.slice(k%3).concat(TRD.UH.wait.slice(0,k%3))});
+    const nw=VL.count(c,3); let k=0; for(const wt of waits) for(let i=0;i<(wt.seats||[]).length&&k<nw;i++,k++) if(c.chance(.75)) c.sit(wt,i,TRD.who(c,{role:'Customer',dress:'trd_civvy',lines:TRD.UH.wait}));
     TRD.browse(c,[...racks,...stands],VL.count(c,2),i=>({dress:'trd_civvy',lines:i%2?TRD.UH.browse:TRD.UH.browse.slice().reverse()}));
     if(cots.length&&c.chance(.7)) TRD.someone(c,P.B,{role:'Porter',dress:'scrubs',lines:TRD.UH.orderly,pose:'wander',area:[RB.x0+.6,RB.z0+.6,RB.x1-.6,RB.z1-.6]}); }
-  else if(late){ if(chair&&cots.length) c.sit(chair,0,{role:'Night sister',dress:'nurse',lines:TRD.UH.ward}); else if(desk) atDesk=VL.behind(c,desk,{role:'Nurse',dress:'nurse',lines:TRD.UH.night}); }
+  else if(late){ if(chair&&cots.length) c.sit(chair,0,{role:'Night sister',dress:'nurse',lines:TRD.UH.ward}); else if(desk) atDesk=VL.behind(c,desk,{role:'Nurse',dress:'nurse',lines:TRD.UH.night}); }   // (when the night sister sits up in the ward, TRD.lightsFollow leaves admissions dark, the ward's lamp showing through the door)
   else if(early&&desk) atDesk=VL.behind(c,desk,{role:'Nurse',dress:'nurse',pose:'work',lines:TRD.UH.night});
   // the lollies are the nurse's to give: only with somebody at the desk
   if(desk&&atDesk) TRD.over(c,desk,P.sd==='left'?.3-desk.o.w/2+.2:desk.o.w/2-.3,'Take a lolly from the jar',null,{act:TRD.lolly});
+  TRD.lightsFollow(c);
 }};
 
 // ================================================================ shoes: Loud Shoes. Sloping shelves of single shoes, fitting benches, floor mirrors, a stockroom of boxes
@@ -402,6 +444,10 @@ FURN.trd_fitbench={w:1.6,d:.45,h:.48,front:.75,seats:o=>SEATS(max(1,floor((o.w||
   m.box(0,0,0,hw,.06,.21,FM.dark); for(const s of [-1,1]) m.box(s*(hw-.06),.06,0,.04,.3,.18,FM.chrome,0,15); m.box(0,.36,0,hw,.12,.22,U); m.box(0,.47,0,hw-.02,.012,.2,fc(mulc(U.c,1.1)),0,16);
   if(o.gauge!==false){ m.box(-.15,0,.55,.07,.02,.16,FM.black,0,31); m.box(-.15,.02,.55,.06,.002,.15,FM.steel,0,16); m.box(-.15,.02,.43,.065,.03,.012,FM.black,0,63); m.box(-.15,.02,.6,.07,.025,.01,FM.dgrey,0,63); }
   const bx=hw-.25; m.box(bx,0,.36,.17,.11,.1,fc(TRD.LOUD[floor(r()*6)],'BOX')); m.box(bx,.11,.36,.165,.004,.095,fc(0xf4efe6),0,16); m.box(bx+.03,0,.5,.18,.12,.004,fc(0xb08a5a,'BOX'),.3,3); TRD.shoe(m,bx-.08,.115,.3,.4,TRD.LOUD[floor(r()*TRD.LOUD.length)],TRD.shoeKind(r),.9); }};
+// the neon over the till, on stand-offs (hang it): a zigzag of tube that glows while the shop is open and is plain glass when it is shut
+FURN.trd_neon={w:1.2,d:.06,h:.34,col:false,build(m,o){ const w=o.w||1.2,C=o.on===false?fc(0xc4bcc0,'GLOSS',{a:.5}):{c:o.glow||[1,.3,.5],m:MAT.GLOW,p:70};
+  for(const x of [-w/2+.06,w/2-.06]) m.tube([x,.16,-.03],[x,.16,0],.006,4,FM.chrome); const P=[[-w/2,.15],[-w/4,.28],[0,.05],[w/4,.28],[w/2,.15]]; for(let i=0;i<4;i++) m.tube([P[i][0],P[i][1],0],[P[i+1][0],P[i+1][1],0],.012,4,C); },
+  light:o=>o.on===false?[]:[[0,.4,.2,.25,o.glow||[1,.3,.5],2]]};
 // a low mirror tilted back on the floor, for looking at your feet
 FURN.trd_floormirror={w:.45,d:.22,h:.6,front:.45,build(m,o){ m.box(0,0,-.03,.2,.03,.09,FM.dgrey); m.q([-.19,.04,.02],[.19,.04,.02],[.19,.58,-.08],[-.19,.58,-.08],FM.mirror); m.q([.19,.04,.015],[-.19,.04,.015],[-.19,.58,-.085],[.19,.58,-.085],FM.dgrey);
   for(const s of [-1,1]) m.tube([s*.2,.03,.03],[s*.2,.6,-.08],.012,4,FM.chrome); m.tube([-.2,.6,-.08],[.2,.6,-.08],.012,4,FM.chrome); }};
@@ -411,10 +457,17 @@ FURN.trd_shoetable={w:1.2,d:.7,h:.75,front:.45,build(m,o,it,c){ const w=o.w||1.2
 // the window: shoes on risers below the glass
 FURN.trd_shoewin={w:1.0,d:.5,h:.5,build(m,o,it,c){ const w=o.w||1.0,r=rg(c),hw=w/2,W=fc(o.col||0xf3f1ec); m.box(0,0,0,hw,.18,.24,W); m.box(0,.18,0,hw-.01,.004,.23,fc(o.top||0x1c1c1e),0,16);
   for(let i=0,x=-hw+.18;x<hw-.12;i++,x+=.3){ const hh=[.14,.26,.08][i%3]; m.box(x,.18,0,.08,hh,.08,FM.white,0,31); TRD.shoe(m,x-.02,.18+hh,-.1,(r()-.5)*1.2,TRD.LOUD[floor(r()*TRD.LOUD.length)],TRD.shoeKind(r),.9); } }};
+// the museum piece: one shoe on a riser under a glass case on a plinth, a brass plate on the front, lit inside while the shop is lit (o.on)
+FURN.trd_shoecase={w:.5,d:.5,h:1.4,front:.45,build(m,o,it,c){ const r=rg(c),P=fc(o.col||0xf3f1ec),y=.96,g=.4,e=.196;
+  m.box(0,0,0,.22,.06,.22,FM.dgrey,0,63); m.box(0,.06,0,.2,y-.08,.2,P,0,63); m.box(0,y-.02,0,.22,.02,.22,P,0,63); m.box(0,y,0,e,.008,e,fc(o.felt||0x5a1f3a),0,16); m.box(0,.78,.201,.07,.035,.002,FM.brass,0,1); m.box(0,.792,.204,.045,.004,.001,FM.dark,0,1);
+  m.box(.02,y+.008,-.01,.075,.05,.075,FM.white,0,31); TRD.shoe(m,-.04,y+.058,-.1,.55,o.shoe??TRD.LOUD[floor(r()*6)],o.kind||(r()<.6?'heel':'brogue'),1.05);
+  m.box(0,y+g,0,e,.004,e,FM.clear,0,48); for(const s of [-1,1]){ m.box(0,y+.008,s*e,e,g-.008,.003,FM.clear,0,3); m.box(s*e,y+.008,0,.003,g-.008,e,FM.clear,0,12); }
+  for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]) m.box(a*e,y+.008,b*e,.005,g,.005,FM.chrome,0,15); for(const s of [-1,1]){ m.box(0,y+g,s*e,e,.008,.005,FM.chrome,0,63); m.box(s*e,y+g,0,.005,.008,e,FM.chrome,0,63); } },
+  light:o=>o.on===false?[]:[[0,0,1.3,.12,'cool',.6]]};
 // a stepladder (closed or open)
 FURN.trd_ladder={w:.5,d:.45,h:1.6,front:.3,build(m,o){ const h=o.h||1.6,W=fc(o.col||FM.pale); for(const s of [-1,1]){ m.tube([s*.2,0,.18],[s*.17,h,0],.02,4,W); m.tube([s*.2,0,-.18],[s*.17,h-.05,-.01],.018,4,W); }
   for(let i=1;i<5;i++){ const k=i/5; m.box(0,h*k-.015,.18*(1-k),.19-.03*k,.03,.05,W,0,63); } m.box(0,h-.02,0,.19,.03,.06,W,0,63); }};
-Object.assign(PEDLOOK,{ trd_shoes:()=>makeLook({top:pick([0xe0407a,0xf2d23a,0x2fb5a8,0x8a3ac0,0xf07a1a],R),bot:pick([0x1c1c1e,0x2a2f6a],R),shoe:pick([0xf07a1a,0x9ad03a,0xe0407a,0x2a6ae0],R),acc:pick([0x2fb5a8,0xf2d23a,0xe0407a],R),wear:['trouser','sleeve',R()<.5?'hairL':'hairS']}) });
+Object.assign(PEDLOOK,{ trd_shoes:()=>makeLook({top:pick([0xe0407a,0xf2d23a,0x2fb5a8,0x8a3ac0,0xf07a1a],R),bot:pick([0x1c1c1e,0x2a2f6a],R),shoe:pick([0xf07a1a,0x9ad03a,0xe0407a,0x2a6ae0],R),acc:pick([0x2fb5a8,0xf2d23a,0xe0407a],R),wear:['trouser','waist','sleeve',R()<.5?'hairL':'hairS']}) });
 TRD.SH={
   bought:['They come in a box with tissue paper, which you will keep for no reason.', 'The fitter makes you walk to the door and back in them, watching your feet the way a vet watches a horse.', 'Your old shoes go in the box. They look relieved.'],
   fitter:['What size are you? No, what size are you really?','These are our loudest. You’ll hear them before you see them.','Walk up and down. No, properly. Like you mean to go somewhere.','Press there. That’s a thumb’s width of room in the toe. That’s your future, that is.',
@@ -431,6 +484,8 @@ TRD.SH={
   boxes:['Shoe boxes floor to ceiling, ends out, each with a sticker: size, colour and, in pencil, “ASK”.','One box is missing from the middle of the stack. The whole wall holds its breath.','The boxes smell of new leather and cardboard, which is to say of optimism.'],
   sign:['A sign by the till: “PLEASE DO NOT WALK OUT IN THE NEW ONES. WE HAVE SEEN IT ALL.”','“TRY BEFORE YOU BUY. THEN BUY.”','“SHOE HORNS ARE FOR SHOES.”'],
   table:['Shoes on white blocks, each lit as if it had won something.','A trainer so bright it seems to hum.','A sandal in raffia, here for the summer and not shy about it.'],
+  case:['Under the glass, one shoe on a velvet block. The brass plate says: “OUR FIRST PAIR. HE BROUGHT ONE BACK.”','The glass has nose prints on it at exactly the height of a nine-year-old, and one at the height of the fitter.',
+    'A shoe under glass, lit from above, polished until it has opinions. A card underneath: “NOT FOR SALE. NOT FOR WALKING IN.”'],
 };
 TRD.shMenu=VL.menu('Loud Shoes','Shoes for every occasion, as long as the occasion is loud.',[
   VL.buy('Running shoes',45,'You sprint faster for a while',()=>{ GAME.spice=max(GAME.spice||0,150); return 'You lace them up in the shop. Your feet have already left.'; }),
@@ -441,10 +496,10 @@ VEN.shoes={name:'Loud Shoes',door:'the shoe shop',ex:.8,hours:VL.open(9.5,18),bu
   const open=c.isOpen,h=c.hour,late=!open&&h>=18&&h<20,early=!open&&h>=8.5&&h<9.5,staff=late||early,{W,D,H}=c;
   const wall=TRD.sp(c,['butter','rose','mint','sky','ochre'],2),wallc=TRD.sp(c,[0xf3f1ec,0x1c1c1e,0xe0407a,0x2fb5a8],7);
   const P=TRD.plan(c,{share:.28,max:4.0,minB:2.0,front:{name:'shop',floor:TRD.sp(c,['checker','oak','bigtile'],3),wall,light:{kind:'spot',col:'neutral',k:TRD.k(open,staff,1.5),n:[clamp(round(W/2),1,5),clamp(round((D*.72)/2.2),2,5)]}},
-    back:{name:'stockroom',floor:'concrete',wall:'grey'}}),F=c.R(P.F),RB=c.R(P.B);
+    back:{name:'stockroom',floor:'concrete',wall:'grey',light:{kind:'tube',col:'cool',k:open||staff?1.3:TRD.OFF}}}),F=c.R(P.F),RB=c.R(P.B);
   // the till at the staff end, the box wall behind it on the partition, LOUD SHOES in neon over it
   const cw=clamp(W*.3,1.1,1.8),run=TRD.run(c,P,[{kind:'counter',w:cw,col:TRD.sp(c,[FM.white,FM.black,fc(0xe0407a)],8),top:FM.white,till:.4-cw/2,stuff:false}],{back:1.1,from:W>=5.6?'staff':''}),till=run[0]||null;
-  if(till){ VL.above(c,till,'neon',2.0,{w:1.2,glow:TRD.sp(c,[[1,.3,.55],[.3,1,.6],[1,.7,.2],[.3,.7,1]],9)}); TRD.on(c,till,'flowers',till.o.w/2-.18,-.08,{vase:0xe0407a}); }
+  if(till){ VL.above(c,till,'trd_neon',2.0,{w:1.2,glow:TRD.sp(c,[[1,.3,.55],[.3,1,.6],[1,.7,.2],[.3,.7,1]],9),on:open||staff}); TRD.on(c,till,'flowers',till.o.w/2-.18,-.08,{vase:0xe0407a}); }
   // along the partition: boxes behind the till (the staff side), more shelves of shoes beyond it
   const behind=[],walls=[]; if(till){ const sx=P.sd==='left'?F.x0:F.x1,lo=min(sx,till.x-till.o.w/2-.3),hi=max(sx,till.x+till.o.w/2+.3);
     for(let x=F.x0+.68;x<F.x1-.6;x+=1.26){ const inS=x>lo&&x<hi,it=c.fit(inS?'trd_boxwall':'trd_shoewall',P.F,'back',VL.tOf(c,P.F,'back',x,F.z0),inS?{w:1.2,h:min(2.3,H-.4),keep:false}:{w:1.2,col:wallc,keep:false}); if(it) (inS?behind:walls).push(it); } }
@@ -457,6 +512,8 @@ VEN.shoes={name:'Loud Shoes',door:'the shoe shop',ex:.8,hours:VL.open(9.5,18),bu
   if(!benches.length) for(const s of [os,fs]){ const it=TRD.first([zf+.3,zm,F.z1-1.6],z=>c.fit('trd_fitbench',P.F,s,VL.tOf(c,P.F,s,s==='left'?F.x0:F.x1,z),{w:1.2,col,gauge:true})); if(it){ benches.push(it); break; } }
   const tab=W>=7.2?c.tryPut('trd_shoetable',cx,F.z1-2.1,0,{keep:true}):null; const wins=TRD.window(c,P.F,'trd_shoewin',{w:1.1},2);
   if(!mirrors.length){ for(const b of benches){ const [x,z]=c.at(b,b.o.w/2+.4,.15); const m=c.tryPut('trd_floormirror',x,z,b.yaw,{keep:true}); if(m){ mirrors.push(m); break; } } }
+  const CS={col:TRD.sp(c,[0xf3f1ec,0x1c1c1e],11),on:open||staff},vit=TRD.first([os,fs],s=>TRD.first([.12,.2,.28,.36,.44,.52,.6,.68,.76,.84],t=>{ const z=F.z1-.7-(F.z1-.7-zf-.4)*t; return c.fit('trd_shoecase',P.F,s,VL.tOf(c,P.F,s,s==='left'?F.x0:F.x1,z),{...CS,keep:true}); }))
+    ||(W>=5.4?TRD.first([[cx,F.z1-2.2],[cx-.8,F.z1-2.2],[cx+.8,F.z1-2.2],[cx-1.7,F.z1-2.2],[cx+1.7,F.z1-2.2],[cx,zm+1.3],[cx-1.2,zm+1.3],[cx+1.2,zm+1.3]],([x,z])=>c.tryPut('trd_shoecase',x,z,0,{...CS,keep:true})):null);
   // the stockroom: walls of boxes, a stepladder, a table for tissue paper
   const RBw=RB.x1-RB.x0; for(const s of ['back','left','right']) behind.push(...c.along('trd_boxwall',P.B,s,{gap:.04,max:5},{w:1.2,h:min(2.4,H-.3)}));
   const lad=VL.wall(c,'trd_ladder',P.B,['front','left','right'],{},[.3,.7,.5]); if(P.wc!==null) VL.wc(c,P.wc);
@@ -464,17 +521,18 @@ VEN.shoes={name:'Loud Shoes',door:'the shoe shop',ex:.8,hours:VL.open(9.5,18),bu
   for(const b of benches){ const [x,z]=c.at(b,-.15,.55); VL.look(c,x,z,'Measure your feet',TRD.SH.measure,{it:b,r:.9,sfx:'click'}); break; }
   if(mirrors.length) VL.lookAt(c,mirrors[0],'Look at your feet in the mirror',TRD.SH.mirror,{d:.5});
   if(wins.length) VL.lookAt(c,wins[0],'Look at the window display',TRD.SH.window,{d:.55}); else if(tab) VL.lookAt(c,tab,'Look at the display',TRD.SH.table,{d:.5});
-  if(walls.length) VL.lookAt(c,walls[0],'Look at the shoes',TRD.SH.wall,{d:.5}); if(tab&&wins.length) VL.lookAt(c,tab,'Look at the display',TRD.SH.table,{d:.5});
+  if(walls.length) VL.lookAt(c,walls[0],'Look at the shoes',TRD.SH.wall,{d:.5}); if(tab&&wins.length) VL.lookAt(c,tab,'Look at the display',TRD.SH.table,{d:.5}); if(vit) VL.lookAt(c,vit,'Look in the glass case',TRD.SH.case,{d:.45});
   if(till) TRD.over(c,till,till.o.w/2-.25,'Read the sign by the till',TRD.SH.sign);
   const bx=behind.find(q=>c.roomAt(q.x,q.z)?.id===P.B); if(bx) VL.lookAt(c,bx,'Look at the boxes',TRD.SH.boxes,{d:.5});
-  VL.decor(c,P.F,{n:W>=5?2:1,hang:['mirror','clock','picture'],plant:true,plantP:.5});
+  TRD.hangs(c,P.F,W>=5?['mirror',c.pick(['clock','picture'])]:[c.pick(['mirror','clock','picture'])],{plant:true,plantP:.5});
   // people
   if(open){ const f=till?VL.behind(c,till,{role:'Fitter',dress:'trd_shoes',menu:TRD.shMenu,verb:'Talk to',lines:TRD.SH.fitter}):null; if(!f&&till) VL.on(c,till,'Buy shoes',{menu:TRD.shMenu});
-    let k=0; const nb=VL.count(c,3); for(const b of benches) for(let i=0;i<b.seats.length&&k<nb;i++,k++) if(c.chance(.7)) c.sit(b,i,{role:'Customer',dress:'trd_civvy',lines:TRD.SH.cust.slice(k%3).concat(TRD.SH.cust.slice(0,k%3))});
+    let k=0; const nb=VL.count(c,3); for(const b of benches) for(let i=0;i<b.seats.length&&k<nb;i++,k++) if(c.chance(.7)) c.sit(b,i,TRD.who(c,{role:'Customer',dress:'trd_civvy',lines:TRD.SH.cust}));
     if(benches.length&&c.chance(.6)){ const b=benches[0],[x,z]=c.at(b,.3,.62); if(c.canStand(x,z,.26)) c.npc({role:'Fitter',dress:'trd_shoes',pose:'work',x,z,yaw:b.yaw+PI,lines:TRD.SH.fitter.slice(2)}); }
-    TRD.browse(c,[...walls,...mirrors,tab,...wins],VL.count(c,2),i=>({dress:'trd_civvy',lines:i%2?TRD.SH.cust:TRD.SH.cust.slice().reverse()}));
+    TRD.browse(c,[...walls,...mirrors,tab,vit,...wins],VL.count(c,2),i=>({dress:'trd_civvy',lines:i%2?TRD.SH.cust:TRD.SH.cust.slice().reverse()}));
     if(lad&&c.chance(.6)) TRD.worker(c,bx||lad,{role:'Stock boy',dress:'trd_apprentice',lines:TRD.SH.stock,pose:'stand'},.45); }
   else if(staff){ const it=bx||walls[0]; if(it) TRD.worker(c,it,{role:'Fitter',dress:'trd_shoes',lines:TRD.SH.shut},.45); }
+  TRD.lightsFollow(c);
 }};
 
 // ================================================================ locksmith: Spare Keys. The key machine on the counter, walls of blanks, padlocks, safes, a practice door
@@ -501,11 +559,23 @@ FURN.trd_practicedoor={w:1.0,d:.5,h:2.05,front:.6,build(m,o){ const W=fc(o.col||
 FURN.trd_bigsafe={w:1.0,d:.8,h:1.6,front:.7,build(m,o){ const G=fc(o.col||0x24332c,'GLOSS',{a:.3}),Gd=FM.brass; m.box(0,0,0,.5,.1,.4,FM.black); m.box(0,.1,0,.5,1.5,.4,G);
   m.box(0,.25,.401,.4,1.25,.004,fc(mulc(G.c,1.25),'GLOSS',{a:.3}),0,1); frame2(m,0,.25,.405,.8,1.25,Gd,.004); TRD.disc(m,.0,1.1,.43,.09,.04,16,FM.chrome,true); TRD.disc(m,0,1.1,.455,.03,.02,10,FM.black,true);
   for(let i=0;i<4;i++){ const a=i/4*TAU; m.tube([0,.7,.43],[sin(a)*.14,.7+cos(a)*.14,.45],.012,4,FM.chrome); } TRD.disc(m,0,.7,.43,.03,.04,8,FM.chrome,true); for(const y of [.4,1.35]) m.box(-.42,y,.41,.03,.12,.02,FM.chrome,0,63); }};
+// a glass case of locks at the counter: padlocks along the front on navy felt, door cylinders and lever handles behind them, a glass shelf of
+// small padlocks above, a mirror at the back; clear glass lid, front and ends
+FURN.trd_lockcase={w:1.2,d:.6,h:1.0,build(m,o,it,c){ const w=o.w||1.2,d=o.d||.6,hw=w/2,hd=d/2,W=fc(o.col||FM.white),r=rg(c),Fe=fc(0x27344d),LK=[FM.brass,FM.brass,FM.steel,fc(0xa8402c),fc(0x2f5d8a),FM.black];
+  const lock=(x,y,z,s,M)=>{ m.box(x,y,z,.026*s,.05*s,.011*s,M,0,63); let p=[x-.017*s,y+.05*s,z]; for(let i=1;i<=5;i++){ const t=PI-i/5*PI,q=[x+.017*s*cos(t),y+.05*s+.028*s*sin(t),z]; m.tube(p,q,.0035*s+.001,4,FM.chrome); p=q; } m.box(x,y+.012*s,z+.0115*s,.007*s,.007*s,.001,FM.dgrey,0,1); };
+  m.box(0,0,0,hw,.45,hd,W); m.box(0,.45,0,hw,.02,hd,Fe,0,16); m.box(0,.45,-hd+.005,hw,.52,.005,FM.mirror,0,1);
+  for(let x=-hw+.1;x<hw-.08;x+=.12+r()*.04) lock(x,.47,hd-.12,.8+r()*.6,LK[floor(r()*LK.length)]);
+  for(let x=-hw+.12;x<hw-.1;x+=.16+r()*.05){ if(r()<.5){ m.box(x,.47,-.05,.009,.016,.034,FM.brass,0,63); m.box(x+.03,.47,-.05,.009,.016,.034,r()<.5?FM.brass:FM.chrome,0,63); }
+    else { m.box(x,.47,-.06,.022,.006,.075,FM.chrome,0,63); m.box(x+.045,.476,-.11,.055,.012,.011,FM.chrome,0,63); } m.box(x+.015,.471,.02,.022,.001,.012,FM.paper,0,16); }
+  m.box(0,.72,-.06,hw-.03,.008,hd-.12,FM.clear,0,63); for(const s of [-1,1]) m.box(s*(hw-.03),.62,-.06,.006,.1,.006,FM.chrome,0,63);
+  for(let x=-hw+.12;x<hw-.1;x+=.1+r()*.04) lock(x,.728,-.08,.6+r()*.35,LK[floor(r()*LK.length)]);
+  m.box(0,.97,0,hw,.012,hd,FM.clear,0,63); m.box(0,.47,hd-.012,hw-.012,.5,.004,FM.clear,0,3); for(const s of [-1,1]) m.box(s*(hw-.012),.47,0,.004,.5,hd-.012,FM.clear,0,12);
+  for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]) m.box(a*(hw-.01),.45,b*(hd-.01),.012,.52,.012,FM.chrome,0,15); },light:o=>o.on===false?[]:[[0,0,.8,.12,'cool',.9]]};
 // a spinning stand of key rings: brass fish, plastic lighthouses, tags with names nobody has
 FURN.trd_keyspin={w:.55,d:.55,h:1.7,front:.3,build(m,o,it,c){ const r=rg(c); m.cyl(0,0,0,.25,.25,.04,12,FM.dgrey); m.tube([0,.04,0],[0,1.65,0],.02,6,FM.chrome); m.box(0,1.6,0,.1,.1,.1,fc(0xc2452a),0,31);
   for(const y of [.6,1.0,1.4]) for(let i=0;i<8;i++){ const a=i/8*TAU+y,x=cos(a)*.17,z=sin(a)*.17; m.tube([0,y,0],[x,y,z],.004,3,FM.chrome); if(r()<.12) continue;
     const C=fc(GOODS[floor(r()*GOODS.length)]); m.tube([x,y,z],[x,y-.05,z],.003,3,FM.chrome); m.box(x,y-.12,z,.022,.06,.022,C,a,63); m.box(x,y-.06,z,.012,.008,.012,FM.brass,a,63); } }};
-Object.assign(PEDLOOK,{ trd_lock:()=>makeLook({top:pick([0xd8d0c0,0xc4c6c4],R),bot:0x2e3440,shoe:0x1b1817,acc:pick([0x27344d,0x3a3d3f,0x4a3c30],R),wear:['trouser','jacket','sleeve',R()<.6?'hairS':'cap']}) });
+Object.assign(PEDLOOK,{ trd_lock:()=>makeLook({top:pick([0xd8d0c0,0xc4c6c4],R),bot:0x2e3440,shoe:0x1b1817,acc:pick([0x27344d,0x3a3d3f,0x4a3c30],R),wear:['trouser','waist','sleeve',R()<.6?'hairS':'cap']}) });
 TRD.LK={
   bought:['Into a paper bag, with his card on top: “LOCKED OUT? DAY OR NIGHT.”', 'He writes the date on the box in pencil. That is the guarantee: him, and the pencil.', 'He shows you how it locks. Then, briefly and worryingly, how it doesn’t.'],
   smith:['Keys cut while you wait. Locks fitted while you worry.','Every key on that wall is a door somewhere, waiting.','I don’t ask what it’s for. I ask if it’s yours. Then I watch your face.',
@@ -517,6 +587,8 @@ TRD.LK={
   cut:['The machine screams for ten seconds. A brass key drops into your palm, warm, exact and slightly smug.','He copies a key off his own ring “to keep his hand in” and gives it to you. It fits nothing. It’s beautiful.',
     'Brass filings fly. He blows on the new key, files the burr and hands it over like a medal.'],
   practice:['You fiddle with the practice lock for a minute. It wins.','Click. Click. Click. Nothing. A small card on the door says “NOT TODAY”.','You get the top lock, then the middle one. The bottom one laughs at you.','It opens. You feel briefly like a burglar, then at once like a suspect.'],
+  case:['Under the glass: padlocks in a row like a choir, door cylinders in pairs, and a lever handle so heavy it has its own price tag.','A padlock the size of a fist, labelled “FOR THE BOATHOUSE. OR THE BOAT. OR THE HOUSE.”',
+    'Locks on navy felt, lit like jewellery. The cheapest one, he says, is the one he’d buy.'],
   blanks:['Hundreds of key blanks on hooks: brass, nickel and steel, every head a different shape, like a crowd of tiny faces.','Blanks for doors, cars, padlocks, letterboxes, and one row marked “PIRATE”.','Tags under the rows: “YALE”, “CHUBB”, “UNION”, “ISLAND OLD”, “DO NOT”.'],
   safes:['A safe, door open, showing off its bolts like a man showing his muscles.','A card on the safe: “ASK ABOUT FINANCE.” On a safe.','The dial clicks under your fingers. Each click sounds expensive.'],
   big:['An old safe nobody has opened since the nineteen forties. He says he could. He says he doesn’t want to spoil it.','Somebody has chalked a tally on its side: attempts, years and cups of tea.'],
@@ -534,10 +606,10 @@ TRD.lkMenu=(c,cut)=>VL.menu(c.name||'Spare Keys','Keys cut, locks fitted, safes 
 VEN.locksmith={name:'Spare Keys',door:'the locksmith’s',ex:.8,hours:VL.open(8.5,17.5),busy:VL.busy.shop,build(c){
   const open=c.isOpen,h=c.hour,late=!open&&h>=17.5&&h<20,early=!open&&h>=8&&h<8.5,staff=late||early,{W,D,H}=c;
   const P=TRD.plan(c,{share:.3,max:4.2,front:{name:'shop',floor:TRD.sp(c,['lino','plank','rubber'],2),wall:TRD.sp(c,['sage','cream','sky','grey'],3),light:{kind:'tube',col:'neutral',k:TRD.k(open,staff,1.45)}},
-    back:{name:'workshop',floor:'concrete',wall:'grey',light:{kind:'tube',col:'cool',k:open||late?1.3:.25}}}),F=c.R(P.F);
+    back:{name:'workshop',floor:'concrete',wall:'grey',light:{kind:'tube',col:'cool',k:open||late?1.3:TRD.OFF}}}),F=c.R(P.F);
   // the counter: the key machine on it, a glass case of locks beside it in a wider shop
-  const lw=W>=4.4?min(1.6,W-1.05-.1-1.2):min(1.5,W-1.15),ltx=(P.sd==='left'?-1:1)*(lw/2-(lw>=1.2?.4:.2)),parts=W>=4.4?[{kind:'glasscounter',w:1.2,goods:'tools',col:FM.white},{kind:'counter',w:lw,col:FM.dark,top:FM.steel,till:ltx,stuff:false}]:[{kind:'counter',w:lw,col:FM.dark,top:FM.steel,till:ltx,stuff:false}];
-  const run=TRD.run(c,P,parts,{back:1.15}),ctr=run.find(q=>q.kind==='counter')||null,glass=run.find(q=>q.kind==='glasscounter')||null;
+  const lw=W>=4.4?min(1.6,W-1.05-.1-1.2):min(1.5,W-1.15),ltx=(P.sd==='left'?-1:1)*(lw/2-(lw>=1.2?.4:.2)),parts=W>=4.4?[{kind:'trd_lockcase',w:1.2,col:FM.white,on:open||staff},{kind:'counter',w:lw,col:FM.dark,top:FM.steel,till:ltx,stuff:false}]:[{kind:'counter',w:lw,col:FM.dark,top:FM.steel,till:ltx,stuff:false}];
+  const run=TRD.run(c,P,parts,{back:1.15}),ctr=run.find(q=>q.kind==='counter')||null,glass=run.find(q=>q.kind==='trd_lockcase')||null;
   const cut=ctr?TRD.on(c,ctr,'trd_keycutter',P.sd==='left'?ctr.o.w/2-.35:-ctr.o.w/2+.35,-.06,{}):null;
   // behind it, the walls of blanks
   const bl=[]; for(const t of P.sd==='left'?[.6,.85,.35,.12]:[.4,.15,.65,.88]){ if(bl.length>=clamp(floor(W/2.4),1,3)) break; const it=c.hang('trd_blanks',P.F,'back',t,.95,{w:min(1.6,W*.36),h:min(1.15,H-1.4)}); if(it) bl.push(it); }
@@ -556,19 +628,20 @@ VEN.locksmith={name:'Spare Keys',door:'the locksmith’s',ex:.8,hours:VL.open(8.
   if(P.wc!==null) VL.wc(c,P.wc);
   // what you can press E at
   if(ctr){ const dx=P.sd==='left'?ctr.o.w/2-.35:-ctr.o.w/2+.35; TRD.over(c,ctr,dx,open?'Get a key cut · $3':'Look at the key machine',null,open?{act:()=>price(3,TRD.lkCut(c,cut))}:{act:()=>UI.say('','The key machine sits under a dust cover shaped exactly like a key machine.',3600)});
-    TRD.over(c,ctr,-dx*.2,'Read the notice by the till',TRD.LK.sign); }
-  const bs=glass?null:safes.find(q=>q.up&&q.up.kind==='trd_blanks'); if(bl.length&&glass) TRD.over(c,glass,0,'Look at the key blanks',TRD.LK.blanks); else if(bs) VL.lookAt(c,bs,'Look at the key blanks',TRD.LK.blanks,{d:.5});
+    TRD.over(c,ctr,abs(ltx-dx)>=.7?ltx:-dx*.2,'Read the notice by the till',TRD.LK.sign); }   // (at the till, the far end from the machine)
+  const bs=safes.find(q=>q.up&&q.up.kind==='trd_blanks'); if(glass) TRD.over(c,glass,0,'Look in the glass case',TRD.LK.case); if(bs) VL.lookAt(c,bs,'Look at the key blanks',TRD.LK.blanks,{d:.5});
   if(pd) VL.lookAt(c,pd,'Try the practice lock',TRD.LK.practice,{d:.5,sfx:'click'});
   for(const sf of safes.filter(q=>q!==bs).slice(0,2)) VL.lookAt(c,sf,sf.up?.kind==='trd_lockboard'?'Look at the padlocks':'Look at the safe',sf.up?.kind==='trd_lockboard'?TRD.LK.locks:TRD.LK.safes,{d:.5});
   if(spin) VL.lookAt(c,spin,'Spin the key-ring stand',TRD.LK.spin,{d:.45,sfx:'tick'}); if(chests.length&&!bs) VL.lookAt(c,chests[0],'Open a drawer of blanks',TRD.LK.drawer,{d:.45,sfx:'click'}); if(big) VL.lookAt(c,big,'Look at the old safe',TRD.LK.big,{d:.6}); if(bench) VL.lookAt(c,bench,'Look at the bench',TRD.LK.bench,{d:.5});
   VL.decor(c,P.F,{n:1,hang:['clock'],plant:false});
   // people
   if(open){ const p=ctr?VL.behind(c,ctr,{role:'Locksmith',dress:'trd_lock',menu:TRD.lkMenu(c,cut),verb:'Talk to',lines:TRD.LK.smith,dx:P.sd==='left'?ctr.o.w/2-.35:-ctr.o.w/2+.35}):null; if(!p&&ctr) VL.on(c,ctr,'Get a key cut',{menu:TRD.lkMenu(c,cut)});
-    if(ctr&&c.busy>.4) TRD.queue(c,ctr,P.sd==='left'?ctr.o.w/2-.35:-ctr.o.w/2+.35,c.busy>.8?2:1,i=>({dress:'trd_civvy',lines:i?TRD.LK.cust.slice(2):TRD.LK.cust}));
+    if(ctr&&c.busy>.4) TRD.queue(c,ctr,P.sd==='left'?ctr.o.w/2-.35:-ctr.o.w/2+.35,c.busy>.8?2:1,i=>({dress:'trd_civvy',lines:i?TRD.LK.cust.slice().reverse():TRD.LK.cust}));
     TRD.browse(c,[pd,...safes,...shelves,glass,spin,lb],VL.count(c,1.5),{dress:'trd_civvy',lines:TRD.LK.cust.slice().reverse()});
-    for(const b of wb) if(c.chance(.6)) c.sit(b,0,{role:'Customer',dress:'trd_civvy',lines:TRD.LK.out});
+    for(const b of wb) if(c.chance(.6)) c.sit(b,0,TRD.who(c,{role:'Customer',dress:'trd_civvy',lines:TRD.LK.out}));
     if(bench&&h>=9&&h<17) TRD.worker(c,bench,{role:'Apprentice',dress:'trd_apprentice',lines:TRD.LK.appr}); }
   else if(staff){ const it=late?bench||ctr:ctr; if(it) TRD.worker(c,it,{role:'Locksmith',dress:'trd_lock',lines:TRD.LK.shut},.42); }
+  TRD.lightsFollow(c);
 }};
 
 // ================================================================ paint: Wet Paint Co. Tins by colour, the chart wall, the tinting machine and shaker, ladders and dust sheets
@@ -603,7 +676,7 @@ FURN.trd_tinter={w:.9,d:.6,h:1.6,front:.6,build(m,o,it,c){ const r=rg(c),W=fc(0x
   m.box(0,.95,0,.45,.03,.3,FM.dgrey,0,63); m.cyl(0,.98,-.02,.36,.36,.06,16,W); const cols=[0xd9a62e,0xc2452a,0x2f5d8a,0x1c1c1e,0xf3f1ec,0x5d7a4a,0x8a3f4a,0xd2642a,0x6b4630,0x2fb5a8,0x7a4a8a,0xe8c84a];
   for(let i=0;i<12;i++){ const a=i/12*TAU,x=cos(a)*.28,z=-.02+sin(a)*.28; m.cyl(x,1.04,z,.045,.045,.26,8,fc(0xe8e6e0,'GLOSS',{a:.5})); m.cyl(x,1.3,z,.046,.03,.04,8,fc(cols[i])); m.cyl(x,1.06,z,.047,.047,.1,8,fc(cols[i]),false); }
   m.cyl(0,1.04,-.02,.12,.08,.38,10,FM.lgrey); m.box(0,.72,.12,.1,.08,.08,FM.dgrey); TRD.tin(m,0,.5,.12,.085,.19,[.9,.9,.88],false); m.box(0,.48,.12,.2,.02,.15,FM.steel,0,63);
-  m.tube([.4,.95,-.25],[.48,1.5,-.25],.015,4,FM.dgrey); m.box(.48,1.42,-.2,.16,.2,.02,FM.black,-.3); m.box(.48,1.45,-.18,.14,.15,.001,FM.screen,-.3,1); },light:()=>[[0,.2,1.5,.2,'cool',.6]]};
+  m.tube([.4,.95,-.25],[.48,1.5,-.25],.015,4,FM.dgrey); m.box(.48,1.42,-.2,.16,.2,.02,FM.black,-.3); m.box(.48,1.45,-.18,.14,.15,.001,o.on===false?FM.black:FM.screen,-.3,1); },light:o=>o.on===false?[]:[[0,.2,1.5,.2,'cool',.6]]};   // (o.on false: switched off for the night)
 // the shaker: a grey box with a window, a tin clamped inside it
 FURN.trd_shaker={w:.7,d:.6,h:1.0,front:.5,build(m,o){ const G=fc(0x8d8f8f,'GLOSS',{a:.25}); m.box(0,0,0,.35,1.0,.3,G); m.box(0,.35,.301,.26,.42,.004,FM.screen,0,1); m.box(0,.4,.2,.22,.02,.08,FM.chrome,0,63);
   TRD.tin(m,0,.42,.2,.08,.18,TRD.hsl(.08,.6,.5)); m.box(0,.64,.2,.22,.02,.08,FM.chrome,0,63); for(const [x,col] of [[-.2,0x2f8a4a],[-.12,0xc2452a]]) m.cyl(x,.86,.3,.025,.025,.0,8,fc(col)); m.box(.15,.84,.301,.08,.05,.002,FM.black,0,1); }};
@@ -626,7 +699,8 @@ FURN.trd_dustsheet={w:.8,d:.6,h:.35,build(m,o,it,c){ const r=rg(c),C=fc(o.col||0
   for(let i=0;i<7;i++){ const a=r()*TAU,k=r()*.22; m.box(cos(a)*k,.2+r()*.05,sin(a)*k*.8,.02+r()*.03,.012,.02+r()*.02,fc(TRD.hsl(r(),.6,.5)),r()*3,16); } }};
 // a patch of wall just painted (hang it): glossy fresh colour with a roller line still in it
 FURN.trd_fresh={w:1.2,d:.02,h:1.0,col:false,build(m,o){ const w=o.w||1.2,h=o.h||1.0,col=o.col||[.2,.45,.6]; m.box(0,0,-.004,w/2,h,.004,fc(col,'GLOSS',{a:.75}),0,1); m.box(w/2-.08,.1,.0,.04,h-.15,.002,fc(mulc(col,1.15),'GLOSS',{a:.75}),0,1); }};
-Object.assign(PEDLOOK,{ trd_paint:()=>makeLook({top:0xefece4,bot:0xe8e4da,shoe:0x3a3530,acc:pick([0x2f5d8a,0xc2452a,0x5d7a4a],R),wear:['trouser','sleeve',R()<.6?'cap':'hairS']}) });
+Object.assign(PEDLOOK,{ trd_paint:()=>makeLook({top:0xefece4,bot:0xe8e4da,shoe:0x3a3530,acc:pick([0x2f5d8a,0xc2452a,0x5d7a4a],R),wear:['trouser','sleeve',R()<.6?'cap':'hairS']}),   // decorators in their whites (customers)
+  trd_paintshop:()=>makeLook({top:pick([0xf2efe6,0xdfe8ee],R),bot:0x2e3440,shoe:0x2a2320,acc:pick([0x2f5d8a,0xc2452a,0x5d7a4a],R),wear:['trouser','waist','sleeve',R()<.6?'hairS':'bun']}) });   // the shop's own, in a tabard
 TRD.COLS=['Harbour at Dusk','Ferry Queue Grey','Underside of a Gull','Lighthouse Keeper’s Tea','Volcanic Afternoon','Saltmarket Brick','Fog, Lifting','Damp Postcard','Fumarole Yellow','Wet Basalt','Second Coat','Landlord’s Magnolia','Not Quite White','Rather Too Orange','Seafoam Whisper','Bus Shelter Green','Old Ferry Ticket','Midnight Before Payday'];
 TRD.PT={
   bought:['In a carrier bag that will be paint-coloured by the time you get home.', 'Rung up on a till with a fingerprint in every colour the shop has ever sold.', 'Handed over with a free stirring stick, whatever it was you bought.'],
@@ -651,19 +725,19 @@ TRD.PT={
 };
 TRD.mix=(c,tin)=>()=>{ const n=pick(TRD.COLS,R); if(tin){ const [wx,wy,wz]=c.wp(tin.x,tin.z,1.1); fx.puff(wx,wy,wz,.18,.9,.35,.9,.4); } sfx.beep(); UI.say('',`The machine thinks, whirrs and squirts six colourants into a tin. “${n},” says the consultant, writing it on the lid, and dabs some on a card for you.`,5200); };
 TRD.ptMenu=(c,tin)=>VL.menu(c.name||'Wet Paint Co.','Paints, brushes, rollers and advice, some of it about paint.',[VL.buy('Have a colour mixed',6,'Any colour you can describe',()=>{ TRD.mix(c,tin)(); return ''; }),
-  ...TRD.goods(TRD.PT.bought,[['Tin of emulsion',12,'Two and a half litres of “Not Quite White”',()=>pick(TRD.PT.tin,R)],['Tin of gloss',14,'For doors, boats and regrets',()=>pick(TRD.PT.tin,R)],['Tester pot',3,'For being wrong cheaply',()=>'You paint a square of it on the back of your hand. Bold.'],['Brush set',8,'Three sizes, one handle that will snap'],
+  ...TRD.goods(TRD.PT.bought,[['Tin of emulsion',12,'Two and a half litres of “Not Quite White”',TRD.PT.tin],['Tin of gloss',14,'For doors, boats and regrets',TRD.PT.tin],['Tester pot',3,'For being wrong cheaply',()=>'You paint a square of it on the back of your hand. Bold.'],['Brush set',8,'Three sizes, one handle that will snap'],
     ['Roller and tray',10,'For walls, not ceilings, whatever they tell you'],['Dust sheet',5,'Pre-stained, for authenticity'],['Masking tape',2,'Beige. The great betrayer.']])]);
 VEN.paint={name:'Wet Paint Co.',door:'the paint shop',ex:.8,hours:VL.open(8,17.5),busy:VL.busy.shop,build(c){
   const open=c.isOpen,h=c.hour,late=!open&&h>=17.5&&h<19.5,early=!open&&h>=7.5&&h<8,staff=late||early,{W,D,H}=c;
   const P=TRD.plan(c,{share:.3,max:4.2,front:{name:'shop',floor:TRD.sp(c,['lino','concrete','plank'],2),wall:TRD.sp(c,['white','plaster','grey'],3),light:{kind:'tube',col:'neutral',k:TRD.k(open,staff,1.5)}},
-    back:{name:'stockroom',floor:'concrete',wall:'grey',light:{kind:'tube',col:'cool',k:open||staff?1.2:.2}}}),F=c.R(P.F);
+    back:{name:'stockroom',floor:'concrete',wall:'grey',light:{kind:'tube',col:'cool',k:open||staff?1.2:TRD.OFF}}}),F=c.R(P.F);
   const run=TRD.run(c,P,[{kind:'counter',w:clamp(W*.3,1.1,1.8),col:FM.dgrey,top:FM.lgrey,till:true,stuff:false}],{back:1.15}),ctr=run[0]||null,zf=(ctr?ctr.z:F.z0+1.4)+.3+.75,fs=P.sd==='left'?'right':'left',os=P.sd;
   // the tinting machine and the shaker at the back wall beyond the counter (or behind it, served over it)
   const far=ctr?(P.sd==='left'?[(ctr.x+ctr.o.w/2+.6-F.x0)/(F.x1-F.x0),.85,.7]:[(ctr.x-ctr.o.w/2-.6-F.x0)/(F.x1-F.x0),.15,.3]):[.5];
-  let tin=TRD.first(far.filter(t=>t>0&&t<1),t=>c.fit('trd_tinter',P.F,'back',t,{}));
-  if(!tin&&ctr){ const [x,z]=c.at(ctr,0,-.95); if(c.fits('trd_tinter',x,z,0,{})) tin=c.put('trd_tinter',x,z,0,{}); }
+  const TO={on:open||staff}; let tin=TRD.first(far.filter(t=>t>0&&t<1),t=>c.fit('trd_tinter',P.F,'back',t,TO));
+  if(!tin&&ctr){ const [x,z]=c.at(ctr,0,-.95); if(c.fits('trd_tinter',x,z,0,TO)) tin=c.put('trd_tinter',x,z,0,TO); }
   // a narrow shop has no room for it at the back: it stands against a side wall just in front of the counter
-  if(!tin) tin=TRD.first([[fs,zf+.55],[os,zf+.55],[fs,zf+1.4],[os,zf+1.4],[fs,zf+2.3]],([s,z])=>c.fit('trd_tinter',P.F,s,VL.tOf(c,P.F,s,s==='left'?F.x0:F.x1,z),{}));
+  if(!tin) tin=TRD.first([[fs,zf+.55],[os,zf+.55],[fs,zf+1.4],[os,zf+1.4],[fs,zf+2.3]],([s,z])=>c.fit('trd_tinter',P.F,s,VL.tOf(c,P.F,s,s==='left'?F.x0:F.x1,z),TO));
   const behindTin=!!tin&&!!ctr&&VL.sideOf(tin)==='back'&&abs(tin.x-ctr.x)<ctr.o.w/2+.2;
   const shk=tin?TRD.first([.7,-.7,1.2,-1.2],dx=>{ const [x,z]=c.at(tin,dx+(dx>0?.1:-.1),.05); return c.tryPut('trd_shaker',x,z,tin.yaw,{keep:true}); }):null;
   // ladders and dust sheets in a front corner; down the side walls a colour counter (cards below, the chip board above) and tins,
@@ -676,7 +750,7 @@ VEN.paint={name:'Wet Paint Co.',door:'the paint shop',ex:.8,hours:VL.open(8,17.5
   const brushBay={w:1.0,fn:(t,s)=>{ if(brush) return null; const it=c.fit('shelf',P.F,s,t,{keep:false,w:1.0,d:.4,h:.9,n:2,goods:'boxes'}); if(!it) return null; it.up=VL.above(c,it,'trd_brushes',1.1,{w:1.0,h:min(.85,H-1.5)}); return brush=it; }};
   const shelves=[]; for(const s of [fs,os]){ const L=!charts?[chartBay,T(0),T(1),freshBay,T(2),T(3),T(4),T(5)]:[T(6),brushBay,T(7),freshBay,T(8),T(9),T(10),T(11)]; shelves.push(...TRD.seq(c,P.F,s,zf+.1,F.z1-.45,L,{max:6})); }
   if(!charts) for(const [x,z] of [[(F.x0+F.x1)/2,zf+.7],[(F.x0+F.x1)/2,zf+1.5],[F.x0+W*.3,zf+.9],[F.x1-W*.3,zf+.9]]){ charts=c.tryPut('trd_cardstand',x,z,0,{keep:true}); if(charts) break; }
-  const gond=[]; if(W>=5.6){ const nx=W>=8?2:1; for(let i=0;i<nx;i++){ const x=F.x0+(F.x1-F.x0)*(i+.5)/nx; for(const z of [(zf+F.z1)/2+.2,(zf+F.z1)/2-.4]){ const it=c.tryPut('trd_tins',x,z,PI/2,{w:min(2.4,F.z1-zf-3.4),d:.6,h:1.5,double:true,hue:c.rr(0,1),keep:true}); if(it){ gond.push(it); break; } } } }
+  const gond=[]; if(W>=5.0){ const nx=W>=8?2:1; for(let i=0;i<nx;i++){ const x=F.x0+(F.x1-F.x0)*(i+.5)/nx; for(const z of [(zf+F.z1)/2+.2,(zf+F.z1)/2-.4]){ const it=c.tryPut('trd_tins',x,z,PI/2,{w:min(2.4,F.z1-zf-3.4),d:.6,h:1.5,double:true,hue:c.rr(0,1),keep:true}); if(it){ gond.push(it); break; } } } }
   const wins=TRD.window(c,P.F,'trd_pyramid',{w:1.0},2);
   const mx=(F.x0+F.x1)/2,tst=W>=7?TRD.first([[mx,(zf+F.z1)/2-.6],[mx,zf+1.2],[mx,(zf+F.z1)/2+.6]],([x,z])=>c.tryPut('trd_testers',x,z,0,{keep:true})):null;
   // the stockroom: racks of tins, a sink for the brushes, more dust sheets, a ladder
@@ -697,11 +771,12 @@ VEN.paint={name:'Wet Paint Co.',door:'the paint shop',ex:.8,hours:VL.open(8,17.5
   if(lad) VL.lookAt(c,lad,'Look at the ladders',TRD.PT.lad,{d:.45}); if(ds||sheets) VL.lookAt(c,ds||sheets,'Look at the dust sheets',TRD.PT.sheets,{d:.45});
   VL.decor(c,P.F,{n:1,hang:['clock'],plant:false});
   // people
-  if(open){ const p=ctr?VL.behind(c,ctr,{role:'Colour consultant',dress:'trd_paint',menu:TRD.ptMenu(c,tin),verb:'Talk to',lines:TRD.PT.cons}):null; if(!p&&ctr) VL.on(c,ctr,'Buy paint',{menu:TRD.ptMenu(c,tin)});
-    if(tin&&!behindTin&&(c.busy>.45||c.chance(.6))) TRD.worker(c,tin,{role:'Mixer',dress:'trd_paint',lines:TRD.PT.mixer},.42,[.3,-.3,0]);
+  if(open){ const p=ctr?VL.behind(c,ctr,{role:'Colour consultant',dress:'trd_paintshop',menu:TRD.ptMenu(c,tin),verb:'Talk to',lines:TRD.PT.cons}):null; if(!p&&ctr) VL.on(c,ctr,'Buy paint',{menu:TRD.ptMenu(c,tin)});
+    if(tin&&!behindTin&&(c.busy>.45||c.chance(.6))) TRD.worker(c,tin,{role:'Mixer',dress:'trd_paintshop',lines:TRD.PT.mixer},.42,[.3,-.3,0]);
     TRD.browse(c,[...shelves,...gond,charts,...wins],VL.count(c,3),i=>({dress:i%2?'trd_paint':'trd_civvy',lines:i%2?TRD.PT.cust:TRD.PT.cust.slice().reverse()}));
     if(racks.length&&c.chance(.5)) TRD.worker(c,racks[0],{role:'Stockman',dress:'trd_apprentice',lines:TRD.PT.store,pose:'stand'},.45); }
-  else if(staff){ const o={role:'Colour consultant',dress:'trd_paint',lines:TRD.PT.shut}; if(!(ctr&&VL.behind(c,ctr,o))) TRD.worker(c,racks[0],o,.45); if(ctr) TRD.books(c,ctr,.35-ctr.o.w/2); }
+  else if(staff){ const o={role:'Colour consultant',dress:'trd_paintshop',lines:TRD.PT.shut}; if(!(ctr&&VL.behind(c,ctr,o))) TRD.worker(c,racks[0],o,.45); if(ctr) TRD.books(c,ctr,.35-ctr.o.w/2); }
+  TRD.lightsFollow(c);
 }};
 
 // ================================================================ grocer: the Pickle Exchange (a deli-grocer: walls of jars, the pickle barrel, a counter at the back) and
@@ -739,15 +814,16 @@ FURN.trd_scale={w:.36,d:.3,h:.45,build(m){ const B=fc(0xb8362a,'GLOSS',{a:.4}); 
 // crates of produce three high in the storeroom, and sacks of potatoes and onions
 FURN.trd_cratestack={w:.9,d:.6,h:.85,build(m,o,it,c){ const r=rg(c); for(let i=0;i<2;i++) for(let k=0;k<3;k++){ if(k===2&&r()<.4) continue; const x=-.22+i*.45; if(k<2){ m.box(x,k*.28,0,.21,.27,.28,FM.pine,0,31); m.box(x,k*.28+.27,0,.2,.003,.27,fc(0x3a3020),0,16); } else TRD.crate(m,x,k*.28,0,.21,.28,TRD.CROPK[floor(r()*TRD.CROPK.length)],r,.2); } }};
 FURN.trd_sacks={w:1.0,d:.6,h:.6,build(m,o,it,c){ const r=rg(c),S=fc(0xa8906a); for(let i=0;i<3;i++){ const x=-.32+i*.32; m.blob(x,.27,0,.15,.27,.17,S,floor(r()*99),.12,1); m.cyl(x,.52,0,.05,.03,.06,6,S); TRD.crop(m,x,.5,.0,.06,.06,r()<.5?'potato':'onion',r); } }};
-Object.assign(PEDLOOK,{ trd_grocer:()=>makeLook({top:0x3d5a3a,bot:0x2e3440,shoe:0x2a2320,acc:0xefe8d8,wear:['trouser','sleeve',R()<.5?'hairS':'cap']}),
-  trd_deli:()=>makeLook({top:0xf2efe6,bot:0x2b2b2d,shoe:0x1b1817,acc:0x6a1f3a,wear:['trouser','sleeve','hairS']}) });
+Object.assign(PEDLOOK,{ trd_grocer:()=>makeLook({top:0x3d5a3a,bot:0x2e3440,shoe:0x2a2320,acc:0xefe8d8,wear:['trouser','waist','sleeve',R()<.5?'hairS':'cap']}),
+  trd_deli:()=>makeLook({top:0xf2efe6,bot:0x2b2b2d,shoe:0x1b1817,acc:0x6a1f3a,wear:['trouser','waist','sleeve','hairS']}) });
 TRD.GR={
   bought:['Into a brown paper bag, the top folded over twice.', 'Into a string bag, heavy things at the bottom, as is the law.', 'Added up in pencil on the back of a paper bag, twice, with the same answer both times, to everyone’s surprise.'],
   px:['Everything’s better pickled. Eggs. Onions. Opinions.','That jar’s older than you. It’s at its best. So, I hope, are you.','The Exchange part? Bring the jar back and I fill it. The only market on the island that never crashes.',
     'Gherkins on the left, cornichons on the right. Don’t call them the same thing in here.','Brine is just the sea after a good education.','We had a run on beetroot in the spring. Nobody knows why. Nobody asked.','A sandwich? Cheese and pickle. There is no other sandwich.'],
   mf:['Fruit doesn’t sleep, so neither do I. We get on.','Two in the morning, you get two kinds of customer: the hungry and the honest. You look hungry.','Bananas are cheaper after midnight. They know what they’ve done.',
     'The melons come in on the four o’clock ferry. Don’t ask me what they do on the crossing.','I once sold a lemon to the mayor at three in the morning. I didn’t ask. He didn’t say.','Lights on, door open, kettle on. That’s the whole business plan.','If it’s round and it’s here, it’s fruit. Mostly.'],
-  cust:['I came in for milk. I’m leaving with a pineapple. Every time.','Is that avocado ripe? It’s been “nearly ripe” since Tuesday.','Three lemons, two limes and whatever that knobbly thing is.','My gran swore by the pickled onions here. Swore at them too, now and then.','They’ve put the biscuits by the till again. It’s a trap and I walk into it.'],
+  cust:['I came in for milk. I’m leaving with a pineapple. Every time.','Is that avocado ripe? It’s been “nearly ripe” since Tuesday.','Three lemons, two limes and whatever that knobbly thing is.','My gran swore by the pickled onions here. Swore at them too, now and then.','They’ve put the biscuits by the till again. It’s a trap and I walk into it.',
+    'Every week I ask him what the purple one is. Every week he tells me. Every week I forget.','The bag always splits on the hill. I’ve started buying sturdier fruit.','I’m only here for the pickled eggs. Don’t look at me like that. You’re here too.'],
   night:['Just finished a shift. I want an orange and I want it now.','Taxi’s outside. One banana. Don’t judge me.','I couldn’t sleep. I thought: grapes.','Is it too late for a melon? It feels too late for a melon.'],
   boy:['Tins label-out, fruit stalk-up. That’s the whole job. That and the ladder.','If you squeeze it, you buy it. That’s not the rule. It should be.','A coconut fell on a man in here once. He bought it. Fair’s fair.'],
   shut:['We’re shut. The fruit is resting.','Closed. Come back when the bread does.','Counting tins. If you’re not a tin, I can’t help you.'],
@@ -757,18 +833,18 @@ TRD.GR={
   cards:['A card in biro: “LODGER WANTED. MUST LIKE GULLS.”','“LOST: GREY CAT. ANSWERS TO NOTHING.”','“FOR SALE: ROWING BOAT, ONE OAR. OFFERS.”','“PIANO LESSONS. NEIGHBOURS PLEASE NOTE.”','“FOUND: A KEY. IT IS NOW MY KEY.”'],
   jars:['Jars of everything that keeps: gherkins, beetroot, onions, lemons, eggs, and a few things that are keeping a secret.','A jar labelled “1998 VINTAGE”. The gherkins inside look wise.','The jars run by colour, lemon to beetroot. Somebody here loves this.'],
 };
-TRD.pickle=()=>{ const g=VL.freeHeal(2,60); UI.say('',g?'You fish a pickle out of the barrel with the tongs. Sharp, cold and, somehow, cheering.':'You lift the tongs. The pickles look up at you. You put the tongs down. Later.',3800); };
-TRD.grape=()=>{ const g=VL.freeHeal(2,60); UI.say('',g?'One grape, for tasting. Sweet. You’d buy a bunch, if you were the sort of person who buys a bunch.':'You eye the grapes. They eye you back. Not now.',3800); };
+TRD.pickle=()=>{ if(PL.hp>=100){ UI.say('','You fish out a pickle with the tongs and eat it on the spot. Sharp, cold and not remotely needed. The pickler nods anyway.',3800); return; } const g=VL.freeHeal(2,60); UI.say('',g?'You fish a pickle out of the barrel with the tongs. Sharp, cold and, somehow, cheering.':'You lift the tongs. The pickles look up at you. You put the tongs down. Later.',3800); };
+TRD.grape=()=>{ if(PL.hp>=100){ UI.say('','You pop a grape, for tasting. Sweet and cold, and you weren’t even hungry. Nobody saw. Everybody saw.',3800); return; } const g=VL.freeHeal(2,60); UI.say('',g?'One grape, for tasting. Sweet. You’d buy a bunch, if you were the sort of person who buys a bunch.':'You eye the grapes. They eye you back. Not now.',3800); };
 TRD.grMenu=(c,mf)=>mf?VL.menu(c.name||'Midnight Fruit','Fruit, vegetables and the basics until two in the morning.',[VL.food('An orange',1,4,'You peel it in one go. A small triumph at an odd hour.'),VL.food('A banana',1,4,'Perfectly ripe, for about another hour.'),
     VL.food('Bunch of grapes',3,8,'You eat them one at a time, like a Roman with a bus to catch.'),VL.food('Half a melon',4,12,'Cold, sweet, and all down your sleeve.'),VL.food('Egg and cress sandwich',4,15,'Made at six. It is now well after six. Still good.'),
     ...TRD.goods(TRD.GR.bought,[['Pint of milk',1,'For the morning, which is coming'],['Loaf of bread',2,'Yesterday’s, priced as such'],['Tin of beans',1,'The island’s favourite emergency'],['Box of matches',1,'For candles, or the stove'],['Pineapple',3,'For an occasion you haven’t thought of yet']])])
   :VL.menu(c.name||'Pickle Exchange','Pickles, preserves, fruit, vegetables and opinions.',[VL.food('A pickled egg',1,3,'You eat a pickled egg. It is a commitment.'),VL.food('Cheese and pickle sandwich',4,15,'Thick bread, sharp cheese, a pickle with ambitions.'),
     VL.food('An apple',1,4,'Crisp. It squeaks.'),VL.food('Bag of cherries',3,8,'You spit the stones politely into your hand. All nine.'),
-    ...TRD.goods(TRD.GR.bought,[['Jar of gherkins',5,'Dill, garlic and a grudge',()=>'The jar goes in a sheet of newspaper so it won’t clink. It clinks.'],['Pickled onions',4,'Eyes water on opening',()=>'The jar goes in a sheet of newspaper so it won’t clink. It clinks.'],['Pickled beetroot',4,'Stains everything it loves',()=>'The jar goes in a sheet of newspaper so it won’t clink. It clinks.'],['Loaf of bread',2,'Baked this morning, the baker says'],['Pint of milk',1,'From a cow on the far side of the island']])]);
+    ...TRD.goods(TRD.GR.bought,[['Jar of gherkins',5,'Dill, garlic and a grudge',()=>'The jar goes in a sheet of newspaper so it won’t clink. It clinks.'],['Pickled onions',4,'Eyes water on opening',()=>'Wrapped in newspaper, then in more newspaper. The smell gets out anyway, politely.'],['Pickled beetroot',4,'Stains everything it loves',()=>'The pickler wipes a purple ring off the counter where the jar stood. It does not come off. Nothing does.'],['Loaf of bread',2,'Baked this morning, the baker says'],['Pint of milk',1,'From a cow on the far side of the island']])]);
 VEN.grocer={name:'Grocer',door:'the grocer’s',ex:.82,hours:(h,c)=>TRD.isMF(c)?VL.open(10,2)(h):VL.open(8,19)(h),busy:(h,c)=>TRD.isMF(c)?(h>=2&&h<10?.08:h<2?.55:h<17?.5:.9):VL.busy.shop(h),build(c){
   const mf=TRD.isMF(c),open=c.isOpen,h=c.hour,late=!open&&(mf?h>=2&&h<3:h>=19&&h<20.5),early=!open&&(mf?h>=9.5&&h<10:h>=7.5&&h<8),staff=late||early,{W,D,H}=c,G=TRD.GR,lines=mf?G.mf:G.px;
   const P=TRD.plan(c,{share:.28,max:4.0,front:{name:'shop',floor:mf?TRD.sp(c,['lino','terrazzo','bigtile'],2):TRD.sp(c,['checker','tile','plank'],2),wall:mf?TRD.sp(c,['white','mint','sky'],3):TRD.sp(c,['cream','sage','butter'],3),
-    light:{kind:'tube',col:mf?'cool':'warm',k:TRD.k(open,staff,mf?1.6:1.4)}},back:{name:'storeroom',floor:'concrete',wall:'grey',light:{kind:'tube',col:'warm',k:open||staff?1.1:.2}}}),F=c.R(P.F),d0=c.doors[0];
+    light:{kind:'tube',col:mf?'cool':'warm',k:TRD.k(open,staff,mf?1.6:1.4)}},back:{name:'storeroom',floor:'concrete',wall:'grey',light:{kind:'tube',col:'warm',k:open||staff?1.1:TRD.OFF}}}),F=c.R(P.F),d0=c.doors[0];
   const K=mf?['apple','orange','banana','grapes','melon','plum','lemon','pear','lime']:['potato','onion','carrot','cabbage','tomato','apple','pepper','aubergine','lemon'];
   // the window: produce stands either side of the door
   const wins=TRD.window(c,P.F,'trd_produce',{w:1.2,d:.7,n:2,y0:.2,step:.16,h:.6,kinds:K},2);
@@ -776,7 +852,7 @@ VEN.grocer={name:'Grocer',door:'the grocer’s',ex:.82,hours:(h,c)=>TRD.isMF(c)?
   let ctr=null,deli=null; const CT={col:mf?FM.white:fc(0x3d5a3a),top:mf?FM.lgrey:FM.oak,till:true,stuff:false};
   if(mf&&W>=4.4&&d0){ const gl=d0.lx-d0.w/2-F.x0,gr=F.x1-(d0.lx+d0.w/2),sl=gl>=gr?'left':'right',e=sl==='left'?1:-1,X=sl==='left'?F.x0:F.x1;
     if(max(gl,gr)>=1.9) for(const dz of [2.0,2.6,3.2]){ ctr=c.tryPut('counter',X+e*1.15,F.z1-dz,e*PI/2,{...CT,w:1.5,keep:true}); if(ctr) break; } }
-  if(!ctr){ const run=TRD.run(c,P,[...(!mf&&W>=4.2?[{kind:'glasscounter',w:1.3,goods:'jars',col:FM.white}]:[]),{kind:'counter',...CT,w:clamp(W*.28,1.0,1.6)}],{back:1.15}); ctr=run.find(q=>q.kind==='counter')||null; deli=run.find(q=>q.kind==='glasscounter')||null; }
+  if(!ctr){ const run=TRD.run(c,P,[...(!mf&&W>=4.2?[{kind:'glasscounter',w:1.3,goods:'jars',col:FM.white,off:!open&&!staff}]:[]),{kind:'counter',...CT,w:clamp(W*.28,1.0,1.6)}],{back:1.15}); ctr=run.find(q=>q.kind==='counter')||null; deli=run.find(q=>q.kind==='glasscounter')||null; }
   const back=ctr&&!VL.sideOf(ctr).match(/left|right/),zf=back?ctr.z+.3+.75:F.z0+.6;
   // behind the counter, jars (or for Midnight Fruit the small things: matches, tea, batteries); the back wall beyond its end, more shelves
   if(back){ const run=[deli,ctr].filter(Boolean),xa=min(...run.map(q=>q.x-q.o.w/2)),xb=max(...run.map(q=>q.x+q.o.w/2)),Lw=F.x1-F.x0,hh=min(1.9,H-.5);
@@ -807,10 +883,11 @@ VEN.grocer={name:'Grocer',door:'the grocer’s',ex:.82,hours:(h,c)=>TRD.isMF(c)?
   // people
   const menu=TRD.grMenu(c,mf),boss={role:mf?(h>=20||h<6?'Night grocer':'Grocer'):'Pickler',dress:mf?'trd_grocer':'trd_deli',lines};
   if(open){ const p=ctr?VL.behind(c,ctr,{...boss,menu,verb:'Talk to'}):null; if(!p&&ctr) VL.on(c,ctr,'Buy something',{menu});
-    const night=mf&&(h>=21||h<2),cl=i=>({dress:'trd_civvy',lines:night?G.night:i%2?G.cust:G.cust.slice().reverse()});
+    const night=mf&&(h>=21||h<2),GC=mf?G.cust.filter(t=>!/pickl/i.test(t)):G.cust,cl=i=>({dress:'trd_civvy',lines:night?G.night:i%2?GC:GC.slice().reverse()});   // (Midnight Fruit sells no pickles)
     TRD.queue(c,ctr,0,min(2,VL.count(c,2)),cl); TRD.browse(c,[...prod,...shelves,...mid,...fr],VL.count(c,mf?3:4),cl);
     if(!night&&h>=9&&h<17&&shelves.length){ const k0=c.ri(0,shelves.length-1); TRD.first(shelves.map((_,k)=>shelves[(k+k0)%shelves.length]),it=>TRD.worker(c,it,{role:'Shop boy',dress:'trd_apprentice',lines:G.boy},.42)); } }
   else if(staff&&ctr){ VL.behind(c,ctr,{...boss,lines:G.shut}); if(late) TRD.books(c,ctr,-ctr.o.w/2+.4); }
+  TRD.lightsFollow(c);
 }};
 
 // ================================================================ hardware: Harder Ware. Aisles of tools, timber and pipe racks, walls of little drawers, and an old hand who knows where everything is
@@ -843,7 +920,7 @@ FURN.trd_chopsaw={w:2.0,d:.65,h:1.25,front:.6,build(m,o,it,c){ const r=rg(c),w=o
   const Y=fc(0xd9a62e,'GLOSS',{a:.3}); m.box(0,.9,-.05,.22,.06,.2,FM.dgrey); m.box(0,.96,-.18,.04,.22,.04,FM.dgrey); m.box(0,1.12,-.06,.05,.05,.16,Y,0,63); TRD.disc(m,0,1.02,.04,.15,.03,16,Y,false); TRD.disc(m,0,1.02,.04,.13,.035,16,FM.chrome,false); m.box(0,1.12,.12,.02,.04,.07,FM.black,0,63);
   for(let i=0;i<4;i++){ const x=(r()<.5?-1:1)*(.4+r()*.5); m.box(x,.9,(r()-.5)*.4,.05+r()*.2,.025,.04,FM.pine,r()*.6,63); } m.blob(.3,.88,.1,.15,.02,.1,fc(0xe0c890),5,.3,0); }};
 Object.assign(PEDLOOK,{ trd_oldhand:()=>makeLook({hair:0xc9c6bd,top:0x7a5a3a,bot:0x3a3a40,shoe:0x2a2320,acc:0x7a5a3a,wear:['trouser','sleeve','hairS','jacket']}),
-  trd_hwboy:()=>makeLook({top:0x7a5a3a,bot:0x2e3440,shoe:0x1b1817,acc:0x7a5a3a,wear:['trouser','sleeve',R()<.5?'cap':'hairS']}) });
+  trd_hwboy:()=>makeLook({top:0xd8d0c0,bot:0x2e3440,shoe:0x1b1817,acc:0x7a5a3a,wear:['trouser','waist','sleeve',R()<.5?'cap':'hairS']}) });
 TRD.HW={
   bought:['Rung up, bagged, and written in the ledger with a pencil kept behind an ear.', 'Wrapped in a page of an old catalogue, the prices from before you were born.', 'The old hand tells you the right way to use it. Then the way everybody actually does.'],
   old:['Aisle three, bottom shelf, behind the thing that looks like the thing you want.','Forty years I’ve worked here. I know where every screw is. I don’t know where my glasses are.','You don’t need a new one. You need the little rubber washer. Everyone needs the little rubber washer.',
@@ -867,7 +944,7 @@ TRD.hwMenu=(c,saw)=>VL.menu(c.name||'Harder Ware','Tools, fixings, timber cut to
 VEN.hardware={name:'Harder Ware',door:'the hardware shop',ex:.8,hours:VL.open(8,17.5),busy:VL.busy.shop,build(c){
   const open=c.isOpen,h=c.hour,late=!open&&h>=17.5&&h<19,early=!open&&h>=7.5&&h<8,staff=late||early,{W,D,H}=c,L=TRD.HW;
   const P=TRD.plan(c,{share:.3,max:4.4,front:{name:'shop',floor:TRD.sp(c,['concrete','plank','lino'],2),wall:TRD.sp(c,['plaster','cream','sage'],3),light:{kind:'tube',col:'neutral',k:TRD.k(open,staff,1.45)}},
-    back:{name:'timber store',floor:'concrete',wall:'brick',light:{kind:'tube',col:'cool',k:open||staff?1.2:.2}}}),F=c.R(P.F),B=c.R(P.B);
+    back:{name:'timber store',floor:'concrete',wall:'brick',light:{kind:'tube',col:'cool',k:open||staff?1.2:TRD.OFF}}}),F=c.R(P.F),B=c.R(P.B);
   // the counter across the back, the till on it; behind it, walls of little drawers; the rope and chain drums at its end
   const run=TRD.run(c,P,[{kind:'counter',w:clamp(W*.32,1.1,2.0),col:fc(0x6b4a2e),top:FM.oak,till:true,stuff:false}],{back:1.15}),ctr=run[0]||null,zf=(ctr?ctr.z:F.z0+1.4)+.3+.75;
   const bins=[]; if(ctr){ const Lw=F.x1-F.x0,xa=ctr.x-ctr.o.w/2,xb=ctr.x+ctr.o.w/2; bins.push(...c.along('trd_bins',P.F,'back',{gap:.03,from:max(0,(xa-F.x0)/Lw),to:min(1,(xb-F.x0)/Lw),pad:.05},{w:1.2,h:min(1.9,H-.5)})); }
@@ -881,6 +958,7 @@ VEN.hardware={name:'Harder Ware',door:'the hardware shop',ex:.8,hours:VL.open(8,
   if(!side.some(q=>q.kind==='trd_pipes')) side.push(...TRD.backRest(c,P,run,'trd_pipes',{w:1.8},1.0,1));
   side.push(...TRD.backRest(c,P,run,'shelf',{w:1.2,d:.45,h:min(1.9,H-.5),n:5,goods:'tools',col:0x8a8f93}));
   const mid=[]; if(W>=5.0){ const nx=W>=8.2?2:1; for(let i=0;i<nx;i++){ const x=nx>1?F.x0+(F.x1-F.x0)*(i+.5)/nx:(F.x0+F.x1)/2,Lz=F.z1-zf-3.4; if(Lz<1.2) continue; for(const z of [(zf+F.z1)/2-.2,(zf+F.z1)/2-.8,(zf+F.z1)/2+.4]){ const it=c.tryPut('shelf',x,z,PI/2,{w:min(2.6,Lz),d:.6,h:1.55,n:4,double:true,goods:'tools',col:0x8a8f93,keep:true}); if(it){ mid.push(it); break; } } } }
+  for(const g of mid){ const [x,z]=c.at(g,-g.o.w/2-.004,0); c.put('toolwall',x,z,0,{y:.32,w:.54,h:1.12}); }   // (the end facing the door: a board of tools, not a blank panel)
   const wins=TRD.window(c,P.F,'trd_barrow',{w:1.4},1); const lad=TRD.first([fs,os],s=>VL.corner(c,'trd_ladder',P.F,s==='left'?'lf':'rf',{}));
   // the timber store: racks along the walls, the cutting bench, a barrel of offcuts, the sink
   const st=[]; st.push(...c.along('trd_timber',P.B,'back',{gap:.1,max:3},{w:2.4,h:min(1.8,H-.6)}));
@@ -901,9 +979,10 @@ VEN.hardware={name:'Harder Ware',door:'the hardware shop',ex:.8,hours:VL.open(8,
   // people
   if(open){ const p=ctr?VL.behind(c,ctr,{role:'Old hand',dress:'trd_oldhand',menu:TRD.hwMenu(c,saw),verb:'Talk to',lines:L.old,dx:rs*min(.3,ctr.o.w/2-.3)}):null; if(!p&&ctr) VL.on(c,ctr,'Buy something',{menu:TRD.hwMenu(c,saw)});
     TRD.queue(c,ctr,ctr?.4:0,min(2,VL.count(c,1.6)),i=>({dress:'trd_civvy',lines:i?L.cust.slice().reverse():L.cust}));
-    TRD.browse(c,[...side,...mid,...wins],VL.count(c,3),i=>({dress:i%2?'trd_apprentice':'trd_civvy',lines:i%2?L.cust:L.cust.slice().reverse()}));
+    TRD.browse(c,[...side,...mid,...wins],VL.count(c,3),i=>({dress:i%2?'trd_trades':'trd_civvy',lines:i%2?L.cust:L.cust.slice().reverse()}));
     if(h>=8.5&&h<17&&saw) TRD.worker(c,saw,{role:'Shop boy',dress:'trd_hwboy',lines:L.boy},.42,[.3,-.3,0]); }
   else if(staff&&ctr){ VL.behind(c,ctr,{role:'Old hand',dress:'trd_oldhand',lines:L.shut}); if(late) TRD.books(c,ctr,-ctr.o.w/2+.45); }
+  TRD.lightsFollow(c);
 }};
 
 // ================================================================ pottery: Clay & Kiln. Pots for sale at the front; at the back the studio, its wheels, the kiln, the class table and the drying racks
@@ -939,14 +1018,19 @@ FURN.trd_kiln={w:1.0,d:1.0,h:1.25,front:.6,build(m,o){ const S=FM.steel,G=fc(0x9
 FURN.trd_claybags={w:.8,d:.55,h:.55,build(m,o,it,c){ const r=rg(c),B=fc(0x3a5a8a,'GLOSS',{a:.4}); for(let k=0;k<3;k++){ const y=k*.17; for(const x of k===2?[0]:[-.19,.19]){ m.blob(x,y+.085,(r()-.5)*.05,.18,.085,.25,B,floor(r()*99),.06,1); } } }};
 // a plinth with one big pot on it, for the window
 FURN.trd_potplinth={w:.6,d:.5,h:.55,build(m,o,it,c){ const r=rg(c); m.box(0,0,0,.28,.18,.22,FM.white); TRD.pot(m,0,.18,0,1.5,r()<.6?'vase':'jug',TRD.GLAZE[floor(r()*TRD.GLAZE.length)]); }};
-Object.assign(PEDLOOK,{ trd_potter:()=>makeLook({top:0x8a7a6a,bot:0x4a4a50,shoe:0x3a3530,acc:0x9a6a4a,wear:['trouser','sleeve',R()<.5?'bun':'hairS']}) });
+Object.assign(PEDLOOK,{ trd_potter:()=>makeLook({top:0x8a7a6a,bot:0x4a4a50,shoe:0x3a3530,acc:0x9a6a4a,wear:['trouser','waist','sleeve',R()<.5?'bun':'hairS']}) });
 TRD.PO={
   bought:['Wrapped in three sheets of newspaper and a warning.', 'The potter turns it over to show you the thumbprint on the base. Signed, in a way.', 'In a box of shredded paper, like a very fragile hamster.'],
   boss:['Centre the clay. Centre yourself. One of those is easier.','Every pot has a crack somewhere. That’s where the tea gets out.','It’s not wonky. It’s hand-made. The difference is the price.','The kiln’s at twelve hundred degrees. Don’t lean on it. People lean on it.',
     'Clay remembers everything you do to it. Like a cat, but slower.','Glazes come out of the kiln a different colour every time. I tell people it’s on purpose.','Thursday class is full. Tuesday class is full of Thursday’s overflow.'],
+  cust:['I’m after a mug for my sister. She’ll keep paintbrushes in it. She keeps paintbrushes in everything.','No two are the same. That’s the point, he says. I keep trying to find two the same.',
+    'I broke the bowl I bought here last spring. I’ve come for its twin. There isn’t one. There never is.','Is this a vase or a jug? The label says “vessel”. That isn’t helping.','I turn every one over for the price. Then I put it down very, very gently.'],
+  cls:['Elbows on your knees, thumbs in the middle. Your own knees, please.','Shop’s shut, so the pots can’t hear what we say about them.','If it collapses, ball it up and start again. That isn’t failing. That’s Tuesday.',
+    'Slow wheel, wet hands, and nobody look at anybody else’s.','The kiln goes on after class. Name on the bottom of your pot, or it becomes mine.'],
   stud:['I’ve made eleven ashtrays. I was trying to make a vase.','My mug has three handles. It was meant to have one. I like it more now.','It looked like a bowl until it didn’t.','I came for the class. I stay for the mud.','Look, a jug. Well. A jug-adjacent object.'],
   throw:['Don’t talk to me. It’s nearly centred. It’s… not any more.','Wet hands, slow wheel, steady breathing. And then it flies off.','If I get this one right I’ll name it. If not, I’ll call it practice.'],
   shut:['We’re shut. The kiln isn’t. It’s firing till morning.','Closed. The clay is drying, and so am I.','Come to the evening class. Bring old clothes. Bring older clothes than that.'],
+  wcls:['The wheels hum. On the potter’s, a cylinder rises as if it has somewhere to be; on the students’, things are happening that will later be called “organic”.','Wet hands, slow wheels, nobody talking, then somebody’s bowl folds in on itself with a sound like a sigh.'],
   kiln:['The kiln ticks and creaks as it cools, like an old ship settling.','A peephole in the side shows a glow the colour of a sunset in a furnace.','A sign on the kiln: “HOT. NO, HOTTER THAN THAT.”'],
   pots:['Bowls, jugs, mugs and vases in glazes the colour of the sea, the cliffs and strong tea.','Every mug has a thumbprint in the clay where the potter held it. A signature, of sorts.','A vase so thin you can see the light through it. Price on application, and courage.'],
   green:['Rows of unfired pots drying, pale as biscuits and just as easy to break.','A shelf labelled “CLASS: DO NOT TOUCH”. Several have been touched.'],
@@ -960,7 +1044,7 @@ TRD.poMenu=c=>VL.menu(c.name||'Clay & Kiln','Pots, mugs, classes and patience.',
 VEN.pottery={name:'Clay & Kiln',door:'the pottery',ex:.82,hours:VL.open(10,18),busy:VL.busy.shop,build(c){
   const open=c.isOpen,h=c.hour,cls=!open&&h>=18&&h<21,early=!open&&h>=9.5&&h<10,staff=cls||early,{W,D,H}=c,L=TRD.PO,firing=!open&&!staff;
   const P=TRD.plan(c,{share:.5,max:6.2,minF:3.4,minB:2.6,front:{name:'shop',floor:TRD.sp(c,['plank','oak','terrazzo'],2),wall:TRD.sp(c,['white','cream','plaster'],3),light:{kind:'spot',col:'warm',k:TRD.k(open,staff,1.35)}},
-    back:{name:'studio',floor:'concrete',wall:'white',light:{kind:'tube',col:'neutral',k:open||staff?1.35:.25}}}),F=c.R(P.F),B=c.R(P.B);
+    back:{name:'studio',floor:'concrete',wall:'white',light:{kind:'tube',col:'neutral',k:open||staff?1.35:TRD.OFF}}}),F=c.R(P.F),B=c.R(P.B);
   // the shop: a counter with the till, shelves of pots down the walls, a table of them in the middle, one big pot either side of the door
   const run=TRD.run(c,P,[{kind:'counter',w:clamp(W*.28,1.0,1.6),col:fc(0x8a6a4a),top:FM.pale,till:true,stuff:false}],{back:1.1}),ctr=run[0]||null,zf=(ctr?ctr.z:F.z0+1.2)+.3+.75,fs=P.sd==='left'?'right':'left',os=P.sd;
   const shelves=[]; for(const s of [fs,os]) shelves.push(...TRD.seq(c,P.F,s,TRD.z0of(c,P,run,s,zf),F.z1-.45,[{kind:'trd_potshelf',w:1.2,h:min(1.8,H-.6)}],{max:5}));
@@ -988,17 +1072,20 @@ VEN.pottery={name:'Clay & Kiln',door:'the pottery',ex:.82,hours:VL.open(10,18),b
   VL.corners(c,'trd_claybags',P.B,{},['bl','br','lb','rb','fl','fr']); VL.wall(c,'basin',P.B,['front','left','right'],{},[.5,.3,.7]); if(P.wc!==null) VL.wc(c,P.wc);
   // what you can press E at
   const ww=wheels.find(q=>!(q.taken&&q.taken.size))||wheels[wheels.length-1];
-  if(ww) VL.lookAt(c,ww,open?'Try the wheel · $5':'Look at the wheel',open?null:['A wheel, cleaned and still. Somebody has left a perfect cylinder on it, drying, to make a point.'],{d:.75,act:open?()=>price(5,TRD.poTry):undefined});
-  if(kiln) VL.lookAt(c,kiln,firing||cls?'Look through the kiln’s peephole':'Look at the kiln',L.kiln,{d:.5}); if(racks[0]) VL.lookAt(c,racks[0],'Look at the drying racks',L.green,{d:.5});
-  if(shelves[0]) VL.lookAt(c,shelves[0],'Look at the pots',L.pots,{d:.5}); if(bt) VL.lookAt(c,bt,'Look at the class table',L.table,{d:bt.kind!=='longtable'?.55:VL.sideOf(bt)==='back'?.95:.25}); else if(tab) VL.lookAt(c,tab,'Look at the pots on the table',L.pots,{d:.5});
+  if(ww) VL.lookAt(c,ww,open?'Try the wheel · $5':cls?'Watch the wheels':'Look at the wheel',open?null:cls?L.wcls:['A wheel, cleaned and still. Somebody has left a perfect cylinder on it, drying, to make a point.'],{d:.75,act:open?()=>price(5,TRD.poTry):undefined});
+  if(kiln) VL.lookAt(c,kiln,firing||cls?'Look through the kiln’s peephole':'Look at the kiln',firing||cls?[L.kiln[1],L.kiln[2]]:[L.kiln[0],L.kiln[2]],{d:.5}); if(racks[0]) VL.lookAt(c,racks[0],'Look at the drying racks',L.green,{d:.5});   // (the kiln glowing while it fires, ticking as it cools)
+  if(shelves[0]) VL.lookAt(c,shelves[0],'Look at the pots',L.pots,{d:.5}); if(bt&&bt.kind==='longtable') VL.lookAt(c,bt,'Look at the class table',L.table,{d:VL.sideOf(bt)==='back'?.95:.25});
+  else if(bt){ const hd=(bt.o.d||.7)/2,hw=(bt.o.w||1.4)/2; TRD.lookSpot(c,bt,'Look at the class table',L.table,[[0,hd+.55],[0,-hd-.5],[.35,-hd-.5],[-.35,-hd-.5],[hw+.45,0],[-hw-.45,0],[.45,hd+.55],[-.45,hd+.55]],{avoid:cls_.map(([p,i])=>c.at(p,p.seats[i][0],p.seats[i][1]))}); }   // off the students' side
+  else if(tab) VL.lookAt(c,tab,'Look at the pots on the table',L.pots,{d:.5});
   // people
   if(open){ const p=ctr?VL.behind(c,ctr,{role:'Potter',dress:'trd_potter',menu:TRD.poMenu(c),verb:'Talk to',lines:L.boss}):null; if(!p&&ctr) VL.on(c,ctr,'Buy a pot',{menu:TRD.poMenu(c)});
     if(wheels[0]&&wheels.length>1) c.sit(wheels[0],0,{role:'Apprentice potter',dress:'trd_potter',lines:L.throw});
-    if(bt&&h<13) for(let i=0;i<cls_.length&&i<VL.count(c,4);i+=bt.kind==='longtable'?2:1) c.sit(cls_[i][0],cls_[i][1],{role:'Student',dress:'trd_civvy',lines:i%4?L.stud:L.stud.slice().reverse()});
-    TRD.browse(c,[...shelves,...wins,tab],VL.count(c,3),i=>({dress:'trd_civvy',lines:i%2?L.stud:L.stud.slice().reverse()})); }
-  else if(cls){ if(wheels[0]) c.sit(wheels[0],0,{role:'Potter',dress:'trd_potter',lines:L.shut}); for(let i=1;i<wheels.length&&i<3;i++) c.sit(wheels[i],0,{role:'Student',dress:'trd_civvy',lines:L.stud});
-    if(bt) for(let i=0;i<cls_.length&&i<3;i+=bt.kind==='longtable'?2:1) c.sit(cls_[i][0],cls_[i][1],{role:'Student',dress:'trd_civvy',lines:L.stud.slice().reverse()}); if(!wheels.length&&ctr) VL.behind(c,ctr,{role:'Potter',dress:'trd_potter',lines:L.shut}); }
+    if(bt&&h<13) for(let i=0;i<cls_.length&&i<VL.count(c,4);i+=bt.kind==='longtable'?2:1) c.sit(cls_[i][0],cls_[i][1],TRD.who(c,{role:'Student',dress:'trd_civvy',lines:i%4?L.stud:L.stud.slice().reverse()}));
+    TRD.browse(c,[...shelves,...wins,tab],VL.count(c,3),i=>({dress:'trd_civvy',lines:i%2?L.cust:L.cust.slice().reverse()})); }
+  else if(cls){ if(wheels[0]) c.sit(wheels[0],0,{role:'Potter',dress:'trd_potter',lines:L.cls}); for(let i=1;i<wheels.length&&i<3;i++) c.sit(wheels[i],0,TRD.who(c,{role:'Student',dress:'trd_civvy',lines:L.stud}));
+    if(bt) for(let i=0;i<cls_.length&&i<3;i+=bt.kind==='longtable'?2:1) c.sit(cls_[i][0],cls_[i][1],TRD.who(c,{role:'Student',dress:'trd_civvy',lines:L.stud.slice().reverse()})); if(!wheels.length&&ctr) VL.behind(c,ctr,{role:'Potter',dress:'trd_potter',lines:L.cls}); }
   else if(early&&ctr) VL.behind(c,ctr,{role:'Potter',dress:'trd_potter',lines:L.shut});
+  TRD.lightsFollow(c);
 }};
 
 // ================================================================ radiorepair: Hum Radio Repair. Benches of radios in pieces, shelves of valves and sets, a test bench humming with the island's stations
@@ -1052,7 +1139,7 @@ TRD.RR={
   cust:['It only gets Klaxon. Day and night. I’ve started shouting back.','It was my grandad’s. It still smells of his pipe. Please don’t fix that part.','It works if you hit it. I’d like it to work if I don’t hit it.','I want it to get the weather service. My wife insists. My wife is the weather service.','Is it the valves? It’s always the valves, isn’t it?'],
   appr:['Hot end of the iron goes on the joint, not on your thumb. I learned that on Tuesday.','He can hear a dry joint from across the room. I can’t hear one from inside the radio.','Don’t touch the back. Never touch the back. Some things in there remember being switched on.'],
   shut:['Shut. Sets in for repair stay in. They’re safe here. Safer than at home, frankly.','Closed. I’m listening to the night stations. Professionally.','Come back in the morning. Bring the radio. Bring the cat that broke it, if you like.'],
-  tune:['“…that’s Fumarole FM, eighty-eight point eight, coming to you from an undisclosed roof. This one’s for the night shift…”','Marimba, brass, then a woman on Radio Saltmarket explaining exactly who was seen leaving whose boat.',
+  tune:['“…that’s Fumarole FM, eighty-eight point eight, coming to you from an undisclosed roof. This one goes out to everybody stuck at work…”','Marimba, brass, then a woman on Radio Saltmarket explaining exactly who was seen leaving whose boat.',
     'Deepwater: a slow bass line, the hiss of tyres on a wet road, and a voice saying “Night Ferry”.','KLAXON. Somebody shouting the time. It is the wrong time. They apologise. Loudly.','“…Harbor Weather Service. Fog, possibly. Rain, conceivably. Sun, we couldn’t say…”','Static, a whistle, half a song and static again. The needle settles nowhere in particular.'],
   scope:['A green line wobbles across the oscilloscope, steady as a heartbeat. The set on the bench is alive.','The trace jumps when you lean in. Everything in here reacts to people.'],
   valves:['Valves in boxes, hundreds of them, each in its little cardboard house, like a street of tiny lit windows.','A bare valve on the shelf, silvered at the top like a bulb that has seen things.'],
@@ -1062,11 +1149,11 @@ TRD.RR={
   fix:['He listens to your radio the way a doctor listens to a cough, says “Ah,” and writes you a ticket.','He taps the case twice. The set coughs, and Radio Saltmarket comes through clear as a bell. “Ten dollars for the tap,” he says. “Knowing where is the expensive bit.”'],
 };
 TRD.rrMenu=c=>VL.menu(c.name||'Hum Radio Repair','Radios, valves, aerials and patience.',[VL.buy('Have a radio looked at',10,'Diagnosis while you wait, cure by Thursday',()=>{ UI.say('',pick(TRD.RR.fix,R),5200); return ''; }),
-  ...TRD.goods(TRD.RR.bought,[['A valve',3,'Glows warm, hums softly'],['Secondhand set',25,'Walnut case, gets four stations and a rumour',()=>'Tested on the counter first: a hiss, a whistle, then the shipping forecast.'],['Transistor radio',12,'Pocket-sized, Klaxon-proof (not really)',()=>'Tested on the counter first: a hiss, a whistle, then the shipping forecast.'],['Batteries',2,'Fresh, as far as anyone knows'],['Aerial wire',4,'Ten metres, for the roof'],['A fuse',1,'For next time']])]);
+  ...TRD.goods(TRD.RR.bought,[['A valve',3,'Glows warm, hums softly'],['Secondhand set',25,'Walnut case, gets four stations and a rumour',()=>'Tested on the counter first: a hiss, a whistle, then the shipping forecast.'],['Transistor radio',12,'Pocket-sized, Klaxon-proof (not really)',()=>'He puts the batteries in for you, turns it on, and Klaxon comes out of your pocket for the rest of the day.'],['Batteries',2,'Fresh, as far as anyone knows'],['Aerial wire',4,'Ten metres, for the roof'],['A fuse',1,'For next time']])]);
 VEN.radiorepair={name:'Hum Radio Repair',door:'the radio repair shop',ex:.82,hours:VL.open(9.5,17.5),busy:VL.busy.shop,build(c){
   const open=c.isOpen,h=c.hour,late=!open&&h>=17.5&&h<20,early=!open&&h>=9&&h<9.5,staff=late||early,{W,D,H}=c,L=TRD.RR,on=open||staff;
   const P=TRD.plan(c,{share:.34,max:4.4,front:{name:'shop',floor:TRD.sp(c,['lino','plank','greycarpet'],2),wall:TRD.sp(c,['sage','cream','teal'],3),light:{kind:'bulb',col:'warm',k:TRD.k(open,staff,1.3)}},
-    back:{name:'workshop',floor:'lino',wall:'cream',light:{kind:'tube',col:'neutral',k:on?1.25:.2}}}),F=c.R(P.F);
+    back:{name:'workshop',floor:'lino',wall:'cream',light:{kind:'tube',col:'neutral',k:on?1.25:TRD.OFF}}}),F=c.R(P.F);
   // the counter, sets waiting on it; valves behind it; the test bench by it, humming; sets and valves down the walls, a bench in the shop if there is room
   const run=TRD.run(c,P,[{kind:'counter',w:clamp(W*.3,1.1,1.8),col:fc(0x5a3a28),top:FM.oak,till:true,stuff:false}],{back:1.15}),ctr=run[0]||null,zf=(ctr?ctr.z:F.z0+1.4)+.3+.75,fs=P.sd==='left'?'right':'left',os=P.sd;
   if(ctr){ const r=rg(c),[x1,z1]=c.at(ctr,-ctr.o.w/2+.3,-.05); c.build(m=>{ TRD.radio(m,x1,1.02,z1,1.2,'cab',0x6b4430,false,ctr.yaw); m.box(x1+.08,1.06,z1+.14,.03,.04,.002,FM.white,0,1); }); const Lw=F.x1-F.x0;
@@ -1103,6 +1190,7 @@ VEN.radiorepair={name:'Hum Radio Repair',door:'the radio repair shop',ex:.82,hou
     if(h<17&&(benches[0]||sb)) TRD.worker(c,benches[0]||sb,{role:'Apprentice',dress:'trd_apprentice',lines:L.appr},.42,[0,.3,-.3]);
     TRD.queue(c,ctr,ctr?ctr.o.w/2-.35:0,min(1,VL.count(c,1.4)),{dress:'trd_civvy',lines:L.cust}); TRD.browse(c,[test,...side,...wins,rg2],VL.count(c,2.5),i=>({dress:'trd_civvy',lines:i%2?L.cust:L.cust.slice().reverse()})); }
   else if(staff){ const o={role:'Repairman',dress:'trd_radioman',lines:L.shut}; if(!(test&&TRD.worker(c,test,{...o,pose:'stand'},.45))&&ctr) VL.behind(c,ctr,o); if(late&&ctr) TRD.books(c,ctr,ctr.o.w/2-.4); }
+  TRD.lightsFollow(c);
 }};
 
 // ================================================================ pharmacy: the Night Pharmacy. Shelves of remedies, the prescription counter at the back with the pharmacist and the
@@ -1159,8 +1247,8 @@ FURN.trd_consult={w:1.7,d:1.5,h:2.15,front:.6,col:o=>{ const hw=(o.w||1.7)/2,hd=
   TRD.chair(m,-hw+.35,-hd+.45,PI/2,fc(0x2f6a5a)); TRD.chair(m,hw-.43,-hd+.45,-PI/2,fc(0x2f6a5a)); }};
 Object.assign(PEDLOOK,{ trd_pharm:()=>makeLook({top:pick([0x9ab8d0,0xd8c8e0,0xe8e4d8],R),bot:pick([0x2e3440,0x3a3a40],R),shoe:0x2a2320,acc:0xf4f4f0,wear:[R()<.5?'trouser':'skirt','sleeve','jacket',R()<.5?'bun':'hairS']}),
   trd_pharmN:()=>makeLook({top:pick([0x3a3a4a,0x4a3a3a,0x2f4a3a],R),bot:0x2e3440,shoe:0x2a2320,acc:0xf4f4f0,wear:['trouser','sleeve','jacket','hairS']}),
-  trd_pharmA:()=>makeLook({top:0x2f8a6a,bot:0x2e3440,shoe:0x1b1817,acc:0x2f8a6a,wear:['trouser','sleeve',R()<.5?'hairL':'bun']}),
-  trd_cleaner:()=>makeLook({top:0x3a5a8a,bot:0x3a5a8a,shoe:0x1b1817,acc:0xe8c82a,wear:['trouser','sleeve',R()<.5?'hairS':'beanie']}) });
+  trd_pharmA:()=>makeLook({top:0xf2f2ee,bot:0x2e3440,shoe:0x1b1817,acc:0x2f8a6a,wear:['trouser','waist','sleeve',R()<.5?'hairL':'bun']}),
+  trd_cleaner:()=>makeLook({top:0x3a5a8a,bot:0x3a5a8a,shoe:0x1b1817,acc:0xa8c4dc,wear:['trouser','waist','sleeve',R()<.5?'hairS':'beanie']}) });
 TRD.PH={
   bought:['In a white paper bag, folded and stapled, as if it were a secret.', 'The receipt is longer than your arm, and most of it is advice.', 'Rung up, bagged, and: “If it gets worse, come back.”'],
   boss:['Prescription? Lovely. I can read it. Don’t ask me how. It’s a gift and a curse.','Have you tried drinking water? Have you tried drinking water that isn’t from the harbour?',
@@ -1195,7 +1283,7 @@ TRD.phBP=()=>R()<.25?'The cuff squeezes your arm like an aunt, hums, thinks, and
 TRD.phMenu=c=>VL.menu(c.name||'Night Pharmacy','Remedies, prescriptions and advice, all night.',[VL.food('Plasters',3,8,'A strip of plasters, assorted. One of them is shaped like a fish.'),
   VL.food('Painkillers',10,30,'Two now, with water. Two more in four hours, and not before.'),VL.food('Antiseptic cream',5,12,'It stings. That means it’s working, everybody says.'),VL.food('Cough sweets',1,3,'Menthol strong enough to clear your sinuses and your conscience.'),
   VL.food('First-aid kit',25,100,'A green box: bandages, gauze, tape and the little scissors. You patch yourself up properly.'),
-  ...TRD.goods(TRD.PH.bought,[['Seasickness tablets',4,'For the ferry, or the fishing',()=>'The pharmacist reads you the label aloud, slowly, the way you’d read a bedtime story.'],['Sun cream',6,'Factor fifty; the ash doesn’t count',()=>'The pharmacist reads you the label aloud, slowly, the way you’d read a bedtime story.'],['Toothbrush',2,'Medium. Everybody is medium'],['Hot water bottle',5,'Knitted cover, slightly hairy'],['Earplugs',2,'Klaxon-grade, allegedly'],['Reading glasses',8,'Plus two, with a little scratch']])]);
+  ...TRD.goods(TRD.PH.bought,[['Seasickness tablets',4,'For the ferry, or the fishing',()=>'The pharmacist reads you the label aloud, slowly, the way you’d read a bedtime story.'],['Sun cream',6,'Factor fifty; the ash doesn’t count',()=>'The pharmacist taps the box: “Every two hours. And after swimming. And after the ferry. Every two hours.”'],['Toothbrush',2,'Medium. Everybody is medium'],['Hot water bottle',5,'Knitted cover, slightly hairy'],['Earplugs',2,'Klaxon-grade, allegedly'],['Reading glasses',8,'Plus two, with a little scratch']])]);
 VEN.pharmacy={name:'Night Pharmacy',door:'the night pharmacy',ex:.82,hours:()=>true,busy:h=>h>=8&&h<20?.85:h>=20&&h<23?.5:h>=7&&h<8?.4:.14,build(c){
   const h=c.hour,night=h>=22||h<8,dark=h>=19||h<7,dawn=h>=1&&h<5,{W,D,H}=c,L=TRD.PH;
   const P=TRD.plan(c,{share:.3,max:4.0,front:{name:'pharmacy',floor:TRD.sp(c,['terrazzo','lino','tile'],2),wall:TRD.sp(c,['clinic','white','cream'],3),light:{kind:'panel',col:'neutral',k:night?1.2:1.4}},
@@ -1204,7 +1292,10 @@ VEN.pharmacy={name:'Night Pharmacy',door:'the night pharmacy',ex:.82,hours:()=>t
   const run=TRD.run(c,P,[{kind:'counter',w:clamp(W*.42,1.4,2.6),col:fc(0xeef2ee),top:fc(0x2f8a6a,'GLOSS',{a:.3}),till:true,stuff:false}],{back:1.2}),ctr=run[0]||null,zf=(ctr?ctr.z:F.z0+1.5)+.3+.75,fs=P.sd==='left'?'right':'left',os=P.sd;
   if(ctr){ const Lw=F.x1-F.x0,y=ctr.o.h??1.02,r=rg(c); TRD.first([1.2,.9,.7],w=>c.along('trd_dispwall',P.F,'back',{gap:.04,from:max(0,(ctr.x-ctr.o.w/2-F.x0)/Lw),to:min(1,(ctr.x+ctr.o.w/2-F.x0)/Lw),pad:.05},{w,h:min(2.1,H-.5)}).length);
     const sy=min(2.32,H-.62); c.put('trd_rxsign',ctr.x,ctr.z,0,{y:sy,ch:H-sy-.36,w:min(1.3,ctr.o.w-.1)});
-    c.build(m=>{ const [bx,bz]=c.at(ctr,-ctr.o.w/2+.35,-.05); m.box(bx,y,bz,.16,.1,.12,fc(0x9aa4a6,'GLOSS',{a:.4}),0,47); for(let k=0;k<4;k++){ m.box(bx-.1+k*.065,y+.02,bz+(r()-.5)*.06,.028,.15+r()*.06,.09,FM.paper,(r()-.5)*.3,63); } }); }
+    c.build(m=>{ const [bx,bz]=c.at(ctr,-ctr.o.w/2+.35,-.05); m.box(bx,y,bz,.16,.1,.12,fc(0x9aa4a6,'GLOSS',{a:.4}),0,47); for(let k=0;k<4;k++){ m.box(bx-.1+k*.065,y+.02,bz+(r()-.5)*.06,.028,.15+r()*.06,.09,FM.paper,(r()-.5)*.3,63); } });
+    // the screen along the front of the counter: clear glass on chrome posts, with a slot under it to pass the bags through
+    c.build(m=>{ const hw=ctr.o.w/2-.08,d=(ctr.o.d??.6)/2-.03,[gx,gz]=c.at(ctr,0,d); m.box(gx,y+.07,gz,hw,.56,.003,FM.clear,ctr.yaw,3); m.box(gx,y+.63,gz,hw+.01,.012,.008,FM.chrome,ctr.yaw,63);
+      for(const k of [-1,0,1]){ const [px,pz]=c.at(ctr,k*hw,d); m.box(px,y,pz,.01,.64,.01,FM.chrome,ctr.yaw,15); m.box(px,y,pz,.03,.01,.05,FM.chrome,ctr.yaw,63); } }); }
   const qx=ctr?ctr.o.w/2-.4:0;
   // the walls: the consultation nook beside the counter, chairs to wait on, the scale, shelves of remedies to the front
   const M=k=>({kind:'trd_medshelf',w:1.2,h:min(1.95,H-.5),cat:TRD.PHC[(k+ihash(c.seed,5))%5]}),C={w:1.7,fn:(t,s)=>c.fit('trd_consult',P.F,s,t,{w:1.7,d:1.5,keep:true})||c.fit('trd_consult',P.F,s,t,{w:1.4,d:1.25,keep:true})},Wc={kind:'waiting',n:3,w:1.68},S={kind:'trd_weighscale',w:.5};
@@ -1234,7 +1325,7 @@ VEN.pharmacy={name:'Night Pharmacy',door:'the night pharmacy',ex:.82,hours:()=>t
   const ph=ctr?VL.behind(c,ctr,{role:night?'Night pharmacist':'Pharmacist',dress:night?'trd_pharmN':'trd_pharm',menu:TRD.phMenu(c),verb:'Talk to',lines:night?L.night:L.boss,dx:qx}):null; if(!ph&&ctr) VL.on(c,ctr,'Buy something',{menu:TRD.phMenu(c)});
   if(h>=8&&h<20){ const sh=side.filter(q=>q.kind==='trd_medshelf'); if(sh.length){ const k0=c.ri(0,sh.length-1); TRD.first([...sh.map((_,k)=>sh[(k+k0)%sh.length]),...gond],it=>TRD.worker(c,it,{role:'Pharmacy assistant',dress:'trd_pharmA',lines:L.asst},.42)); } }   // (a shelf with room to stand at: not the one by the street door)
   const cl=night?L.ncust:L.cust; TRD.queue(c,ctr,qx,night?c.ri(0,1):min(2,VL.count(c,1.6)),{dress:'trd_civvy',lines:cl});
-  if(wait&&!night) for(let i=0,n=min(wait.seats.length,VL.count(c,1.8));i<n;i++) c.sit(wait,(i*2)%wait.seats.length,{role:'Customer',dress:'trd_civvy',lines:i%2?L.waits.slice().reverse():L.waits});
+  if(wait&&!night) for(let i=0,n=min(wait.seats.length,VL.count(c,1.8));i<n;i++) c.sit(wait,(i*2)%wait.seats.length,TRD.who(c,{role:'Customer',dress:'trd_civvy',lines:i%2?L.waits.slice().reverse():L.waits}));
   if(nook&&!night&&h>=9&&h<19&&c.chance(.5)) c.sit(nook,0,{role:'Customer',dress:'trd_civvy',lines:L.patient});
   TRD.browse(c,[...side.filter(q=>q.kind==='trd_medshelf'),...gond,...low,scale],night?c.ri(0,1):VL.count(c,2.2),i=>({dress:'trd_civvy',lines:i%2?cl.slice().reverse():cl}));
   if(dawn){ const o={role:'Cleaner',dress:'trd_cleaner',lines:L.clean}; let cl=null; for(let k=0;k<4&&!cl;k++){ const p=VL.spot(c,P.F); if(!p) break; const it=c.tryPut('trolley',p[0],p[1],c.rr(-PI,PI),{kind:'clean',keep:true}); if(!it) continue; cl=TRD.worker(c,it,o,.4,[.3,-.3,0]); if(!cl) c.drop(it); }

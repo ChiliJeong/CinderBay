@@ -9,11 +9,11 @@ Object.assign(PEDLOOK,{
   waiter:()=>makeLook({top:0xf4f2ec,bot:0x1f1f22,shoe:0x111111,acc:0x1f1f22,wear:['trouser','waist','sleeve',R()<.5?'hairS':'bun']}),
   cook:()=>makeLook({top:0xf4f2ec,bot:0x3a3a3a,shoe:0x111111,acc:0xf4f2ec,wear:['trouser','sleeve',R()<.6?'cap':'hairS']}),
   clerk:()=>makeLook({top:pick([0xdfe8ee,0xf2efe6,0xe9dcc2,0xc9d6dc,0xd8c4c4],R),bot:pick([0x2e3440,0x3f5568,0x4a4136,0x2b2b2d],R),shoe:0x1b1817,wear:['trouser','sleeve',pick(['hairS','bun','hairL'],R)]}),
-  guard:()=>makeLook({top:0x2b3136,bot:0x2b3136,shoe:0x111111,acc:0xd9a62e,wear:['trouser','sleeve','cap']}),
+  guard:()=>makeLook({top:0x2b3136,bot:0x2b3136,shoe:0x111111,acc:0x23272b,wear:['trouser','sleeve','cap']}),
   mechanic:()=>{ const c=pick([0x2f5d8a,0x3a4a3a,0xc2452a,0x4a4c4d],R); return makeLook({top:c,bot:c,shoe:0x1b1817,wear:['trouser','sleeve',R()<.5?'cap':'hairS']}); },
   scrubs:()=>{ const c=pick([0x6fa59a,0x5d86a8,0x8fb8b4],R); return makeLook({top:c,bot:c,shoe:0xf4f4f0,wear:['trouser',R()<.5?'bun':'hairS']}); },
   teacher:()=>makeLook({top:pick([0x8a5a3a,0x6d7f4a,0x5a4a6a,0xb98a6a],R),bot:pick([0x4a4136,0x2e3440,0x6b5a45],R),wear:['trouser','jacket','sleeve',R()<.5?'hairS':'bun']}),
-  cleaner:()=>makeLook({top:0x2f6f73,bot:0x2e3440,acc:0xd9a62e,wear:['trouser','waist','sleeve','bun']}),
+  cleaner:()=>makeLook({top:0xe6e2d8,bot:0x2e3440,acc:0x2f6f73,wear:['trouser','waist','sleeve','bun']}),   // a teal tabard over a pale top, like CIV.U.cleaner (the mustard one read as hi-vis)
   robe:()=>makeLook({top:0xf6f4ee,bot:0xf6f4ee,shoe:0xf6f4ee,wear:['sleeve','skirt',R()<.5?'bun':'hairS']}),
   gym:()=>makeLook({top:pick([0xc2452a,0x2f6f73,0x2b2b2d,0xd9a62e,0xf2efe6],R),bot:pick([0x1f1f22,0x2e3440,0x3f5568],R),shoe:0xe9e2d4,wear:[R()<.5?'hairS':'bun',R()<.5?'trouser':'skirt']}),
   old:()=>makeLook({hair:pick([0xc9b79a,0x8d8d8a,0xe6e2da],R),top:pick([0x8a5a3a,0x6d7f4a,0x9cb8b0,0xb98a6a,0x5a4a6a],R),bot:pick([0x4a4136,0x6b5a45,0x2e3440],R),wear:['trouser','sleeve','jacket',R()<.5?'hairS':'bun'],s:rr(.9,.97,R)}),
@@ -47,7 +47,9 @@ VL.BOUGHT=['Wrapped in yesterday’s paper','Yours now','It goes in a pocket. So
 
 // ---------------------------------------------------------------- things to press E at
 // each press says the next of `lines` (strings, or functions returning one). o: {who, r, sfx, act, ms}
-VL.look=(c,x,z,label,lines,o={})=>{ let i=-1; return c.use(x,z,{label,r:o.r??1.2,it:o.it,act(){ if(o.sfx) sfx[o.sfx]?.(); if(o.act) o.act(); if(!lines||!lines.length) return; i=(i+1)%lines.length; const s=typeof lines[i]==='function'?lines[i]():lines[i]; if(s) UI.say(o.who||'',s,o.ms||3600); }}); };
+// (lines go round in order from the first; a pool every venue shares, VL.SAY's WC basin or bathroom, starts anywhere in it instead)
+VL.look=(c,x,z,label,lines,o={})=>{ let i=-1; return c.use(x,z,{label,r:o.r??1.2,it:o.it,act(){ if(o.sfx) sfx[o.sfx]?.(); if(o.act) o.act(); if(!lines||!lines.length) return; i=i<0&&VL.shared(lines)?INT.firstLine(lines):(i+1)%lines.length; const s=typeof lines[i]==='function'?lines[i]():lines[i]; if(s){ if(typeof s==='string') INT.said().add(s); UI.say(o.who||'',s,o.ms||3600); } }}); };
+VL.shared=L=>Object.values(VL.SAY).includes(L);
 // where you stand to use a piece: d metres out from its front
 VL.front=(c,it,d=.45)=>c.at(it,0,(it.o.d??it.F.d??.5)/2+d);
 // press E at a piece: o as for ctx.use (label, act, menu, r); returns the use
@@ -94,7 +96,11 @@ VL.corners=(c,kind,room,o={},order=['bl','br','fl','fr','lb','rb','lf','rf'])=>{
 VL.mid=(c,kind,room,yaw=0,o={})=>{ const r=c.R(room),cx=(r.x0+r.x1)/2+(o.dx||0),cz=(r.z0+r.z1)/2+(o.dz||0); for(const [a,b] of [[0,0],[.4,0],[-.4,0],[0,.4],[0,-.4],[.8,0],[-.8,0],[0,.8],[0,-.8],[.8,.8],[-.8,-.8]]){ const it=c.tryPut(kind,cx+a,cz+b,yaw,o); if(it) return it; } return null; };
 // one table with its chairs as near the middle of a room (or o.area [x0,z0,x1,z1]) as it fits; o as for ctx.tableSet
 VL.table=(c,room,o={})=>{ const r=c.R(room),a=o.area||[r.x0,r.z0,r.x1,r.z1],cx=(a[0]+a[2])/2,cz=(a[1]+a[3])/2,rd=!!o.round,w=o.w||(rd?.84:1.2),d=o.d||(rd?.84:.8),n=o.n??(rd?3:4),hx=rd?w/2+.62:w/2+(n>4?.62:.12),hz=rd?w/2+.62:d/2+.62;
-  for(const [p,q] of [[0,0],[.3,0],[-.3,0],[0,.3],[0,-.3],[.6,0],[-.6,0],[0,.6],[0,-.6],[.6,.6],[-.6,.6],[.6,-.6],[-.6,-.6],[1,0],[-1,0],[0,1],[0,-1]]){ const x=cx+p,z=cz+q; if(c.fitsBox(x,z,hx,hz,o.yaw||0)) return c.tableSet(x,z,o); } return null; };
+  for(const [p,q] of [[0,0],[.3,0],[-.3,0],[0,.3],[0,-.3],[.6,0],[-.6,0],[0,.6],[0,-.6],[.6,.6],[-.6,.6],[.6,-.6],[-.6,-.6],[1,0],[-1,0],[0,1],[0,-1]]){ const x=cx+p,z=cz+q; if(c.fitsBox(x,z,hx,hz,o.yaw||0)) return c.tableSet(x,z,o); }
+  // o.wide: then anywhere in the area, nearest its middle first (a long room whose middle is taken by a servery)
+  if(o.wide){ const sw=abs(sin(o.yaw||0))>.5,ex=sw?hz:hx,ez=sw?hx:hz,P=[]; for(let x=a[0]+ex;x<=a[2]-ex+1e-6;x+=.2) for(let z=a[1]+ez;z<=a[3]-ez+1e-6;z+=.2) P.push([x,z]);
+    P.sort((u,v)=>len2(u[0]-cx,u[1]-cz)-len2(v[0]-cx,v[1]-cz)); for(const [x,z] of P) if(c.fitsBox(x,z,hx,hz,o.yaw||0)) return c.tableSet(x,z,o); }
+  return null; };
 // a rug under the middle of a room (flat: nothing bumps into it)
 VL.rug=(c,room,o={})=>{ const r=c.R(room),w=o.w??min(3,r.x1-r.x0-1.2),d=o.d??min(2.2,r.z1-r.z0-1.2); if(w<1||d<.8) return null; return c.put('rug',(r.x0+r.x1)/2+(o.dx||0),(r.z0+r.z1)/2+(o.dz||0),0,{w,d,col:o.col,p:o.p}); };
 
@@ -172,7 +178,7 @@ VL.flat=(c,hall,rect,o={})=>{ const h=c.R(hall),[X0,Z0,X1,Z1]=rect,W=X1-X0,D=Z1-
   c.link(door,hall,{door:true});
   // furnish
   // the bed (in a studio) and the sofa want the longest clear walls; the kitchen corner makes do with what is left (it can shrink)
-  if(bed!==null) VL.bedroom(c,bed,{who:o.who,kid:o.kid}); else VL.wall(c,'bed',living,['back','left','right','front'],{w:1.3},[.15,.85,.5]);
+  if(bed!==null) VL.bedroom(c,bed,{who:o.who&&{...o.who,lines:o.who.sleepLines||(o.kid?VL.SAY.sleepyKid:VL.SAY.sleepy)},kid:o.kid}); else VL.wall(c,'bed',living,['back','left','right','front'],{w:1.3},[.15,.85,.5]);
   VL.living(c,living,{who:o.who,lines:o.lines,mid:()=>{ if(!VL.kitchen(c,living,{small:true}).units&&door!==living) VL.kitchen(c,door,{small:true,table:false}); }});
   if(bath!==null) VL.bath(c,bath,{shower:c.chance(.5)}); VL.decor(c,living,{n:c.ri(1,3)});
   return {living,bed,bath}; };
@@ -205,7 +211,7 @@ VL.bath=(c,room,o={})=>{ const r=c.R(room),big=min(r.x1-r.x0,r.z1-r.z0)>=1.9&&ma
 // and at night (sometimes) someone asleep. o: {single, sleeper: chance (0..1), who: ctx.npc options for them, kid}
 VL.bedroom=(c,room,o={})=>{ const r=c.R(room),narrow=min(r.x1-r.x0,r.z1-r.z0)<2.7,w=o.single||o.kid||narrow?.95:1.5,bed=VL.wall(c,'bed',room,['back','left','right','front'],{w},[.5,.4,.6,.3,.7,.2,.8]);
   if(bed){ for(const s of [-1,1]){ const [x,z]=c.at(bed,s*(w/2+.3),-2.08/2+.22); c.tryPut('nightstand',x,z,bed.yaw,{lamp:s<0||w>1}); } VL.above(c,bed,'picture',1.35,{w:min(1,w*.7),h:.5}); const [rx,rz]=c.at(bed,0,.6); c.put('rug',rx,rz,bed.yaw,{w:w+.8,d:1.5});
-    if(c.night&&c.chance(o.sleeper??.65)) c.sit(bed,0,{role:o.kid?'Kid':'Resident',dress:o.kid?'kid':'pyjamas',lines:o.kid?VL.SAY.kid:VL.SAY.sleepy,...(o.who||{}),pose:'lie'}); else VL.seats(c,bed,1,'Lie down'); }
+    if(c.night&&c.chance(o.sleeper??.65)) c.sit(bed,0,{role:o.kid?'Kid':'Resident',dress:o.kid?'kid':'pyjamas',lines:o.kid?VL.SAY.sleepyKid:VL.SAY.sleepy,...(o.who||{}),pose:'lie'}); else VL.seats(c,bed,1,'Lie down'); }
   VL.wall(c,'wardrobe',room,['left','right','back','front']); if(!narrow&&c.chance(.6)) VL.wall(c,'dresser',room,['left','right','front','back'],{mirror:true}); if(c.chance(.4)) VL.corners(c,'plant',room);
   return {bed}; };
 // a living room: a sofa against a wall with a coffee table before it, the television facing it, an armchair, a rug,
@@ -271,6 +277,7 @@ VL.SAY={
     'Shoes off. That’s not a rule, I just don’t trust yours.','Kettle’s on. It’s always on. It’s that kind of kettle.','If you see my cat, no you didn’t.','The view’s lovely. Of the building opposite. Their view is of me.',
     'Wrong flat, love. Unless you’ve brought biscuits.'],
   sleepy:['Mm. Five more minutes. Or hours.','Whoever you are, you’re a dream. Go away, dream.','Is it morning? Don’t answer that.','No, I’m awake. I’m resting my eyes. Loudly.','If that’s the landlord, I’ve paid. In spirit.'],
+  sleepyKid:['Mmf. Is it Christmas?','Not school. Not yet. Not ever.','(The child turns over and mumbles something about dinosaurs.)','I wasn’t asleep. I was guarding.','Is it the morning? Has the volcano gone off? Can I see?'],
   kid:['Are you a pirate? You look like a pirate. A tired one.','Mum says not to talk to strangers. You’re very strange.','I can whistle. Don’t ask me to, I’ll never stop.','I’m not bored. I’m resting my fun.','Have you got a car? Is it fast? Is it stolen?'],
   waiting:['I’ve been waiting so long I’ve made friends with the plant.','They called forty. I’m ninety-one. I’ve brought a sandwich.','Don’t sit there. That chair bites.','The magazines are from before the bridge was built.','If they call “Hollis”, that’s me. If they call anyone else, wake me.'],
   worker:['I’m in a meeting. This is the meeting.','The printer jammed again. I think it does it on purpose now.','We’re paperless. That’s why there’s all this paper.','If you’re from accounts, I’m not here.',
@@ -279,8 +286,18 @@ VL.SAY={
   tourist:['Is this the way to the lighthouse? Everyone keeps pointing up.','We came for the volcano. Nobody said it would be so warm.','Excuse me, which one of these is the famous one?'],
   door:['Nobody’s home! …That was a recording.','Go away, I’m in the bath.','If you’re the plumber, you’re late. If you’re not, also late.','(A dog barks. Then, quieter, a man barks.)','We gave at the office.','Is that you, Dennis? It had better not be you, Dennis.',
     '(Someone turns the radio up.)','Leave it on the mat!','I can see you through the peephole. You need a haircut.','(Footsteps come to the door, think about it, and go away again.)'],
-  loo:['A toilet, a cistern and a hook on the door. That is the whole room, and the room knows it.','There is no basin in here. There is, however, a framed instruction to use one.','The cistern refills with the patience of the sea.'],
-  wc:['You wash your hands. Somebody has to.','The soap has a hair on it. It is not your hair.','The mirror is honest. Too honest.','The hand dryer roars, achieves nothing, and stops.'],
-  bath:['You splash some water on your face. Bracing.','Three toothbrushes, four people. Don’t think about it.','The shower curtain has seen things.'],
+  loo:['A toilet, a cistern and a hook on the door. That is the whole room, and the room knows it.','There is no basin in here. There is, however, a framed instruction to use one.','The cistern refills with the patience of the sea.',
+    'The flush wants a firm hand and a little faith.','A spare roll sits on the cistern, wearing a knitted lady.','Someone has left a newspaper in here, folded at the crossword. Seven across is still blank.'],
+  wc:['You wash your hands. Somebody has to.','The soap has a hair on it. It is not your hair.','The mirror is honest. Too honest.','The hand dryer roars, achieves nothing, and stops.',
+    'The tap runs hot, then cold, then makes a noise like a ferry horn.','The soap dispenser gives you one drop and a sigh.','The paper towels have run out. There is a note to say the paper towels have run out.',
+    'A sign over the basin says “Now wash your hands”. Somebody has added “and your conscience” in biro.','The cleaning rota on the back of the door was last signed in March. It doesn’t say which year.',
+    'The air freshener is called “Ocean Breeze”. It has never met an ocean.','You dry your hands on your trousers, the way your father taught you.','The extractor fan hums the same three notes over and over. You will be humming them all day.',
+    'The plug has gone and the overflow gurgles at you. You make it quick.','Cold water only. Bracing, the sign says. The sign is lying.'],
+  bath:['You splash some water on your face. Bracing.','Three toothbrushes, four people. Don’t think about it.',
+    'The hot tap says C. The cold tap also says C. Good luck.','A rubber duck on the edge of the bath, watching. Always watching.','The bath mat is damp. It has always been damp. It will be damp when the sea runs dry.',
+    'Someone has squeezed the toothpaste from the middle. There will be words about this.','Every bottle on the shelf is nearly empty, and nobody will be the one to throw it out.',
+    'The towel on the rail is dry on one side. Which side is anyone’s guess.','The mirror steams up as you look in it, which is kind of it.',
+    'A spider lives in the corner by the bath. It has been given a name. The name is Norman.','The radiator is either stone cold or the surface of the sun. There is nothing in between.',
+    'The plug is on a little chain, and the chain is shorter than the way to the plughole.','A cup on the basin holds the toothbrushes, a comb and, for some reason, a fork.'],
 };
 VL.lines=(...keys)=>keys.flatMap(k=>VL.SAY[k]||[]);

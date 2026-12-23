@@ -10,18 +10,23 @@ VEN.flats={name:'Flats',ex:.84,build(c){
   const rects=[...P.back,...P.front],area=r=>(r[2]-r[0])*(r[3]-r[1]),order=rects.slice().sort((a,b)=>area(b)-area(a)),open=new Set(order.slice(0,rects.length>3&&c.chance(.5)?2:1).filter(r=>area(r)>=11));
   // (in an open flat: the kettle on its worktop and the telly, to press E at)
   const inR=(it,r)=>it.x>r[0]&&it.x<r[2]&&it.z>r[1]&&it.z<r[3];
-  rects.forEach((r,i)=>{ const num=`${c.floor+1}${'ABCDEFGH'[i]||'X'}`; if(!open.has(r)){ VL.shut(c,P.hall,r,{num,lines:VL.SAY.door}); return; } VL.flat(c,P.hall,r,{who:{lines:VL.lines('resident')}}); HOM.unclip(c); HOM.reKitchen(c,r,inR);
+  rects.forEach((r,i)=>{ const num=`${c.floor+1}${'ABCDEFGH'[i]||'X'}`; if(!open.has(r)){ VL.shut(c,P.hall,r,{num,lines:VL.SAY.door}); return; } VL.flat(c,P.hall,r,c.night?{who:{},lines:HOM.rot(HOM.OWL,c.seed+i)}:{who:{lines:VL.lines('resident')}}); HOM.unclip(c); HOM.reKitchen(c,r,inR);
     if(!c.items.some(it=>it.kind==='kitchen'&&inR(it,r))) HOM.kitchenette(c,r,inR);
     // (the kettle from wherever along the worktop there is floor to stand on: a studio's bed or the resident may be in the way)
     const ku=c.items.find(it=>it.kind==='kitchen'&&inR(it,r)),kw=ku?(ku.o.w??ku.F.w??2.4)/2-.25:0;
     if(ku){ const RA=c.reachAll(); kettle: for(const pg of [1.6,1.1]) for(const [dx,d] of [[0,.45],[.5,.45],[-.5,.45],[.9,.45],[-.9,.45],[0,.7],[.6,.7],[-.6,.7]]){ if(abs(dx)>kw) continue; const [tx,tz]=HOM.at(c,ku,dx,d); if(HOM.clear(c,tx,tz,dx||d>.5?.75:0,true,pg)&&RA.g.near(RA.R,tx,tz,1.0)){ HOM.tea(c,tx,tz,{it:ku,lines:HOM.FSAY.tea,wait:HOM.FSAY.teaWait}); break kettle; } } }
     // (watched from wherever there is floor in front of it: across a coffee table, or past the end of a bed in a studio)
-    const tv=c.items.find(it=>(it.kind==='tvunit'||it.kind==='tvwall')&&inR(it,r)); if(tv) look: for(const pg of [1.6,1.1]) for(const dx of [0,.5,-.5,.9,-.9]) for(const d of [.9,.6,1.2,1.5,1.8,2.1]){ const [x,z]=HOM.at(c,tv,dx,d); if(HOM.clear(c,x,z,dx?.75:0,true,pg)){ VL.look(c,x,z,'Watch the telly',HOM.FSAY.telly,{it:tv}); break look; } }
+    const tv=c.items.find(it=>(it.kind==='tvunit'||it.kind==='tvwall')&&inR(it,r)); if(tv) look: for(const pg of [1.6,1.1]) for(const dx of [0,.5,-.5,.9,-.9]) for(const d of [.9,.6,1.2,1.5,1.8,2.1]){ const [x,z]=HOM.at(c,tv,dx,d); if(HOM.clear(c,x,z,dx?.75:0,true,pg)){ VL.look(c,x,z,'Watch the telly',HOM.rot(HOM.FSAY.telly,c.seed+c.floor*3+i),{it:tv}); break look; } }
     // (and the fridge door, and the bookshelf, where there is room in front of them)
     for(const [kind,label,lines] of [['fridge','Look at the fridge door',HOM.FSAY.fridge],['bookcase','Look at the books',HOM.FSAY.books]]){ const it=c.items.find(q=>q.kind===kind&&inR(q,r)); if(!it) continue; const [x,z]=HOM.at(c,it,0,.45); if(HOM.clear(c,x,z,.75,true,1.2)) VL.look(c,x,z,label,lines,{it}); }
     // (and the flat's own window, from its main room)
     const main=c.rooms.map((q,id)=>({q,id})).filter(({q})=>(q.x0+q.x1)/2>r[0]&&(q.x0+q.x1)/2<r[2]&&(q.z0+q.z1)/2>r[1]&&(q.z0+q.z1)/2<r[3]&&!/bath|shower/.test(q.name||'')).sort((a,b)=>(b.q.x1-b.q.x0)*(b.q.z1-b.q.z0)-(a.q.x1-a.q.x0)*(a.q.z1-a.q.z0))[0];
-    if(main) HOM.winAny(c,main.id,['front','back','left','right'],'Look out of the window',HOM.FSAY.flatWin); });
+    if(main) HOM.winAny(c,main.id,['front','back','left','right'],'Look out of the window',HOM.FSAY.flatWin);
+    // (the toolkit's 'Wash your face' talks about a shower curtain; the showers here are glass, so it says the flats' own lines)
+    c.uses.forEach((u,k)=>{ if(u.label!=='Wash your face'||!(u.x>r[0]&&u.x<r[2]&&u.z>r[1]&&u.z<r[3])) return; const L=HOM.rot(HOM.WASH.flats,c.seed+i+k); let j=-1; u.act=()=>{ j=(j+1)%L.length; UI.say('',L[j],3600); }; });
+    // (after dark the flat's rooms that nobody is up in have the lights off: the bedroom with somebody asleep in it too)
+    if(c.night) c.rooms.forEach(q=>{ const mx=(q.x0+q.x1)/2,mz=(q.z0+q.z1)/2; if(mx<=r[0]||mx>=r[2]||mz<=r[1]||mz>=r[3]) return;
+      if(!c.npcs.some(n=>n.pose!=='lie'&&n.x>q.x0&&n.x<q.x1&&n.z>q.z0&&n.z<q.z1)) q.light={...(q.light||{}),k:.3}; }); });
   // the hall: letterboxes and the notices by the door downstairs, a radiator and a plant on the landings
   const E=P.entry.length?P.entry[0]:P.hall;
   if(g){ VL.wall(c,'mailboxes',E,['left','right'],{w:min(1.5,.3*max(2,rects.length*c.floors/2))},[.4,.6,.25,.75]); const nb=c.hang('noticeboard',E,'right',.5,1.3)||c.hang('noticeboard',P.hall,'back',.3,1.3);
@@ -29,11 +34,13 @@ VEN.flats={name:'Flats',ex:.84,build(c){
   else HOM.notices(c,P.hall,HOM.FSAY.notices);
   HOM.winLook(c,P.hall,'left','Look out of the window',HOM.FSAY.window)||HOM.winLook(c,P.hall,'right','Look out of the window',HOM.FSAY.window);
   VL.wall(c,'radiator',P.hall,['back','front','left','right'],{w:.8,keep:false},[.15,.85,.5]); if(c.chance(.6)) VL.corners(c,'plant',P.hall,{},['fl','fr','bl']);
-  if(c.chance(c.night?.15:.45)) VL.standers(c,P.hall,1,{role:'Neighbour',dress:c.chance(.4)?'old':undefined,lines:['You’re not from this floor. I know everyone on this floor. I wish I didn’t.','The man in 2C plays the accordion at midnight. Badly. On purpose.','Mind the third step. It’s been loose since the flood. Which flood? Exactly.','Are you the new tenant? You look like you need a sit-down.']});
+  if(c.chance(c.night?.15:.45)) VL.standers(c,P.hall,1,{role:'Neighbour',...(c.chance(.4)?{dress:'old'}:{look:HOM.look((c.seed|0)*31+c.floor*7+3)}),lines:['You’re not from this floor. I know everyone on this floor. I wish I didn’t.','The man in 2C plays the accordion at midnight. Badly. On purpose.','Mind the third step. It’s been loose since the flood. Which flood? Exactly.','Are you the new tenant? You look like you need a sit-down.']});
 }};
 
 // ================================================================ shared by the homes below: HOM
 const HOM={};
+// after dark in the flats the sleepers are sleepy, and whoever is still up on the sofa says why
+HOM.OWL=['Can’t sleep. The telly’s showing a man selling knives, and I’ve very nearly bought four.','You know what time it is? No? Neither does the cooker. It’s been flashing since the power cut.','The door was open because I forgot to shut it, not because I wanted visitors. Shut it on your way out, would you.','Insomnia. I’ve tried warm milk and counting sheep. The sheep are fine. It’s me.'];
 // a flat the toolkit left with no kitchen, every wall taken: the plant, the lamp and an empty armchair moved out of the way for a
 // short run of units (a sink, two rings), a fridge beside it if it goes, and the rest put back wherever they still go
 // a kitchen run nobody can walk up to (its fridge, or a studio's bed, shutting off the floor in front of it): the fridge tries the
@@ -103,14 +110,21 @@ Object.assign(FURN,{
   hom_shoes:{w:.8,d:.3,h:.45,build(m,o,it,c){ const w=o.w||.8; for(const y of [.05,.25]){ m.box(0,y,0,w/2,.02,.14,FM.pale,0,63); stock(m,-w/2+.02,w/2-.02,y+.02,-.1,.1,.15,'shoes',c); } for(const s of [-1,1]) m.box(s*(w/2-.015),0,0,.015,.45,.14,FM.pale,0,15); }},
   // nothing to see: the floor of a shower kept clear (the shower itself is solid only along its two tiled sides)
   hom_wet:{w:.92,d:.92,h:.04,col:o=>[[0,0,(o.w??.92)/2,(o.d??.92)/2,.04]],build(){}},
-  // an 800 shower cubicle, for the shower rooms too small for the ordinary one: tiled on two sides, glass on the other two
-  hom_cubicle:{w:.8,d:.8,h:2.1,col:[[0,-.37,.4,.03,2.1],[-.37,0,.03,.4,2.1]],build(m){ const G=fc(0xc8dadc,'GLOSS',{a:.9}),T=fc(0xe4ecec,'FLOOR',{p:3}); m.box(0,0,0,.4,.06,.4,FM.porcelain);
-    m.box(.38,.06,0,.006,1.9,.4,G,0,4|8); m.box(0,.06,.38,.4,1.9,.006,G,0,1|2); m.box(.38,.06,.38,.012,1.95,.012,FM.chrome,0,15); m.tube([-.3,1.95,-.34],[-.17,1.95,-.21],.012,4,FM.chrome); m.cyl(-.17,1.9,-.21,.07,.06,.04,8,FM.chrome);
-    m.box(0,.06,-.395,.4,2.0,.006,T,0,1); m.box(-.395,.06,0,.006,2.0,.4,T,0,4); }},
+  // a shower in the corner of a bathroom: tiled on its two wall sides, clear glass on the other two (the toolkit's own has frosted
+  // panes) in a thin chrome frame, so what is inside shows through: the riser and the head, the mixer, a wire shelf of bottles,
+  // the drain in the tray. HOM.cubicle is the same at 800 for the rooms too small for it
+  hom_shower:{w:.92,d:.92,h:2.1,front:.45,col:[[0,-.43,.46,.03,2.1],[-.43,0,.03,.46,2.1]],build(m,o,it,c){ HOM.cubicle(m,.46,c); }},
+  // an 800 shower cubicle, for the shower rooms too small for the ordinary one
+  hom_cubicle:{w:.8,d:.8,h:2.1,col:[[0,-.37,.4,.03,2.1],[-.37,0,.03,.4,2.1]],build(m,o,it,c){ HOM.cubicle(m,.4,c); }},
   // a tall wine fridge: a glass door, the bottles lying in racks, a cool light
-  hom_wine:{w:.6,d:.62,h:1.8,build(m,o,it,c){ const r=rg(c); m.box(0,0,0,.3,1.8,.31,fc(0x26282a,'GLOSS',{a:.4})); m.box(0,.12,.311,.26,1.6,.003,{c:[.25,.32,.36],m:MAT.GLOW,p:6},0,1);
-    for(let i=0;i<9;i++){ const y=.2+i*.17; m.box(0,y-.02,.2,.25,.008,.1,FM.chrome,0,16); for(let k=0;k<4;k++) m.tube([-.18+k*.12,y+.035,.3],[-.18+k*.12,y+.035,.08],.032,6,fc([0x3a1f2a,0x2f5a3a,0x6a3a1a,0xc9c3a8][floor(r()*4)],'GLOSS',{a:.6})); }
-    m.box(0,.12,.316,.26,1.6,.002,fc(0xa9c6c8,'GLOSS',{a:.85}),0,1); m.box(.24,.6,.33,.012,.5,.015,FM.chrome,0,63); },light:()=>[[0,.4,1,.12,'cool',1.2]]},
+  hom_wine:{w:.6,d:.62,h:1.8,build(m,o,it,c){ const r=rg(c),K=fc(0x26282a,'GLOSS',{a:.4});
+    // an open-fronted cabinet, so the bottles show through the door: back, sides, plinth and top
+    m.box(0,0,-.29,.3,1.8,.02,K); m.box(-.285,0,.01,.015,1.8,.3,K); m.box(.285,0,.01,.015,1.8,.3,K); m.box(0,0,.01,.3,.12,.3,K); m.box(0,1.7,.01,.3,.1,.3,K);
+    m.box(0,.12,-.268,.27,1.58,.003,{c:[.25,.32,.36],m:MAT.GLOW,p:6},0,1);
+    for(let i=0;i<9;i++){ const y=.2+i*.165; m.box(0,y-.02,0,.27,.008,.25,FM.chrome,0,16); for(let k=0;k<4;k++){ const x=-.18+k*.12,B=fc([0x3a1f2a,0x2f5a3a,0x6a3a1a,0xc9c3a8][floor(r()*4)],'GLOSS',{a:.6}); m.tube([x,y+.035,.2],[x,y+.035,-.22],.032,6,B); m.tube([x,y+.035,.2],[x,y+.035,.27],.012,6,B); } }
+    // the door: clear glass in a thin black frame, and a chrome handle
+    m.box(0,.12,.3,.27,1.58,.002,FM.clear,0,1); m.box(-.285,.12,.3,.015,1.58,.012,K,0,63); m.box(.285,.12,.3,.015,1.58,.012,K,0,63); m.box(0,.12,.3,.3,.025,.012,K,0,63); m.box(0,1.675,.3,.3,.025,.012,K,0,63);
+    m.box(.24,.6,.33,.012,.5,.015,FM.chrome,0,63); },light:()=>[[0,.4,1,.12,'cool',1.2]]},
   // a rack of leaflets hung on a wall: boat trips, the volcano, a museum of nets
   hom_leaflets:{w:.55,d:.06,h:.75,col:false,flat:true,build(m,o){ m.box(0,0,0,.275,.75,.015,FM.walnut,0,63); for(let i=0;i<3;i++) for(let k=0;k<3;k++){ const x=-.17+k*.17,y=.06+i*.24; m.box(x,y+.03,.03,.075,.15,.004,fc(GOODS[(i*3+k*5+2)%GOODS.length]),0,1); m.box(x,y,.03,.08,.08,.016,fc(0xbcd4d6,'GLOSS',{a:.6}),0,1|16); } }},
   // a tea tray: a little kettle, two cups, a saucer of biscuits (stands on a dresser: {y})
@@ -140,7 +154,7 @@ HOM.notices=(c,room,lines,T=[['left',.5],['right',.5],['left',.15],['right',.85]
   for(const [s,t] of T){ const b=c.hang('noticeboard',room,s,t,1.3,{w:.8}); if(!b) continue; const [fx,fz]=VL.front(c,b,.45);
     if(c.canStand(fx,fz,.25)&&!(k&&fx>k.x0-.25&&fx<k.x1+.25&&fz>k.z0-.25&&fz<k.z1+.25)){ VL.lookAt(c,b,label,lines); return b; } c.drop(b); } return null; };
 HOM.SAY={
-  tea:['You make a cup of tea. It is exactly what you needed, which is rare.','Milk in first. Somewhere, somebody gasps.','You find the good biscuits. They were hidden behind the bad biscuits.','The kettle boils. The world is briefly in order.','A mug that says “World’s Okayest Dad”. It holds tea admirably.'],
+  tea:['You make a cup of tea. It is exactly what you needed, which is rare.','Milk in first. Somewhere, somebody gasps.','You find the good biscuits. They were hidden behind the bad biscuits.','The kettle boils. The world is briefly in order.','A mug from a seaside town that is not this one. It holds tea admirably.'],
   teaWait:['You’ve only just had one. Pace yourself.','The kettle is still sulking from the last time.','Another cup and you’ll be able to hear the colour blue.'],
   photos:F=>[`The ${F.sur}s on a beach, squinting. Everyone is pointing at something out of shot.`,`A wedding: the ${F.sur}s, younger, in front of a church and a great deal of wind.`,
     F.kids.length?`${F.kids[0].name} in a school uniform two sizes too big. “Room to grow,” someone said.`:`A dog that died in 2009. Still the best-looking one in the family.`,
@@ -151,6 +165,7 @@ HOM.SAY={
   telly:['The weather: warm, with a chance of ash.','A quiz show. Nobody has won anything since the bridge opened.','The news: a gull has stolen a bicycle. No arrests.','A cookery programme. It’s fish. It’s always fish.','A documentary about the volcano. The volcano is not consulted.','An advert for a car you could steal more cheaply.'],
   hallTable:['A bowl of keys. None of them open anything in this house.','Post for somebody who moved out in 1998. They keep it, in case he comes back for his catalogues.','A telephone with a cord. It has never rung. It is simply waiting.','A note: “GONE TO THE SHOP. DO NOT EAT THE TRIFLE. THE TRIFLE IS COUNTED.”'],
   toys:['A plastic dinosaur, a sock and one piece of a jigsaw of the volcano.','A wind-up crab. You wind it up. It walks sideways off the edge of the box, as crabs do.','A toy ferry with a name painted on: “UNSINKABLE II”. You don’t ask about the first one.','A football that has been signed by nobody in particular.'],
+  drawings:['A drawing of the whole family. Everybody is the same size except the dog, who is enormous.','A painting of the volcano, mostly orange, partly on the desk.','Felt tips with their lids on the wrong pens, every one. It is clearly a system.'],
   homework:['Homework: “What I did in the holidays.” The answer, in full: “Nothing. It was brilliant.”','A volcano made of papier mâché. It has erupted onto the carpet.','A spelling test. “Necessary” has been spelt four different ways, all with confidence.'],
   bathMore:['A rubber duck regards you with suspicion.','Four toothbrushes, one of them suspiciously dry.','The bathroom cabinet: four kinds of plaster, none the right size, and a thermometer nobody trusts.'],
   sleepy:['Mm. If that’s one of the kids, back to bed. If it isn’t, also back to bed.','Lock the door on your way out. Wait. Who are you?','Not now. I’m dreaming about a quiet house.','Is it morning? It doesn’t feel like morning. It feels like Tuesday.'],
@@ -301,10 +316,22 @@ HOM.wallFree=(c,kind,room,sides,o,ts,d=.45)=>{ for(const s of sides) for(const t
 HOM.at=(c,it,dx=0,d=.45)=>c.at(it,dx,(it.o.d??it.F.d??.5)/2+d);
 // a second thing to press E at in a bathroom from VL.bath (B), clear of its own 'Wash your face' at the basin
 HOM.bathLook=(c,B,label,lines)=>{ const it=B&&B.basin?(B.tub||B.toilet):null; return it?HOM.lookAt(c,it,0,label,lines):null; };
+// the shower enclosures (hom_shower, hom_cubicle; e: half the width): a tray with its drain, tiles on the two wall sides, the
+// clear panes on the other two in a thin chrome frame with a handle on the door, the head on its arm out of the corner, the
+// mixer on the back wall and a wire shelf of bottles in the corner. The glass is one sheet each (drawn from both sides)
+HOM.cubicle=(m,e,c)=>{ const C=FM.chrome,T=fc(0xe4ecec,'FLOOR',{p:3}),g=e-.02,r=rg(c),B=[0x2f6fa0,0xe8e2d0,0x7a3a5a,0x3f7a4a,0xd98a2a,0xf2f0ea];
+  m.box(0,0,0,e,.06,e,FM.porcelain); m.cyl(.03,.06,.03,.045,.045,.004,8,FM.steel);
+  m.box(0,.06,-e+.005,e,2.0,.006,T,0,1); m.box(-e+.005,.06,0,.006,2.0,e,T,0,4);
+  m.box(g,.06,0,.003,1.9,g,FM.clear,0,4); m.box(0,.06,g,g,1.9,.003,FM.clear,0,1);
+  m.box(g,.06,g,.012,1.95,.012,C,0,15); m.box(g,1.955,0,.01,.012,g,C,0,63); m.box(0,1.955,g,g,.012,.01,C,0,63); m.box(g,.06,0,.01,.02,g,C,0,63); m.box(0,.06,g,g,.02,.01,C,0,63);
+  m.box(g*.45,.95,g+.012,.008,.34,.008,C,0,63); m.box(g*.45,.95,g-.012,.008,.34,.008,C,0,63);
+  m.tube([-e+.11,1.95,-e+.06],[-e+.26,1.95,-e+.21],.012,4,C); m.cyl(-e+.26,1.9,-e+.21,.07,.06,.04,8,C);
+  m.box(-e*.2,1.0,-e+.03,.07,.12,.02,C,0,63); m.tube([-e*.2,1.06,-e+.05],[-e*.2,1.06,-e+.09],.026,8,C); m.tube([-e*.2,1.0,-e+.03],[-e*.2,.94,-e+.03],.01,4,C);
+  m.box(-e+.11,1.18,-e+.11,.09,.008,.09,C,0,63); for(let i=0;i<3;i++){ const h=.1+r()*.09; m.cyl(-e+.06+i*.045,1.188,-e+.15-i*.045,.022,.022,h,8,fc(B[floor(r()*B.length)],'GLOSS',{a:.5})); } };
 // a shower in a corner, turned so both its tiled sides are against the walls (whichever corner), the corner's walls clear of
 // doors and windows, and an unseen tray under it so the loo and the basin cannot be set inside its glass
 // ('walls' in the order: against one wall instead, the screen standing free)
-HOM.shower=(c,room,order=['bl','br','fl','fr','walls'],kind='shower')=>{ const r=c.R(room),z2=FURN[kind].w,h=z2/2+WALL_T/2+.04,wet={w:z2,d:z2};
+HOM.shower=(c,room,order=['bl','br','fl','fr','walls'],kind='hom_shower')=>{ const r=c.R(room),z2=FURN[kind].w,h=z2/2+WALL_T/2+.04,wet={w:z2,d:z2};
   const C={bl:[r.x0+h,r.z0+h,0,'back','left'],br:[r.x1-h,r.z0+h,-PI/2,'back','right'],fl:[r.x0+h,r.z1-h,PI/2,'front','left'],fr:[r.x1-h,r.z1-h,PI,'front','right']};
   for(const k of order){ if(k==='walls'){ for(const sd of ['left','right','back','front']) for(const t of [.25,.75,.5]){ const sw=c.fit(kind,room,sd,t,{keep:true}); if(sw){ c.put('hom_wet',sw.x,sw.z,sw.yaw,wet); return sw; } } continue; }
     const q=C[k]; if(!q) continue; const [x,z,yaw,s1,s2]=q; if(!c.wallClear(room,s1,x,z,z2,2.1)||!c.wallClear(room,s2,x,z,z2,2.1)) continue;
@@ -314,7 +341,7 @@ HOM.shower=(c,room,order=['bl','br','fl','fr','walls'],kind='shower')=>{ const r
 // the bath or the shower (o.shower: a shower only) and then the loo and the basin round it, each place for the tub tried in turn
 // until both go in; else the first that takes the loo. {tub,w:{toilet,basin},n0} or null; nothing else is added
 HOM.layBath=(c,room,o={})=>{ const r=c.R(room),big=min(r.x1-r.x0,r.z1-r.z0)>=1.9&&max(r.x1-r.x0,r.z1-r.z0)>=2.5;
-  const tries=[...(big&&!o.shower?[['bath','bl'],['bath','br'],['bath','fl'],['bath','fr'],['bath','lb'],['bath','rb']]:[]),...(o.corners||['bl','br','fl','fr','walls']).map(k=>['shower',k]),...['bl','br','fl','fr','walls'].map(k=>['hom_cubicle',k])];
+  const tries=[...(big&&!o.shower?[['bath','bl'],['bath','br'],['bath','fl'],['bath','fr'],['bath','lb'],['bath','rb']]:[]),...(o.corners||['bl','br','fl','fr','walls']).map(k=>['hom_shower',k]),...['bl','br','fl','fr','walls'].map(k=>['hom_cubicle',k])];
   let wcs=0; const lay=([kind,k])=>{ const n0=c.items.length,tub=kind==='bath'?VL.corner(c,'bath',room,k,{keep:true}):HOM.shower(c,room,[k],kind); if(!tub) return null; wcs++; const w=VL.wc(c,room,{lines:false});
     if(!w.toilet){ for(const it of c.items.slice(n0)) c.drop(it); return null; } return {tub,w,n0}; };
   // (the loo and the basin tried round at most eight of them: each try is a dear one)
@@ -324,12 +351,14 @@ HOM.layBath=(c,room,o={})=>{ const r=c.R(room),big=min(r.x1-r.x0,r.z1-r.z0)>=1.9
 // then HOM.unclip) when even the loo will not go in
 HOM.bath=(c,room,o={})=>{ const g=HOM.layBath(c,room,o);
   if(g){ const {tub,w}=g,b=w.basin||null; if(b) VL.above(c,b,'mirror',1.15,{w:.5,h:.6}); VL.wall(c,'radiator',room,['left','right','back','front'],{w:.5},[.5,.3,.7]);
-    if(o.use!==false) VL.lookAt(c,b||tub||w.toilet,typeof o.use==='string'?o.use:b?'Wash your face':'Look around',o.lines||VL.SAY.bath); return {tub,toilet:w.toilet,basin:b}; }
-  const B=VL.bath(c,room,o),m=HOM.unclip(c); for(const k of ['toilet','basin','tub']) if(B[k]&&m.has(B[k])) B[k]=m.get(B[k]); return B; };
+    if(o.use!==false) VL.lookAt(c,b||tub||w.toilet,typeof o.use==='string'?o.use:b?'Wash your face':'Look around',o.lines||HOM.rot(HOM.WASH[c.venue]||HOM.WASH.house,c.seed+c.floor+(room|0))); return {tub,toilet:w.toilet,basin:b}; }
+  const B=VL.bath(c,room,o),m=HOM.unclip(c); for(const k of ['toilet','basin','tub']) if(B[k]&&m.has(B[k])) B[k]=m.get(B[k]);
+  // (the toolkit's 'Wash your face' talks about a shower curtain: this home's own lines instead)
+  const L=o.lines||HOM.WASH[c.venue]||HOM.WASH.house; for(const u of c.uses) if(u.label==='Wash your face'&&B.basin&&u.it===B.basin){ let j=-1; u.act=()=>{ j=(j+1)%L.length; UI.say('',L[j],3600); }; } return B; };
 // after the toolkit's own bathrooms (the flats'): a bathroom with a loo or a basin standing inside the shower's glass (the
 // shower is solid only along its two tiled sides), or a shower room with no shower in it, is laid out again by HOM.layBath,
 // its uses moved with the pieces; kept as it was when the loo and the basin will not both go back in. Returns old piece -> new
-HOM.unclip=c=>{ const moved=new Map(),inR=(it,r)=>it.x>r.x0&&it.x<r.x1&&it.z>r.z0&&it.z<r.z1,FIX=['shower','hom_cubicle','bath','toilet','basin','hom_wet'],wet=it=>it.kind==='toilet'||it.kind==='basin',shw=it=>it.kind==='shower'||it.kind==='hom_cubicle';
+HOM.unclip=c=>{ const moved=new Map(),inR=(it,r)=>it.x>r.x0&&it.x<r.x1&&it.z>r.z0&&it.z<r.z1,FIX=['shower','hom_shower','hom_cubicle','bath','toilet','basin','hom_wet'],wet=it=>it.kind==='toilet'||it.kind==='basin',shw=it=>it.kind==='shower'||it.kind==='hom_shower'||it.kind==='hom_cubicle';
   const hit=(it,s)=>{ const cs=cos(s.yaw),sn=sin(s.yaw),e=s.F.w/2-.04; return c.obbs(it).some(b=>{ const cy=cos(b.yaw||0),sy=sin(b.yaw||0);
     return [[0,0],[-1,-1],[1,-1],[1,1],[-1,1]].some(([a,e])=>{ const dx=b.x+a*b.hx*cy+e*b.hz*sy-s.x,dz=b.z-a*b.hx*sy+e*b.hz*cy-s.z; return abs(dx*cs-dz*sn)<e&&abs(dx*sn+dz*cs)<e; }); }); };
   const clips=s=>c.items.some(it=>wet(it)&&hit(it,s));
@@ -347,9 +376,18 @@ HOM.unclip=c=>{ const moved=new Map(),inR=(it,r)=>it.x>r.x0&&it.x<r.x1&&it.z>r.z
         if(!q) q=c.put(k,x,z,yaw,o); for(const [a,b] of moved) if(b===it) moved.set(a,q); for(const u of u2){ if(q.x!==x||q.z!==z){ const [ux,uz]=VL.front(c,q,.45); u.x=ux; u.z=uz; } u.it=q; } c.uses.push(...u2);
         if(mi.length) VL.above(c,q,'mirror',1.15,{w:.5,h:.6}); c.ver++; }
       return; }
-    const nw={shower:g.tub,hom_cubicle:g.tub,bath:g.tub,toilet:g.w.toilet,basin:g.w.basin,hom_wet:g.tub}; VL.above(c,g.w.basin,'mirror',1.15,{w:.5,h:.6});
+    const nw={shower:g.tub,hom_shower:g.tub,hom_cubicle:g.tub,bath:g.tub,toilet:g.w.toilet,basin:g.w.basin,hom_wet:g.tub}; VL.above(c,g.w.basin,'mirror',1.15,{w:.5,h:.6});
     for(const [it,k] of keep) moved.set(it,nw[k]); for(const u of us){ const q=nw[u.it.kind]||g.w.basin,[x,z]=VL.front(c,q,.45); u.x=x; u.z=z; u.it=q; } c.ver++; });
   return moved; };
+// the same lines started at a different one (two flats on a floor should not open their fridges on the same joke)
+HOM.rot=(a,k)=>a.map((_,i)=>a[(i+(k>>>0))%a.length]);
+// what 'Wash your face' says, by kind of home (the toolkit's own lines are about a shower curtain, and every shower here is glass)
+HOM.WASH={house:['You splash your face. Four toothbrushes in a mug, and a fifth, mysteriously, on the windowsill.','The mirror cabinet holds plasters in every size of knee.','You wash your face with soap shaped like a fish. The children chose it. The fish is losing.'],
+  villa:['Two basins, his and hers. You use the one with fewer bottles round it.','The tap senses your hands and gives you water at exactly the temperature somebody rich decided on.','You dry your face on a towel so thick it could stop a bullet.'],
+  apartments:['The tap is one sleek lever that does everything but tell you which way is hot.','A single toothbrush, an electric one, charging like a small important car.','You splash your face. The mirror lights up on its own and shows you more of yourself than you wanted.'],
+  guesthouse:['Two little soaps in paper, a sign about towels and a tap marked “HOT” that has never once been hot.','You wash your face. The water arrives warm, then thinks better of it.','A notice above the basin: “Please do not wash shellfish in the basin.” Somebody once did.'],
+  home:['Your own basin, your own toothbrush, your own crack in the mirror. Home.','The cold tap runs cold; the hot tap runs cold more slowly. You splash your face. Bracing.','You look at yourself in the mirror for a while. You’ve looked worse. Not recently.'],
+  flats:['You splash your face. The mirror cabinet swings open on its own, as it has since about 1994.','A bar of soap with a crack running through it, like the bathroom ceiling.','The hot tap knocks twice before it commits. You splash your face anyway.']};
 HOM.lookAt=(c,it,dx,label,lines,o={})=>{ if(!it) return null; const [x,z]=HOM.at(c,it,dx,o.d??.45); return VL.look(c,x,z,label,lines,{it,...o}); };
 // the same from the farthest of these distances out where somebody can stand (a painting seen from across the room)
 HOM.lookFree=(c,it,label,lines,ds=[1.2,.9,.6],o={})=>{ if(!it) return null; for(const d of ds){ const [x,z]=HOM.at(c,it,0,d); if(c.canStand(x,z,.25)) return VL.look(c,x,z,label,lines,{it,...o}); } return HOM.lookAt(c,it,0,label,lines,{...o,d:.45}); };
@@ -522,12 +560,13 @@ HOM.extra=(c,id,type,S,F,R)=>{ const r=c.R(id),area=(r.x1-r.x0)*(r.z1-r.z0),sit=
 // the things to press E at; the rest of the furniture; the family standing.
 HOM.SITS=new Set(['table','dine','sofa','arm','insomnia','desk','bed','shift','late','sick','lie','cot']);
 HOM.house0=(c,F,S)=>{ const {x0,x1}=c,d=c.doors[0],E=HOM.sched(c,F).filter(e=>e.f===0),night=c.night,R={},ins=E.some(e=>e.act==='insomnia');
-  const lit=(kind,k,on)=>({kind,col:'warm',k:night&&!on?k*.4:k,sp:4.4});
+  // (after dark the rooms nobody is up in have the lights off, the hall keeping one on for whoever comes down)
+  const lit=(kind,k,on)=>({kind,col:'warm',k:night&&!on?.3:k,sp:4.4});
   // does the street door get a hallway of its own (the rooms beside it wide enough), or open straight into the front room?
   const Z=HOM.zs(c,{ch:1.2,minF:2.4}); let entry=false;
   // (a room beside the hallway may be as narrow as 2 m, a box room: else the hallway swallows it and comes out as wide as a room)
   if(d&&Z.fd>=2.4){ const [a,b]=HOM.ab(c,d,{minW:2.0}),wl=a-x0,wr=x1-b; entry=wl>0&&wr>0?max(wl,wr)>=3.2:wl>0?wl>=3:wr>=3; }
-  const P=HOM.plan(c,{door:entry,ch:1.2,minF:2.4,minW:2.0,hall:{name:'hall',floor:S.hallF,wall:S.hallW,light:{...lit('pendant',1.2,E.length),sp:5.5}},entry:{name:'hallway'}}); c.way();
+  const P=HOM.plan(c,{door:entry,ch:1.2,minF:2.4,minW:2.0,hall:{name:'hall',floor:S.hallF,wall:S.hallW,light:{...lit('pendant',1.2,E.length),...(night&&!E.length?{k:.5}:{}),sp:5.5}},entry:{name:'hallway'}}); c.way();
   const mk=(r,name,o)=>c.room(r[0],r[1],r[2],r[3],{name,...o}),H=c.R(P.H);
   let kit=null,loo=null,util=null,dine=null,live=null; const rooms=[],X=[];
   // the rooms beyond kitchen, living room and dining room get a purpose: the front room kept for best, a playroom while the
@@ -575,7 +614,7 @@ HOM.house0=(c,F,S)=>{ const {x0,x1}=c,d=c.doors[0],E=HOM.sched(c,F).filter(e=>e.
   if(play===null&&F.kids.some(k=>k.age<10)){ R.toys=HOM.wallFree(c,'hom_toys',live,['left','right','back','front'],{},[.15,.85,.3,.7,.5]); if(R.toys) HOM.lookAt(c,R.toys,0,'Look in the toy box',HOM.SAY.toys); }
   const china=dine!==null?dine:best; if(china!==null){ const cab=VL.wall(c,'cabinet',china,['back','left','right','front'],{col:S.wood,goods:'jars'}); if(cab){ HOM.lookAt(c,cab,0,'Look at the good china',HOM.SAY.china); VL.above(c,cab,'picture',1.95,{w:.6,h:.4}); } }
   if(F.piano&&music===null){ const pr=best!==null?best:dine!==null?dine:live,pi=VL.wall(c,'piano',pr,['left','right','back','front'],{col:S.wood}); if(pi) HOM.lookAt(c,pi,0,'Play the piano',HOM.SAY.piano,{sfx:'ping'}); }
-  if(loo!==null){ const w=VL.wc(c,loo,{lines:false}); if(w.toilet) HOM.lookAt(c,w.toilet,0,'Read the loo book',HOM.SAY.loo,{d:.25}); if(w.basin) HOM.lookAt(c,w.basin,0,'Wash your hands',VL.SAY.wc); }
+  if(loo!==null){ const w=VL.wc(c,loo,{lines:false}); if(w.toilet) HOM.lookAt(c,w.toilet,0,'Read the loo book',HOM.SAY.loo,{d:.25}); if(w.basin) HOM.lookAt(c,w.basin,0,'Wash your hands',HOM.rot(['A tiny basin, a tinier towel, and a soap shaped like a shell that nobody is allowed to use.','Guest towels folded into a fan. You dry your hands on your trousers rather than spoil it.','The tap is so close to the back of the basin that you wash one finger at a time.'],c.seed)); }
   let washer=null; if(util!==null) washer=VL.wall(c,'washer',util,['back','left','right','front'],{},[.5,.3,.7]); else if(K.units) for(const sd of [-1,1]){ const [x,z]=c.at(K.units,sd*(K.units.o.w/2+.33),0); washer=c.tryPut('washer',x,z,K.units.yaw,{}); if(washer) break; }
   if(washer) HOM.lookAt(c,washer,0,'Look at the washing machine',HOM.SAY.washer,{d:.35});
   // the hallway: the hall table and its mirror, coats and shoes by the door, a radiator, a runner
@@ -615,7 +654,7 @@ HOM.house1=(c,F,S)=>{ const night=c.night,E=HOM.sched(c,F).filter(e=>e.f===1),R=
   const rs=beds.map(r=>({r,a:HOM.A(r)})).sort((p,q)=>q.a-p.a); if(!baths.length&&rs.length>1) baths.push(rs.pop().r);
   const K=F.kids,master=rs.shift(),avail=rs.length;
   const groups=K.length<=avail?K.map(k=>[k]):avail>0?[...K.slice(0,avail-1).map(k=>[k]),K.slice(avail-1)]:[]; groups.sort((p,q)=>q.length-p.length);
-  const lit=()=>({kind:'pendant',col:'warm',k:night?.45:1.2,shade:0xe9dcc2,sp:4.4}),mk=(r,name,wall)=>c.room(r[0],r[1],r[2],r[3],{name,floor:S.bedF,wall,light:lit()});
+  const lit=()=>({kind:'pendant',col:'warm',k:night?.6:1.2,shade:0xe9dcc2,sp:4.4}),mk=(r,name,wall)=>c.room(r[0],r[1],r[2],r[3],{name,floor:S.bedF,wall,light:lit()});
   const mid=master?mk(master.r,'bedroom',S.bedW[0]):null,kidRooms=groups.map((g,i)=>mk(rs[i].r,g.length>1?'children’s room':`${g[0].first}’s room`,S.kidW[i%S.kidW.length]));
   // rooms nobody sleeps in every night: the study (working from home) or the spare room, then a guest room, then the box room
   const spare=rs.slice(groups.length).map((q,i)=>mk(q.r,[F.wfh?'study':'spare room','guest room','box room','spare room','box room'][i%5],S.bedW[(i+1)%S.bedW.length]));
@@ -630,7 +669,7 @@ HOM.house1=(c,F,S)=>{ const night=c.night,E=HOM.sched(c,F).filter(e=>e.f===1),R=
   groups.forEach((g,i)=>{ const id=kidRooms[i],B=HOM.bedroom(c,id,{bunk:g.length>1,w:.95,frame:g.length>1?FM.pine:S.wood,cover:[0x3f7ab0,0xc2452a,0x5d9a4a,0xd9a62e,0x8a5ab0][(g[0].seed>>>3)%5],store:false});
     g.forEach((k,j)=>{ roomOf.set(k,id); if(j<2&&B.bed) bedOf.set(k,{bed:B.bed,top:j===1}); }); if(B.bed) freeBeds.push(B.bed);
     if(g.length>2){ const b2=VL.wall(c,'bed',id,['left','right','back','front'],{w:.9},[.5,.3,.7,.15,.85]); if(b2){ bedOf.set(g[2],{bed:b2}); freeBeds.push(b2); } }
-    const ds=HOM.desk(c,id,{w:1.0,d:.55,col:FM.pine,chairCol:[0xc2452a,0x3f7ab0,0x5d9a4a][i%3]}); if(ds){ g.forEach(k=>deskOf.set(k,ds)); desks.push(ds); } if(g.some(k=>k.age<10)) toyRooms.push(id); });
+    const ds=HOM.desk(c,id,{w:1.0,d:.55,col:FM.pine,chairCol:[0xc2452a,0x3f7ab0,0x5d9a4a][i%3]}); if(ds){ ds.kids=g; g.forEach(k=>deskOf.set(k,ds)); desks.push(ds); } if(g.some(k=>k.age<10)) toyRooms.push(id); });
   spare.forEach(id=>{ const r=c.R(id); if(r.name==='study'){ const ds=HOM.desk(c,id,{pc:1,w:1.3,d:.65,col:S.wood,chair:'officechair'}); if(ds){ F.ad.forEach(a=>deskOf.set(a,ds)); R.study=ds; } }
     else if((r.name==='spare room'||r.name==='guest room')&&min(r.x1-r.x0,r.z1-r.z0)>=(r.name==='guest room'?2.0:2.3)){ const B=HOM.bedroom(c,id,{w:r.name==='guest room'&&min(r.x1-r.x0,r.z1-r.z0)>=3.0?1.4:.95,frame:S.wood,cover:S.cover,store:false}); if(B.bed) freeBeds.push(B.bed); } });
   const tubs=[]; for(const b of bath){ const X=HOM.bath(c,b); if(!R.basin) R.basin=X.basin; if(X.tub&&X.tub.kind==='bath') tubs.push(X.tub); }
@@ -640,7 +679,8 @@ HOM.house1=(c,F,S)=>{ const night=c.night,E=HOM.sched(c,F).filter(e=>e.f===1),R=
   VL.seats(c,[...freeBeds.filter(b=>b&&HOM.free(b,0)),...desks.map(d=>d.chair),R.study&&R.study.chair]);
   const guard=HOM.guard(c,freeBeds.concat([...bedOf.values()].map(b=>b.bed)).filter((b,i,a)=>b&&a.indexOf(b)===i).flatMap(b=>HOM.bedSides(c,b)));
   // ---- things to press E at: homework, toy boxes, the dressing table, the ironing, the bath
-  desks.forEach(ds=>HOM.lookAt(c,ds.desk,-.3,'Look at the homework',HOM.SAY.homework,{d:.25})); if(R.study) HOM.lookAt(c,R.study.desk,.35,'Look at the desk',HOM.SAY.bills,{d:.3});
+  desks.forEach((ds,i)=>{ const g=ds.kids||[],small=g.length&&g.every(k=>k.age<6),who=g.length===1?`${g[0].first}’s `:'the ';
+    HOM.lookAt(c,ds.desk,-.3,small?`Look at ${who}drawings`:`Look at ${who}homework`,HOM.rot(small?HOM.SAY.drawings:HOM.SAY.homework,c.seed+i),{d:.25}); }); if(R.study) HOM.lookAt(c,R.study.desk,.35,'Look at the desk',HOM.SAY.bills,{d:.3});
   groups.forEach((g,i)=>{ const id=kidRooms[i]; HOM.storage(c,id,{dresser:false,frame:g.length>1?FM.pine:S.wood}); if(!toyRooms.includes(id)) c.hang('picture',id,'left',.5,1.3,{w:.6,h:.85})||c.hang('picture',id,'right',.5,1.3,{w:.6,h:.85}); });
   toyRooms.forEach(id=>{ const t=HOM.wallFree(c,'hom_toys',id,['left','right','front','back'],{},[.2,.8,.5,.35,.65]); if(t) HOM.lookAt(c,t,0,'Look in the toy box',HOM.SAY.toys); });
   if(mid!==null){ const st=HOM.storage(c,mid,{frame:S.wood}); R.ward=st.ward; if(st.dresser) HOM.lookAt(c,st.dresser,0,'Look at the dressing table',HOM.SAY.dresser,{d:.35}); }
@@ -654,6 +694,11 @@ HOM.house1=(c,F,S)=>{ const night=c.night,E=HOM.sched(c,F).filter(e=>e.f===1),R=
   HOM.unguard(c,guard);
   // ---- the family, standing
   for(const e of E) if(!HOM.SITS.has(e.act)) HOM.put(c,R,F,e);
+  // ---- the lights: off in a room where everyone in it is asleep (a small child put down at eight, a shift worker by day) and,
+  // in the evening and the night, in every room nobody is up in; the landing light stays on
+  const Z=new Set(['bed','cot','shift','late']),up=new Set(),zz=new Set();
+  for(const e of E){ const id=e.act==='cot'?mid:roomOf.get(e.p); if(id===undefined||id===null) continue; (Z.has(e.act)?zz:up).add(id); }
+  for(const id of [mid,...kidRooms,...spare,...bath]) if(id!==null&&!up.has(id)&&(night||c.hour>=19.5||zz.has(id))) c.R(id).light={...c.R(id).light,k:.3};
 };
 
 VEN.house={name:'House',door:'the house',ex:.84,floorName:(i,c)=>['the hall','the landing'][i]||`floor ${i+1}`,build(c){
@@ -747,7 +792,7 @@ HOM.vput=(c,R,F,e)=>{ const p=e.p,act=e.act,bed=act==='bed',look=HOM.vlook(p,{be
 HOM.wineRoom=(c,room,say)=>{ const ws=[]; for(const sd of ['back','left','right']){ const n=min(sd==='back'?3:2,4-ws.length); if(n<1) break; ws.push(...c.along('hom_wine',room,sd,{gap:.05,max:n,pad:.3},{})); }
   if(ws.length) HOM.lookAt(c,ws[0],0,'Look at the wine',say); VL.corners(c,'barrel',room,{col:0x7a5230,opt:true},['bl','br','fl','fr']); return ws; };
 // the rooms of a villa, by kind: their look (and the light) and how they are furnished
-HOM.vroom=(c,S,name,night)=>{ const L=(kind,k,o={})=>({kind,col:'warm',k:night?k*.5:k,sp:3.8,...o}),M={c:0xebe7e0,m:'FLOOR',p:10,a:.35};
+HOM.vroom=(c,S,name,night)=>{ const on=name==='landing'||name==='stairs',L=(kind,k,o={})=>({kind,col:'warm',k:night?(on?k*.5:.3):k,sp:3.8,...o}),M={c:0xebe7e0,m:'FLOOR',p:10,a:.35};
   return {name,floor:S.floor,wall:S.wall,light:L('spot',1.3),...({kitchen:{floor:S.kitF,light:L('spot',1.35,{col:'neutral'})},cloakroom:{floor:M,wall:'white',light:L('spot',1.15)},'en-suite':{floor:M,wall:'white',light:L('spot',1.2)},'shower room':{floor:M,wall:'white',light:L('spot',1.2)},bathroom:{floor:M,wall:'white',light:L('spot',1.2)},
     study:{wall:S.studyW,light:L('pendant',1.15,{shade:0x2b2d33})},'master bedroom':{floor:S.bedF,wall:S.bedW,light:L('pendant',1.0,{sp:4.4})},bedroom:{floor:S.bedF,wall:S.bedW,light:L('pendant',1.0,{sp:4.4})},'dressing room':{floor:S.bedF,wall:S.bedW,light:L('spot',1.2)},
     'cinema room':{floor:'carpet',wall:'navy',light:L('spot',.75)},gym:{floor:'rubber',wall:'white',light:L('panel',1.35,{col:'neutral'})},'wine room':{floor:'stone',wall:'brick',light:L('spot',.9)},
@@ -909,7 +954,7 @@ HOM.gstyle=c=>{ const r=mulberry(((c.seed|0)^0x6e57)>>>0),P=a=>a[floor(r()*a.len
 HOM.glook=(seed,k)=>{ const P=(a,s)=>a[(s>>>0)%a.length];
   if(k==='lady') return HOM.look(seed,{old:true,top:P([0xc9502f,0x8a3f4a,0x5a4a6a,0x2f6f73],seed),bot:0x4a4136,acc:0xe9e2d4,wear:['skirt','sleeve','bun','jacket'],s:.95});
   if(k==='lord') return HOM.look(seed,{old:true,top:0x8a5a3a,bot:0x4a4136,shoe:0x5a3d28,acc:0x8a5a3a,wear:['trouser','sleeve','jacket','hairS']});
-  if(k==='maid') return HOM.look(seed,{top:0x9fc9b5,bot:0x9fc9b5,acc:0xe9e2d4,shoe:0x1b1817,wear:['skirt','sleeve','bun']});
+  if(k==='maid') return HOM.look(seed,{top:0x9fc9b5,bot:0x9fc9b5,acc:0xe9e2d4,shoe:0x1b1817,wear:['skirt','waist','sleeve','bun']});
   if(k==='cook') return HOM.look(seed,{top:0xf2efe6,bot:0x2e3440,acc:0xf2efe6,wear:['trouser','sleeve','hairS']});
   if(k==='jamas') return HOM.look(seed,{top:0x8a9ab0,bot:0x8a9ab0,shoe:0x3d4d6a,acc:0x8a9ab0,wear:['trouser','sleeve','hairS']});
   if(k==='old') return HOM.look(seed,{old:true,top:P([0x6b5a45,0x4a5a3a,0x3d4d6a],seed),bot:0x4a4136,wear:['trouser','sleeve','jacket','hairS'],s:.92});
@@ -933,7 +978,7 @@ HOM.moreTables=(c,room,o,T,want)=>{ const r=c.R(room),w=o.w||.8,d=o.d||.8,box=(t
 // downstairs: the landlady at her desk (the landlord, dozing, at night), the cook and the waitress at breakfast, guests
 // eating, guests in the lounge in the evening, the permanent resident
 HOM.guest0=(c,S)=>{ const {x0,x1}=c,h=c.hour,night=h<6.5||h>=23,bf=h>=7&&h<9.5,eve=h>=17&&h<23,r=mulberry(((c.seed|0)*17+floor(h)*59+((GAME.day|0)*7))>>>0),R={};
-  const lit=(kind,k,o={})=>({kind,col:'warm',k:night?k*.45:k,sp:3.6,...o});
+  const lit=(kind,k,o={})=>({kind,col:'warm',k:night?k*.45:k,sp:3.6,...o}),dim=(kind,k,o={})=>({...lit(kind,k,o),k:night?.3:k});
   const P=HOM.plan(c,{door:true,ch:2.4,minF:2.8,hw:1.0,hall:{name:'entrance hall',floor:S.hallF,wall:S.hallW,light:lit('pendant',1.25,{sp:4.2})},entry:{name:'porch'},stair:{floor:'carpet'}}); c.way();
   const H=P.H,hr=c.R(H),rects=[];
   for(const q of P.back){ const bw=HOM.W(q),n=bw<5.6?1:bw<10.5?2:3; HOM.cutX(c,q,Array(n).fill(1)).forEach(x=>rects.push({r:x,back:true})); }
@@ -941,8 +986,8 @@ HOM.guest0=(c,S)=>{ const {x0,x1}=c,h=c.hour,night=h<6.5||h>=23,bf=h>=7&&h<9.5,e
   rects.sort((a,b)=>HOM.A(b.r)-HOM.A(a.r));
   const take=f=>{ const i=rects.findIndex(f); return i<0?null:rects.splice(i,1)[0]; },mk=(q,name,o)=>c.room(q.r[0],q.r[1],q.r[2],q.r[3],{name,...o});
   const bq=take(()=>true),lq=take(q=>HOM.A(q.r)>=7),kq=take(q=>q.back&&HOM.W(q.r)>=2.4&&HOM.A(q.r)>=6),oq=rects.splice(0);
-  const BR=bq?mk(bq,'breakfast room',{floor:S.carpet,wall:S.wall,light:lit('pendant',1.25,{sp:3.4})}):null,LO=lq?mk(lq,'residents’ lounge',{floor:S.carpet,wall:S.wall==='sage'?'rose':'sage',light:lit('pendant',1.15)}):null;
-  const KI=kq?mk(kq,'kitchen',{floor:'lino',wall:'cream',light:lit('tube',1.3,{col:'neutral'})}):null,OF=oq.map((q,i)=>mk(q,i===1?'laundry':'office',{floor:i===1?'lino':'carpet',wall:'cream',light:lit(i===1?'tube':'bulb',1.1)}));
+  const BR=bq?mk(bq,'breakfast room',{floor:S.carpet,wall:S.wall,light:dim('pendant',1.25,{sp:3.4})}):null,LO=lq?mk(lq,'residents’ lounge',{floor:S.carpet,wall:S.wall==='sage'?'rose':'sage',light:lit('pendant',1.15)}):null;
+  const KI=kq?mk(kq,'kitchen',{floor:'lino',wall:'cream',light:dim('tube',1.3,{col:'neutral'})}):null,OF=oq.map((q,i)=>mk(q,i===1?'laundry':'office',{floor:i===1?'lino':'carpet',wall:'cream',light:dim(i===1?'tube':'bulb',1.1)}));
   const rooms=[BR,LO,KI,...OF].filter(x=>x!==null),halls=[H,P.V].filter(x=>x!==null);
   if(KI!==null&&BR!==null&&HOM.share(c,KI,BR)>=1.2) c.link(KI,BR,{door:true,w:.9});
   const left=HOM.connect(c,rooms.filter(x=>x!==KI||HOM.share(c,KI,BR??-1)<1.2),halls,{w:.95}); for(const q of left){ const nb=rooms.find(o=>o!==q&&HOM.share(c,q,o)>=1.2); if(nb!==undefined) c.link(q,nb,{door:true,w:.85}); }
@@ -1128,7 +1173,7 @@ HOM.awho=(seed,h)=>{ const r=mulberry((seed*7+floor(h)*131+((GAME.day|0)*17))>>>
 // 'party', who: the residents [{seed, act}], seed}. Returns the rooms and pieces
 HOM.apt=(c,hall,rect,S,o={})=>{ const [X0,Z0,X1,Z1]=rect,W=X1-X0,D=Z1-Z0,front=Z0>=c.R(hall).z1-.01,dir=front?1:-1,left=o.left??true,night=o.night,kind=o.kind||'home',A=HOM.ASAY,sd=(o.seed>>>0)||7;
   const zr=(v0,v1)=>front?[Z0+v0,Z0+v1]:[Z1-v1,Z1-v0],ux=u=>left?X0+u:X1-u,mk=(u0,v0,u1,v1,name,ro)=>{ const a=ux(u0),b=ux(u1),[za,zb]=zr(v0,v1); return c.room(min(a,b),za,max(a,b),zb,{name,...ro}); };
-  const L=(k,o2={})=>({kind:'spot',col:'neutral',k:night?k*.45:k,sp:3.4,...o2}),R={front,dir,arms:[],stools:[]},studio=W<5.8,bd=min(2.3,D*.3),LV={floor:S.floor,wall:S.wall},wet={floor:'bigtile',wall:'white',light:L(1.15)};
+  const dark=night&&kind==='home'&&(o.who||[]).every(w=>w.act==='bed'),L=(k,o2={})=>({kind:'spot',col:'neutral',k:dark?.3:night?k*.45:k,sp:3.4,...o2}),R={front,dir,arms:[],stools:[]},studio=W<5.8,bd=min(2.3,D*.3),LV={floor:S.floor,wall:S.wall},wet={floor:'bigtile',wall:'white',light:L(1.15)};
   const door=(a,b,w)=>{ if(a!==undefined&&b!==undefined&&HOM.share(c,a,b)>=w+.25){ c.link(a,b,{door:true,w}); return true; } return false; };
   if(studio){ R.bath=mk(0,0,2.0,bd,'shower room',wet); R.kit=mk(2.0,0,W,bd,'kitchen',{...LV,light:L(1.2)}); R.liv=mk(0,bd,W,D,'studio',{...LV,light:L(1.25)});
     c.open(R.kit,R.liv,{pass:1.0}); c.link(R.kit,hall,{door:true,w:.95,at:ux(2.0+min(.75,(W-2.0)/2))}); door(R.bath,R.kit,.75)||door(R.bath,R.liv,.75); }
@@ -1156,16 +1201,16 @@ HOM.apt=(c,hall,rect,S,o={})=>{ const [X0,Z0,X1,Z1]=rect,W=X1-X0,D=Z1-Z0,front=Z
   else if(kind==='party'){ HOM.seatIn(c,[R.sofa,...R.arms],{...res,label:'Talk to the host',look:HOM.look(sd,{}),lines:A.party}); for(let i=0;i<3+sd%3;i++) P.push({role:'Guest',label:'Talk to the guest',look:HOM.look(sd*13+i*7,{}),lines:[A.party[(i+1)%4],A.party[(i+2)%4],...A.home.slice(1,3)]}); }
   else if(kind==='moving'){ for(let i=0;i<4;i++){ const s=VL.spot(c,R.liv); if(s) c.tryPut('crate',s[0],s[1],c.rr(-.4,.4),{s:.55+.1*(i%3),col:0xb08a5a,opt:true}); } const lg=VL.spot(c,R.bed??R.liv); if(lg) c.tryPut('luggage',lg[0],lg[1],c.rr(-PI,PI),{opt:true});
     P.push({...res,label:'Talk to the new resident',look:HOM.look(sd*3+1,{}),lines:A.moving}); }
-  else if(kind==='clean'){ const s=VL.spot(c,R.liv),t=s?c.tryPut('trolley',s[0],s[1],c.rr(-PI,PI),{kind:'clean',opt:true}):null; P.push({role:'Cleaner',label:'Talk to the cleaner',pose:'work',at:t,look:HOM.look(sd*3+2,{top:0x9cb8b0,bot:0x2e3440,wear:['trouser','sleeve','bun']}),lines:A.cleaner}); }
+  else if(kind==='clean'){ const s=VL.spot(c,R.liv),t=s?c.tryPut('trolley',s[0],s[1],c.rr(-PI,PI),{kind:'clean',opt:true}):null; P.push({role:'Cleaner',label:'Talk to the cleaner',pose:'work',at:t,look:HOM.look(sd*3+2,{top:0x9cb8b0,bot:0x2e3440,acc:0x2f6f73,wear:['trouser','waist','sleeve','bun']}),lines:A.cleaner}); }
   VL.seats(c,[R.sofa,...R.arms,...R.stools,...(R.dt?R.dt.chairs:[])]);
   const guard=HOM.guard(c,HOM.bedSides(c,R.bedP));
   // ---- things to press E at: the coffee machine, the fridge, the island, the view, the shower room, the wardrobe, the box room
-  if(K.units){ const sx=(K.units.o.sink??0)+.5,[kx,kz]=c.at(K.units,sx,-.12),cm=c.put('coffee',kx,kz,K.units.yaw,{y:.92}),[tx,tz]=HOM.at(c,K.units,sx,.45); HOM.tea(c,tx,tz,{it:cm||K.units,label:'Make a coffee',lines:A.coffee,wait:A.coffeeWait}); }
-  if(K.fridge) HOM.lookAt(c,K.fridge,0,'Look in the fridge',A.fridge);
+  if(K.units){ const sx=(K.units.o.sink??0)+.5,[kx,kz]=c.at(K.units,sx,-.12),cm=c.put('coffee',kx,kz,K.units.yaw,{y:.92}),[tx,tz]=HOM.at(c,K.units,sx,.45); HOM.tea(c,tx,tz,{it:cm||K.units,label:'Make a coffee',lines:HOM.rot(A.coffee,sd),wait:A.coffeeWait}); }
+  if(K.fridge) HOM.lookAt(c,K.fridge,0,'Look in the fridge',HOM.rot(A.fridge,sd+1));
   if(K.island){ const [ix,iz]=c.at(K.island,0,-(.425+.4)); if(c.canStand(ix,iz,.25)) VL.look(c,ix,iz,'Look at the kitchen island',A.island,{it:K.island,r:1.0}); }
-  { const q=c.R(R.liv); for(const t of [.72,.5,.88,.3]){ const vx=lerp(q.x0,q.x1,left?t:1-t),vz=front?q.z1-.7:q.z0+.7; if(c.canStand(vx,vz,.28)){ VL.look(c,vx,vz,'Look at the view',A.view,{r:.9}); break; } } }
-  HOM.bathLook(c,HOM.bath(c,R.bath,{shower:true}),'Look round the shower room',A.shower);
-  if(R.bed!==undefined){ const st=HOM.storage(c,R.bed,{frame:S.wood,dresserP:.5}); if(st.ward) HOM.lookAt(c,st.ward,0,'Look in the wardrobe',A.ward,{d:.4}); }
+  { const q=c.R(R.liv); for(const t of [.72,.5,.88,.3]){ const vx=lerp(q.x0,q.x1,left?t:1-t),vz=front?q.z1-.7:q.z0+.7; if(c.canStand(vx,vz,.28)){ VL.look(c,vx,vz,'Look at the view',HOM.rot(A.view,sd+2),{r:.9}); break; } } }
+  HOM.bathLook(c,HOM.bath(c,R.bath,{shower:true}),'Look round the shower room',HOM.rot(A.shower,sd+3));
+  if(R.bed!==undefined){ const st=HOM.storage(c,R.bed,{frame:S.wood,dresserP:.5}); if(st.ward) HOM.lookAt(c,st.ward,0,'Look in the wardrobe',HOM.rot(A.ward,sd),{d:.4}); }
   if(R.box!==undefined){ if(R.boxKind==='study'){ const dk=HOM.desk(c,R.box,{pc:1,w:1.2,d:.65,col:S.wood,chair:'officechair'}); if(dk) HOM.lookAt(c,dk.desk,.35,'Look at the desk',A.desk,{d:.3}); VL.wall(c,'bookcase',R.box,['left','right','back','front'],{col:S.wood,keep:false,opt:true},[.5,.3,.7]); }
     else { const wm=VL.wall(c,'washer',R.box,['back','left','right','front'],{},[.5,.3,.7]); if(wm) HOM.lookAt(c,wm,0,'Look at the washing machine',A.washer,{d:.35}); VL.wall(c,'hom_airer',R.box,['left','right','front','back'],{keep:false,opt:true},[.5,.3,.7]); } }
   HOM.unguard(c,guard);
@@ -1199,7 +1244,7 @@ HOM.apt0=(c,S)=>{ const {x0,x1,z0,z1}=c,k=c.core,W=x1-x0,D=z1-z0,h=c.hour,night=
       const [bx,bz]=c.at(dk,0,-.72); if(c.canStand(bx,bz,.25)){ desk=dk; break; } c.drop(dk); } if(desk) break; }
   if(desk){ const [bx,bz]=c.at(desk,0,-.72); if(night){ const ch=c.put('officechair',bx,bz,desk.yaw,{col:0x2b2d33}); c.sit(ch,0,{role:'Night porter',label:'Talk to the night porter',verb:'Wake',look:HOM.look(sd*7+3,{top:0x3a3f46,bot:0x2e3440,acc:0xe9e2d4,shoe:0x1b1817,wear:['trouser','sleeve','jacket','hairS']}),menu:HOM.amenu(S,'The night porter looks up from a crossword.'),lines:A.porter}); }
     else c.npc({x:bx,z:bz,yaw:desk.yaw,pose:'stand',role:'Concierge',label:'Talk to the concierge',look:HOM.look(sd*7+1,{top:0x23304a,bot:0x23304a,acc:0xc9a24a,shoe:0x1b1817,wear:['trouser','sleeve','jacket',sd&1?'hairS':'bun']}),menu:HOM.amenu(S,'The concierge smiles the smile of someone who knows your flat number already.'),lines:A.concierge});
-    const sg=c.hang('sign',lob,'back',VL.tOf(c,lob,'back',desk.x,desk.z),2.2,{w:2.0,h:.36,col:0x1b1b1d,ink:0xc9a24a,glow:[1,.8,.45]}); if(sg) VL.look(c,desk.x+1.5,desk.z+.95,'Sign the visitors’ book',['You sign the visitors’ book. The concierge reads it upside down, without appearing to.','“Purpose of visit.” You write “visiting”. It seems to satisfy everybody.'],{it:desk,r:.9}); }
+    const sg=c.hang('sign',lob,'back',VL.tOf(c,lob,'back',desk.x,desk.z),2.2,{w:2.0,h:.36,col:0x1b1b1d,ink:0xc9a24a,glow:[1,.8,.45]}); if(sg) VL.look(c,desk.x+1.5,desk.z+.95,'Sign the visitors’ book',[`You sign the visitors’ book. The ${night?'night porter':'concierge'} reads it upside down, without appearing to.`,'“Purpose of visit.” You write “visiting”. It seems to satisfy everybody.'],{it:desk,r:.9}); }
   // ---- seats for waiting: two sofas facing over a low table, either side of the way in
   const group=(x,z)=>{ if(!c.fitsBox(x,z,1.35,1.75,0)) return null; const a=c.tryPut('sofa',x,z-1.05,0,{n:2,col:S.lsofa,opt:true}); if(!a) return null; const b=c.tryPut('sofa',x,z+1.05,PI,{n:2,col:S.lsofa,opt:true});
     c.tryPut('coffeetable',x,z,0,{w:1.0,col:S.wood,mag:true}); c.put('rug',x,z,0,{w:2.6,d:2.6,col:S.rug}); return [a,b].filter(Boolean); };
@@ -1258,7 +1303,7 @@ HOM.aptUp=(c,S)=>{ const h=c.hour,night=h<7||h>=23,f=c.floor,A=HOM.ASAY,sd=c.see
   for(const t of [.15,.5,.85]) c.hang('picture',H,'back',t,1.5,{w:.8,h:.55,frame:S.frame})||c.hang('picture',H,'front',t,1.5,{w:.8,h:.55,frame:S.frame});
   VL.wall(c,'extinguisher',H,['left','right'],{keep:false},[.5]);
   // ---- people: the cleaner and her trolley in the morning, a resident passing, somebody locked out late at night
-  if(!night&&h>=9.5&&h<13&&r()<.4){ const s=VL.spot(c,H); if(s){ const t=c.tryPut('trolley',s[0],s[1],c.rr(-.3,.3)+(r()<.5?0:PI),{kind:'clean',opt:true}),s2=(t&&HOM.stand(c,t,.3,0))||VL.spot(c,H); if(s2) c.npc({x:s2[0],z:s2[1],yaw:s2[2]??c.rr(-PI,PI),pose:s2.length>2?'work':'stand',role:'Cleaner',label:'Talk to the cleaner',look:HOM.look(sd*3+2,{top:0x9cb8b0,bot:0x2e3440,wear:['trouser','sleeve','bun']}),lines:A.cleaner}); } }
+  if(!night&&h>=9.5&&h<13&&r()<.4){ const s=VL.spot(c,H); if(s){ const t=c.tryPut('trolley',s[0],s[1],c.rr(-.3,.3)+(r()<.5?0:PI),{kind:'clean',opt:true}),s2=(t&&HOM.stand(c,t,.3,0))||VL.spot(c,H); if(s2) c.npc({x:s2[0],z:s2[1],yaw:s2[2]??c.rr(-PI,PI),pose:s2.length>2?'work':'stand',role:'Cleaner',label:'Talk to the cleaner',look:HOM.look(sd*3+2,{top:0x9cb8b0,bot:0x2e3440,acc:0x2f6f73,wear:['trouser','waist','sleeve','bun']}),lines:A.cleaner}); } }
   if(!night&&r()<.45) VL.walkers(c,H,1,()=>({role:'Resident',label:'Talk to the resident',look:HOM.look((sd*7+f*13+floor(h))>>>0,{}),lines:A.resident}));
   if((h>=22.5||h<1.5)&&r()<.3){ const s=VL.spot(c,H); if(s) c.npc({x:s[0],z:s[1],yaw:c.rr(-PI,PI),pose:'stand',role:'Resident',label:'Talk to the resident',look:HOM.look((sd*5+f*3)>>>0,{}),lines:A.keys}); }
 };
@@ -1452,18 +1497,23 @@ HOM.low0=c=>{ const {x0,x1,z0,z1}=c,k=c.core,d=c.doors[0],dl=d?d.lx:(x0+x1)/2,h=
   if(h>=7.5&&h<11&&r()<.5) P(HOM.look(sd*7+17,{top:0x3c4a62,bot:0x23304a}),'Postman',L.postman,(mb&&HOM.stand(c,mb,.5,.6))||VL.spot(c,HW));
   if((h>=22.5||h<4)&&r()<.45) P(HOM.look(sd*7+(GAME.day|0)*3+23,{}),'Neighbour',L.late,VL.spot(c,HW)||VL.spot(c,SH));
 };
+// somewhere to stand on a small landing that is out of everybody's way: of a few tries, the one furthest from the doors, the shoes,
+// the telephone and the switch, so a neighbour stopping for a chat does not stand on the spot where you would use one of them
+HOM.awaySpot=(c,room,n=24)=>{ let best=null,bd=-1; for(let k=0;k<n;k++){ const s=VL.spot(c,room); if(!s) continue; const d=min(9,...c.uses.filter(u=>!u.tag).map(u=>Math.hypot(u.x-s[0],u.z-s[1]))); if(d>bd){ bd=d; best=s; } } return best; };
 // the first-floor landing: the doors of flats 3 and 4, the shoes; Mr Pinnock of a morning, Mrs Dace of an evening
 HOM.low1=c=>{ const {x1,z0}=c,h=c.hour,night=h<7||h>=23,L=HOM.LSAY,sd=c.seed|0,r=mulberry((sd*47+floor(h)*13+((GAME.day|0)*31))>>>0),{lx0,lz1}=HOM.lowLanding(c);
   const LD=c.room(lx0,z0,x1,lz1,{name:'landing',floor:'carpet',wall:'butter',light:{kind:'bulb',col:'warm',k:night?.65:.95,sp:4.0}}); c.way();
   const out=h>=9&&h<17&&r()<.55,dace=h>=17&&h<22.5&&r()<.5;
   VL.door(c,LD,'front',VL.tOf(c,LD,'front',lx0+.7,lz1),{num:'3',col:0x23304a,lines:dace?L.dace3:night?[...L.argueNight,...L.argue.slice(0,2)]:L.argue}); VL.door(c,LD,'left',.55,{num:'4',col:0x5a3646,lines:out?L.pinnockOut:L.oldman});
   const sh=c.fit('hom_shoes',LD,'left',.2,{})||c.fit('hom_shoes',LD,'left',.85,{}); if(sh) HOM.lookAt(c,sh,0,'Look at the shoes',L.shoes,{d:.35});
-  // the telephone everybody shares, and the light switch on its stingy timer at the top of the stairs
-  const ph=c.hang('hom_payphone',LD,'left',.85,1.05)||c.hang('hom_payphone',LD,'left',.25,1.05)||c.hang('hom_payphone',LD,'back',.3,1.05)||c.hang('hom_payphone',LD,'front',.8,1.05); if(ph) HOM.lookFree(c,ph,'Use the telephone',L.phone,[.5,.7,.9],{sfx:'click'});
+  // the telephone everybody shares (not right over the shoes, where you could never get at one for the other), and the light switch
+  // on its stingy timer at the top of the stairs
+  const clear=([sd,t])=>{ if(!sh) return 1; const [x,z]=c.wallPos('hom_payphone',LD,sd,t,{d:.02,gap:.01}); return Math.hypot(x-sh.x,z-sh.z)>.7?1:0; },
+    ph=[['left',.85],['left',.25],['back',.3],['front',.8]].sort((a,b)=>clear(b)-clear(a)).reduce((p,[sd,t])=>p||c.hang('hom_payphone',LD,sd,t,1.05),null); if(ph) HOM.lookFree(c,ph,'Use the telephone',L.phone,[.5,.7,.9],{sfx:'click'});
   const sw=c.hang('hom_switch',LD,'back',.1,1.2)||c.hang('hom_switch',LD,'left',.06,1.2)||c.hang('hom_switch',LD,'front',.95,1.2)||c.hang('hom_switch',LD,'left',.95,1.2); if(sw) HOM.lookFree(c,sw,'Press the light switch',L.timer,[.45,.6,.8],{sfx:'click'});
   VL.corners(c,'plant',LD,{keep:false},['bl','lb']); c.hang('picture',LD,'back',.2,1.5,{w:.5,h:.4})||c.hang('picture',LD,'left',.3,1.5,{w:.5,h:.4}); HOM.winLook(c,LD,'back','Look out of the back window',L.yard)||HOM.winLook(c,LD,'right','Look out of the window',L.yard);
-  if(out){ const s=VL.spot(c,LD); if(s) c.npc({x:s[0],z:s[1],yaw:c.rr(-PI,PI),pose:'stand',role:'Mr Pinnock',label:'Talk to Mr Pinnock',look:HOM.look(sd*7+13,{old:true,top:0x6b5a45,bot:0x4a4136}),lines:L.pinnock}); }
-  if(dace){ const s=VL.spot(c,LD); if(s) c.npc({x:s[0],z:s[1],yaw:c.rr(-PI,PI),pose:'stand',role:'Mrs Dace',label:'Talk to Mrs Dace',look:HOM.look(sd*7+19,{old:true,top:0x8a3f4a,bot:0x3a3633}),lines:L.dace}); }
+  if(out){ const s=HOM.awaySpot(c,LD); if(s) c.npc({x:s[0],z:s[1],yaw:c.rr(-PI,PI),pose:'stand',role:'Mr Pinnock',label:'Talk to Mr Pinnock',look:HOM.look(sd*7+13,{old:true,top:0x6b5a45,bot:0x4a4136}),lines:L.pinnock}); }
+  if(dace){ const s=HOM.awaySpot(c,LD); if(s) c.npc({x:s[0],z:s[1],yaw:c.rr(-PI,PI),pose:'stand',role:'Mrs Dace',label:'Talk to Mrs Dace',look:HOM.look(sd*7+19,{old:true,top:0x8a3f4a,bot:0x3a3633}),lines:L.dace}); }
 };
 // your floor: the top landing and your door, the boiler cupboard off the landing; inside, one room with a kitchen along the
 // back and the shower room behind it
@@ -1509,3 +1559,19 @@ VEN.home={name:'The Low Door',door:'the Low Door',ex:.84,busy:h=>h<7||h>=23?.15:
   floorName:(i,c)=>i===0?'the stair hall':i===c.top?'your room':i===1?'the first-floor landing':`floor ${i+1}`,
   build(c){ if(!c.core){ const id=c.room(c.x0,c.z0,c.x1,c.z1,{name:'your room',floor:'plank',wall:'sage'}); const b=VL.wall(c,'bed',id,['back','left','right'],{w:1.4},[.5,.3,.7]); if(b){ const [x,z]=HOM.at(c,b,0,.42); c.use(x,z,{label:'Sleep',menu:shopMenu('home'),it:b}); } return; }
     if(c.floor===0) HOM.low0(c); else if(c.floor===c.top) HOM.low2(c); else HOM.low1(c); }};
+// after dark in the villas, the guest houses and the apartment blocks: the lights off in every room nobody is up in (somebody
+// asleep does not count), on in the halls, on the landings and the stairs, in the corridors and the lift lobbies
+HOM.nightLights=c=>{ for(const q of c.rooms){ if(/stair|landing|hall|gallery|lift|lobby|corridor|porch/.test(q.name||'')) continue;
+  if(!c.npcs.some(n=>n.pose!=='lie'&&n.x>q.x0&&n.x<q.x1&&n.z>q.z0&&n.z<q.z1)) q.light={...(q.light||{}),k:min(.3,q.light?.k??.3)}; } };
+// the engine leaves out a ceiling light that would hang over a stairwell, so a small landing whose one fitting falls there has
+// none at all: where that happens to every fitting of a room, the grid moves until one of them clears the hole
+HOM.lampClear=c=>{ if(!c.choles.length) return; const hole=(x,z)=>c.choles.some(h=>x>h.x0-.4&&x<h.x1+.4&&z>h.z0-.4&&z<h.z1+.4);
+  for(const r of c.rooms){ const L={...c.light,...(r.light||{})}; if(L.kind==='none') continue; const w=r.x1-r.x0,d=r.z1-r.z0,sp=L.sp||3.1,
+      clear=([nx,nz])=>{ for(let i=0;i<nx;i++) for(let j=0;j<nz;j++) if(!hole(r.x0+w*(i+.5)/nx,r.z0+d*(j+.5)/nz)) return true; return false; };
+    if(clear(L.n||[max(1,round(w/sp)),max(1,round(d/sp))])) continue; const n=[[2,1],[1,2],[2,2],[3,1],[1,3],[3,2],[2,3],[3,3],[1,4],[4,1],[2,4],[4,2],[1,5],[5,1]].find(clear); if(n) r.light={...(r.light||{}),n}; } };
+// the toolkit's showers (the flats' bathrooms, and VL.bath where HOM.bath falls back on it) have frosted panes: once a home is
+// built, each is swapped for hom_shower, the same size with the same solid sides, so every shower in a home has clear glass.
+// LOB.arrive (73l_lobby.js) keeps you, arriving by the stairs, on the landing and out of the bathroom next to it
+for(const k of ['flats','house','villa','guesthouse','apartments','home']){ const V=VEN[k],b=V.build;
+  V.build=function(c){ b.call(this,c); for(const it of c.items) if(it.kind==='shower'){ it.kind='hom_shower'; it.F=FURN.hom_shower; }
+    if(c.night&&(k==='villa'||k==='guesthouse'||k==='apartments')) HOM.nightLights(c); HOM.lampClear(c); LOB.arrive(c); }; }

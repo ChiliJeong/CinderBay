@@ -5,7 +5,7 @@
 VEN.cafe={name:'Café',ex:.8,hours:VL.open(7,20),busy:VL.busy.cafe,build(c){
   const open=c.isOpen,h=c.hour,early=!open&&h>=5&&h<7,late=!open&&h>=20&&h<22.5,lit=open?1.35:early||late?.75:.3;
   const shade=c.pick([0x2c3a36,0x8a3f2a,0x2f4a66,0xd9c3a0]),P=VL.shop(c,{front:{name:'café',floor:c.pick(['checker','oak','terrazzo','plank']),wall:c.pick(['cream','sage','butter','mint','rose','white']),light:{kind:'pendant',col:'warm',k:lit,shade}},
-    backRoom:{name:'kitchen',floor:'tile',wall:'white',light:{kind:'tube',col:'cool',k:open||early?1.5:.4}}}),F=c.R(P.front),W=F.x1-F.x0,wood=c.pick([FM.walnut,FM.oak,FM.dark,FM.pale]);
+    backRoom:{name:'kitchen',floor:'tile',wall:'white',light:{kind:'tube',col:'cool',k:open||early?1.5:.4}},wcRoom:{light:{kind:'bulb',col:'soft',k:open||early||late?1.1:.15,n:[1,1]}}}),F=c.R(P.front),W=F.x1-F.x0,wood=c.pick([FM.walnut,FM.oak,FM.dark,FM.pale]);
   const lines=['I’ve been nursing this coffee for three hours. It isn’t getting better.','The password for the wireless is “buy something”.','I’m writing a novel. It’s about a man writing a novel in a café.',
     'They do a cake here so dense it has its own weather.','Don’t sit by the window. That’s Gerald’s window.','Decaf? On this island? Bold.'];
   const menu=VL.menu(c.name||'Café','Coffee strong enough to stand a spoon in. The spoon is extra.',[
@@ -15,13 +15,14 @@ VEN.cafe={name:'Café',ex:.8,hours:VL.open(7,20),busy:VL.busy.cafe,build(c){
   // the counter runs across the back with room to work behind it; the gap at one end is the staff's way through
   const side=P.door?P.door.side:c.chance(.5)?'left':'right',zs=F.z0+(P.back!==null?WALL_T/2:0),gap=1.05,len=min(W-gap-.2,4.6),x0=side==='left'?F.x1-.1-len:F.x0+.1,cz=zs+1.35+.3;
   const glass=len>=2.6?1.2:0,counter=c.tryPut('counter',x0+(len-glass)/2+(side==='left'?glass:0),cz,0,{w:len-glass,d:.6,till:1,col:wood,top:FM.marble});
-  const cakes=glass?c.tryPut('glasscounter',side==='left'?x0+glass/2:x0+len-glass/2,cz,0,{w:glass,d:.6,goods:'cakes'}):null;
+  const cakes=glass?c.tryPut('glasscounter',side==='left'?x0+glass/2:x0+len-glass/2,cz,0,{w:glass,d:.6,goods:'cakes',empty:!open&&!early,off:!open&&!early&&!late}):null;
   // behind it: a work counter with the coffee machine, and the menu chalked up above
   const back=c.tryPut('counter',x0+len/2,zs+.25,0,{w:min(len,3),d:.45,h:.92,col:wood,top:FM.granite,stuff:1}); let board=null;
   if(back){ const [mx,mz]=c.at(back,-.4,0); c.put('coffee',mx,mz,0,{y:.92}); board=VL.above(c,back,'board',1.55,{w:min(2.2,back.o.w),h:.75,kind:'black'}); }
   // things to look at from the customers’ side of the counter
-  if(cakes) VL.lookAt(c,cakes,'Look at the cakes',FOOD.SAY.cafeCakes,{d:.5});
-  const front=counter||cakes; if(front&&board){ const [bx,bz]=c.at(front,(front===counter?-1:1)*min(.6,front.o.w/2-.2),.55); VL.look(c,bx,bz,'Read the chalkboard',open?FOOD.SAY.cafeBoard:FOOD.SAY.cafeBoardShut,{it:board,r:1.2}); }
+  if(cakes) VL.lookAt(c,cakes,open||early?'Look at the cakes':'Look in the cake counter',open||early?FOOD.SAY.cafeCakes:FOOD.SAY.cafeCakesShut,{d:.5});
+  // (the chalkboard is read from the end of the counter away from where you watch the coffee machine)
+  const front=counter||cakes; if(front&&board){ const [bx,bz]=c.at(front,(front===counter?(side==='left'?-1:1):1)*min(.6,front.o.w/2-.2),.55); VL.look(c,bx,bz,'Read the chalkboard',open?FOOD.SAY.cafeBoard:FOOD.SAY.cafeBoardShut,{it:board,r:1.2}); }
   if(counter&&back){ const [ox,oz]=c.at(counter,(side==='left'?1:-1)*(counter.o.w/2-.35),.55); VL.look(c,ox,oz,open?'Watch the coffee machine':'Look at the coffee machine',open?FOOD.SAY.cafeMachine:FOOD.SAY.cafeMachineShut,{it:back,r:1.0}); }
   const barista={role:'Barista',dress:'food_barista'};
   if(open){ const b=VL.behind(c,front,{...barista,menu,verb:'Order from'}); if(!b&&counter) VL.on(c,counter,'Order',{menu}); }
@@ -36,7 +37,7 @@ VEN.cafe={name:'Café',ex:.8,hours:VL.open(7,20),busy:VL.busy.cafe,build(c){
     if(ch){ c.sit(ch,0,{role:'Owner',dress:'food_barista',lines:FOOD.SAY.cafeBooks}); FOOD.paperwork(c,t.table); }
     else if(front) VL.behind(c,front,{role:'Owner',dress:'food_barista',pose:'work',lines:FOOD.SAY.cafeBooks}); }
   VL.seats(c,sets,.8);
-  VL.decor(c,P.front,{n:c.ri(1,3)});
+  FOOD.decor(c,P.front,{n:c.ri(1,3)});
   // the kitchen and the loo
   if(P.back!==null){ VL.kitchen(c,P.back,{table:false}); VL.store(c,P.back,{goods:'jars',crates:1,max:2}); if((open||early)&&c.chance(.6)) VL.standers(c,P.back,1,{role:'Cook',dress:'cook',pose:'work',lines:['Out. Unless you can pipe meringue.','The oven runs hot. So do I. Mind your elbows.','The scones are resting. Do not disturb the scones.','I bake at dawn. I have not seen a sunset since 2009.']}); }
   if(P.wc!==null) VL.wc(c,P.wc);
@@ -45,6 +46,10 @@ VEN.cafe={name:'Café',ex:.8,hours:VL.open(7,20),busy:VL.busy.cafe,build(c){
 // ================================================================ the rest of the island's eating and drinking
 // Shared by the recipes below: FOOD.* helpers and lines, FURN.food_* pieces, PEDLOOK.food_* outfits.
 const FOOD={};
+// VL.decor's plant, the same draw of the dice, but a big plant's leaves spread well past its pot: stood in tight to a corner they
+// come through the wall into the next room (or out through the shop window), so it stands far enough out that they stay inside
+FOOD.bigPlant=(c,room,order=['bl','br','fl','fr'],o={})=>{ const r=c.R(room),g=.62; for(const k of order){ const b=k.includes('b'),l=k.includes('l'),it=c.tryPut('bigplant',l?r.x0+g:r.x1-g,b?r.z0+g:r.z1-g,0,o); if(it) return it; } return null; };
+FOOD.decor=(c,room,o={})=>{ VL.decor(c,room,{...o,plant:false}); if(o.plant!==false&&c.chance(o.plantP??.6)) return c.chance(.5)?VL.corners(c,'plant',room):FOOD.bigPlant(c,room,undefined,{keep:true}); return null; };
 FOOD.sp=(c,list,salt=0)=>list[ihash(c.seed,salt*7+3)%list.length];          // the same pick on every visit and floor
 FOOD.col=v=>typeof v==='string'?(WALLS[v]??0xe9e1d2):v;
 // a ceiling-light grid for a w x d room: about one every sp metres, at most cap each way (every lamp costs light-baking time)
@@ -98,6 +103,15 @@ FOOD.hangAt=(c,room,sides,ts,y,kind,o={})=>{ for(const s of sides) for(const t o
 FOOD.board=(c,room,sides,ts,y,o,label,lines,who='')=>{ const it=FOOD.hangAt(c,room,sides,ts,y,o.kind==='neon'?'neon':o.piece||'board',o); if(it) VL.look(c,...VL.front(c,it,.5),label,lines,{it,who,r:1.45}); return it; };
 // a framed thing on a wall above the furniture, read from wherever you can get near it
 FOOD.frame=(c,room,sides,ts,y,o,label,lines)=>FOOD.board(c,room,sides,ts,y,{piece:'picture',...o},label,lines);
+// the same, where the floor you read it from is clear of every chair (a diner at the next chair would be nearer than the board
+// and win the E): the board on the first wall that gives that, else wherever FOOD.board can put it
+FOOD.boardAway=(c,room,sides,ts,y,o,label,lines,chairs,gap=1.0)=>{ const kind=o.kind==='neon'?'neon':o.piece||'board'; let best=null;
+  const spot=it=>{ for(const d of [.5,.7,.9]){ const [x,z]=VL.front(c,it,d); if(c.canWalk(x,z,.22)) return [x,z]; } return null; },clear=p=>min(9,...chairs.map(ch=>hypot(ch.x-p[0],ch.z-p[1])));
+  for(const s of sides) for(const t of ts){ const it=c.hang(kind,room,s,t,y,o); if(!it) continue; const sp=spot(it),cl=sp?clear(sp):-1;
+    if(cl>=gap){ VL.look(c,sp[0],sp[1],label,lines,{it,r:1.45}); return it; } if(sp&&(!best||cl>best.cl)) best={s,t,cl}; c.drop(it); }
+  // nowhere quite clear: the wall that leaves the most room between the reader and the nearest chair
+  const it=best?c.hang(kind,room,best.s,best.t,y,o):null,sp=it&&spot(it); if(sp){ VL.look(c,sp[0],sp[1],label,lines,{it,r:1.45}); return it; } if(it) c.drop(it);
+  return FOOD.board(c,room,sides,ts,y,o,label,lines); };
 // an open pass between a kitchen and the room in front of it: a steel counter along the shared wall with the staff's way
 // through at one end (o.gapAt 'left'|'right'), the wall above it cut back to a bulkhead with heat lamps, plates waiting.
 FOOD.pass=(c,kit,din,o={})=>{ const K=c.R(kit),Dn=c.R(din),zl=K.z1,a=max(K.x0,Dn.x0),b=min(K.x1,Dn.x1),gap=o.gap??1.05,gl=o.gapAt==='left',xa=gl?a+gap:a+.1,xb=gl?b-.1:b-gap,w=xb-xa;
@@ -124,7 +138,7 @@ FOOD.wc=(c,room,lines)=>{ const g=VL.wc(c,room,{lines:false}),TS=[.62,.38,.58,.4
 // one or two loos side by side across [x0..x1] x [z0..z1], each with a door onto the room in front of them (din) and a
 // sign over it. o: {n, signs, floor, wall, lines}. Returns the ids.
 FOOD.loos=(c,x0,z0,x1,z1,din,o={})=>{ const n=o.n??(x1-x0>=2.7?2:1),w=(x1-x0)/n,out=[],S=o.signs||(n>1?['LADIES','GENTS']:['TOILET']);
-  for(let i=0;i<n;i++){ const a=x0+i*w,id=c.room(a,z0,a+w,z1,{name:'WC',floor:o.floor||'tile',wall:o.wall||'white',light:{kind:'bulb',col:'soft',k:1.1,n:[1,1]}}); c.link(id,din,{door:o.door??true,w:.8,at:a+w/2}); out.push(id); }
+  for(let i=0;i<n;i++){ const a=x0+i*w,id=c.room(a,z0,a+w,z1,{name:'WC',floor:o.floor||'tile',wall:o.wall||'white',light:{kind:'bulb',col:'soft',k:o.k??1.1,n:[1,1]}}); c.link(id,din,{door:o.door??true,w:.8,at:a+w/2}); out.push(id); }
   for(let i=0;i<n;i++){ FOOD.wc(c,out[i],o.lines); FOOD.sign(c,din,'back',x0+(i+.5)*w,S[i],{col:o.signCol}); }
   return out; };
 // the business end of a kitchen: a range and units along the back wall, the fridge and shelves on a side wall, a steel
@@ -152,15 +166,18 @@ FOOD.SAY={
 
 // ---------------------------------------------------------------- what the staff wear (the shared 'vest' is a high-visibility one, so none here)
 Object.assign(PEDLOOK,{
-  food_waiter:()=>makeLook({top:0xf4f2ec,bot:0x1c1c1e,shoe:0x111111,acc:pick([0x1c1c1e,0x2a2f3a,0x3a2a24],R),wear:['trouser','jacket','sleeve',R()<.5?'hairS':'bun']}),
-  food_waitress:()=>makeLook({top:pick([0x9fd0c4,0xf2b8c0,0xf4e2a0],R),bot:0xf4f2ec,shoe:0xf4f2ec,wear:['skirt',R()<.6?'bun':'hairL']}),
+  // floor and bar staff wear a waistcoat ('waist', in acc) over a pale shirt; the diner's waitress a uniform dress and a white apron
+  food_waiter:()=>makeLook({top:0xf4f2ec,bot:0x1c1c1e,shoe:0x111111,acc:pick([0x1c1c1e,0x2a2f3a,0x3a2a24],R),wear:['trouser','waist','sleeve',R()<.5?'hairS':'bun']}),
+  food_waitress:()=>{ const d=pick([0x9fd0c4,0xf2b8c0,0xf4e2a0],R); return makeLook({top:d,bot:d,shoe:0xf4f2ec,acc:0xf4f2ec,wear:['skirt','waist',R()<.6?'bun':'hairL']}); },
   food_baker:()=>makeLook({top:0xf6f4ee,bot:pick([0xdcd8cf,0x4a4c4d],R),shoe:0x2a2a2a,acc:0xf6f4ee,wear:['trouser','cap']}),
   food_pizzaiolo:()=>makeLook({top:0xf6f4ee,bot:0x2b2b2d,shoe:0x111111,acc:0xb02a1a,wear:['trouser','cap']}),
-  food_barman:()=>makeLook({top:pick([0xf2efe6,0xdfe8ee,0xe9dcc2],R),bot:0x1f1f22,shoe:0x15130f,acc:pick([0x3a2a20,0x2a3a2e,0x5a1f1f],R),wear:['trouser','jacket',R()<.5?'hairS':'bun']}),
-  food_landlord:()=>makeLook({top:pick([0x8a3f2a,0x5d6b4a,0x3f5d7a,0x7a6a5a],R),bot:pick([0x3a3f46,0x4a4136],R),shoe:0x15130f,wear:['trouser',R()<.7?'hairS':'sleeve'],s:rr(1.0,1.07,R)}),
+  food_barman:()=>makeLook({top:pick([0xf2efe6,0xdfe8ee,0xe9dcc2],R),bot:0x1f1f22,shoe:0x15130f,acc:pick([0x3a2a20,0x2a3a2e,0x5a1f1f],R),wear:['trouser','waist',R()<.5?'sleeve':'trouser',R()<.5?'hairS':'bun']}),
+  // the landlord (or the innkeeper) a coloured shirt and a tweedy waistcoat, so as not to pass for the barman; the landlady her own
+  food_landlord:()=>makeLook({top:pick([0x8a3f2a,0x5d6b4a,0x3f5d7a,0x7a6a5a],R),bot:pick([0x3a3f46,0x4a4136],R),shoe:0x15130f,acc:pick([0x4a3b2c,0x3b4636,0x2f2f33,0x5a3a2a],R),wear:['trouser','waist',R()<.6?'sleeve':'trouser',R()<.75?'hairS':'trouser'],s:rr(1.0,1.07,R)}),
+  food_landlady:()=>makeLook({top:pick([0xefe7dc,0xe3d0d6,0xdbe3e8,0x9c3b4a],R),bot:pick([0x3a3f46,0x4a4136,0x2b2b2d],R),shoe:0x15130f,acc:pick([0x5a2f3a,0x2f3a4a,0x3b4636,0x4a3b2c],R),wear:[R()<.55?'skirt':'trouser','waist',R()<.5?'sleeve':'waist',R()<.5?'hairL':'bun'],s:rr(.96,1.03,R)}),
   food_sunday:()=>makeLook({skin:0xc99a72,hair:0xd8d4cc,top:0xa8201a,bot:0x1f1f22,shoe:0x15130f,acc:0x1f1f22,wear:['trouser','sleeve','bun'],s:.9}),
-  food_barista:()=>makeLook({top:pick([0x2b2b2d,0xf2efe6,0x3d4d6a,0x6d7f4a],R),bot:pick([0x2e3440,0x1f1f22,0x4a4136],R),shoe:0x15130f,acc:pick([0x6b4a35,0x2f4a3a,0x3a2a24],R),wear:[R()<.6?'trouser':'skirt','jacket',R()<.5?'bun':'hairS']}),
-  food_noodler:()=>makeLook({top:0xf4f2ec,bot:0x2b2b2d,shoe:0x111111,acc:pick([0x1c1c1e,0xa8201a],R),wear:['trouser',R()<.7?'cap':'hairS']}),
+  food_barista:()=>makeLook({top:pick([0x2b2b2d,0xf2efe6,0x3d4d6a,0x6d7f4a],R),bot:pick([0x2e3440,0x1f1f22,0x4a4136],R),shoe:0x15130f,acc:pick([0x6b4a35,0x2f4a3a,0x3a2a24],R),wear:[R()<.6?'trouser':'skirt','waist',R()<.5?'bun':'hairS']}),
+  food_noodler:()=>makeLook({top:0xf4f2ec,bot:0x2b2b2d,shoe:0x111111,acc:pick([0x1c1c1e,0xa8201a],R),wear:['trouser','waist',R()<.7?'cap':'hairS']}),
   // customers: the town's own clothes, but a coat in a sober colour (a mustard or orange one reads as a road crew's vest)
   food_civvy:()=>makeLook({acc:pick([0x2b2b2d,0x3d4d6a,0x4a4136,0x2f4a3a,0x5a4a6a,0x6b4a35,0x5a2f2a,0x8a7a63],R)}),
   // a dark suit, jacket and all (the shared 'suit' can come with a jacket in any colour, orange included); a chef in a white cap
@@ -210,9 +227,9 @@ FURN.food_deck={w:1.8,d:1.1,h:1.9,front:.9,build(m,o){ const w=o.w||1.8,S=FM.ste
   m.box(0,1.8,0,w/2,.1,.55,S,0,63); },light:o=>o.off?[]:[[0,.8,1.1,.5,[1,.55,.25],2]]};
 // a pizza bench: steel under a marble top, dough balls in a tray, the sauce, the cheese, the toppings, a base half made
 FURN.food_dough={w:1.8,d:.7,h:.92,front:.75,build(m,o,it,c){ const w=o.w||1.8; m.box(0,0,0,w/2,.88,.34,FM.steel); m.box(0,.88,0,w/2+.02,.04,.36,FM.marble,0,63);
-  m.box(-w/2+.36,.92,-.06,.3,.035,.22,fc(0x9aa4a8)); for(let i=0;i<6;i++) m.blob(-w/2+.17+(i%3)*.19,.97,-.15+floor(i/3)*.18,.075,.045,.075,fc(0xf0e4cc),i,.08,0);
-  [[0xb02a1a,-.02],[0xf2e6c0,.24],[0x4a7a2a,.46],[0x8a2a2a,.62]].forEach(([k,x])=>{ m.cyl(x,.92,-.22,.09,.09,.1,10,FM.steel); m.cyl(x,1.0,-.22,.085,.085,.012,10,fc(k)); });
-  m.cyl(.28,.92,.1,.17,.17,.012,14,fc(0xf0e4cc)); m.cyl(.28,.932,.1,.14,.14,.004,14,fc(0xb02a1a)); m.box(-.12,.92,.15,.04,.08,.04,FM.white); }};
+  m.box(-w/2+.36,.92,-.06,.3,.035,.22,fc(0x9aa4a8)); if(!o.off) for(let i=0;i<6;i++) m.blob(-w/2+.17+(i%3)*.19,.97,-.15+floor(i/3)*.18,.075,.045,.075,fc(0xf0e4cc),i,.08,0);
+  [[0xb02a1a,-.02],[0xf2e6c0,.24],[0x4a7a2a,.46],[0x8a2a2a,.62]].forEach(([k,x])=>{ m.cyl(x,.92,-.22,.09,.09,.1,10,FM.steel); m.cyl(x,1.0,-.22,.088,.088,.012,10,o.off?FM.steel:fc(k)); });          // (o.off: put away for the night, the tubs lidded)
+  if(!o.off){ m.cyl(.28,.92,.1,.17,.17,.012,14,fc(0xf0e4cc)); m.cyl(.28,.932,.1,.14,.14,.004,14,fc(0xb02a1a)); } m.box(-.12,.92,.15,.04,.08,.04,FM.white); }};
 // a diner's flat-top griddle with the hood above it; things frying
 FURN.food_griddle={w:1.2,d:.72,h:.92,front:.8,build(m,o,it,c){ const w=o.w||1.2,r=rg(c); m.box(0,0,0,w/2,.86,.36,FM.steel); m.box(0,.86,0,w/2,.04,.36,fc(0x1c1c1e,'GLOSS',{a:.35}),0,63); m.box(0,.9,-.33,w/2,.22,.03,FM.steel,0,63);
   for(const s of [-1,1]) m.box(s*(w/2-.015),.9,0,.015,.07,.36,FM.steel,0,63); m.box(0,.78,.37,w/2-.05,.06,.03,FM.steel); m.box(0,.12,.361,w/2-.06,.5,.004,FM.dgrey,0,1); for(let i=0;i<4;i++) m.cyl(-w/2+.2+i*(w-.4)/3,.7,.37,.025,.025,.02,6,FM.black);
@@ -232,7 +249,7 @@ FURN.food_shrine={w:.7,d:.42,h:1.45,front:.45,build(m){ const Rd=fc(0x8a1f1a,'GL
   m.cyl(0,.85,.1,.1,.06,.04,10,fc(0xd9c3a0)); for(let i=0;i<4;i++) m.blob(-.04+(i%2)*.08,.92,.08+floor(i/2)*.05,.034,.034,.034,fc(0xe07a2a),i,.05,0);
   m.cyl(.13,.85,-.01,.04,.04,.05,8,G); for(let i=0;i<3;i++) m.tube([.13+(i-1)*.01,.9,-.01],[.13+(i-1)*.025,1.1,-.01],.003,3,fc(0x8a5a3a)); },light:()=>[[0,.12,1.05,.25,[1,.55,.3],1.6]]};
 // a paper lantern hanging from the ceiling (put it with o.y, its middle; o.cord up to the ceiling)
-FURN.food_lantern={w:.4,d:.4,h:.5,col:false,flat:true,build(m,o){ const C={c:o.glow||[1,.32,.18],m:MAT.GLOW,p:24}; m.blob(0,0,0,.2,.24,.2,C,5,.02,1); for(const y of [.2,-.25]) m.cyl(0,y,0,.09,.09,.05,8,fc(0x2a1a12)); m.tube([0,.25,0],[0,.25+(o.cord||.6),0],.006,3,fc(0x1c1c1c)); m.tube([0,-.25,0],[0,-.42,0],.014,3,fc(0xd9a62e)); },light:o=>o.dark?[]:[[0,0,0,.3,o.glow||[1,.45,.3],2.2]]};
+FURN.food_lantern={w:.4,d:.4,h:.5,col:false,flat:true,build(m,o){ const C=o.off?fc(0x8a2418):{c:o.glow||[1,.32,.18],m:MAT.GLOW,p:24};   /* off: plain red paper, unlit */ m.blob(0,0,0,.2,.24,.2,C,5,.02,1); for(const y of [.2,-.25]) m.cyl(0,y,0,.09,.09,.05,8,fc(0x2a1a12)); m.tube([0,.25,0],[0,.25+(o.cord||.6),0],.006,3,fc(0x1c1c1c)); m.tube([0,-.25,0],[0,-.42,0],.014,3,fc(0xd9a62e)); },light:o=>o.dark||o.off?[]:[[0,0,0,.3,o.glow||[1,.45,.3],2.2]]};
 
 // ================================================================ restaurant: the host at the door, clothed tables, the pass into the kitchen
 // Three on the island, each its own place: the decor, the dishes and the board follow the name over the door.
@@ -284,15 +301,15 @@ FURN.food_station={w:1.1,d:.5,h:.92,front:.5,build(m,o,it,c){ const w=o.w||1.1,W
 
 VEN.restaurant={name:'Restaurant',ex:.8,hours:VL.open(12,23),busy:VL.busy.meals,build(c){
   const T=FOOD.restT(c),{x0,x1,z0,z1,W,D}=c,open=c.isOpen,h=c.hour,eve=h>=18||h<4,prep=!open&&h>=9&&h<12,late=!open&&!prep,d0=c.doors[0],lx=d0?d0.lx:(x0+x1)/2;
-  const kd=W>=4.3?clamp(D*.3,2.9,4.0):2.6,zk=z0+kd,RO={name:'dining room',floor:T.floor,wall:T.wall,light:{kind:'pendant',col:'warm',k:open?(eve?1.0:1.3):prep?.9:.35,shade:T.shade,n:FOOD.lgrid(W,D-kd,3.3)}};
-  const KO={name:'kitchen',floor:'tile',wall:'white',light:{kind:'tube',col:'cool',k:open||prep?1.6:.3,n:[clamp(round(W/4),1,2),1]}};
+  const kd=W>=4.3?clamp(D*.3,2.9,4.0):2.6,zk=z0+kd,RO={name:'dining room',floor:T.floor,wall:T.wall,light:{kind:'pendant',col:'warm',k:open?(eve?1.0:1.3):prep?.9:h>=23||h>=6?.55:.35,shade:T.shade,n:FOOD.lgrid(W,D-kd,3.3)}};
+  const KO={name:'kitchen',floor:'tile',wall:'white',light:{kind:'tube',col:'cool',k:open||prep?1.6:h>=23?.7:.3,n:[clamp(round(W/4),1,2),1]}};
   const menu=VL.menu(c.name||'Restaurant',T.sub,[...T.dishes.map(([t,p,hp,s])=>VL.food(t,p,hp,s)),VL.food(T.wine[0],T.wine[1],5,T.wine[2])]);
   const four={round:true,w:.9,n:4,a0:0,cloth:late?0:T.cloth,col:T.wood,chair:'chair',chairCol:T.wood,seat:T.seat},two={w:.72,d:.72,n:2,cloth:late?0:T.cloth,col:T.wood,chair:'chair',chairCol:T.wood,seat:T.seat};
   let din,kit,pass=null,stand=null,aisle,za,side=null; const sets=[];
   if(W>=4.3){ // the kitchen across the back with the loos beside it; the pass between kitchen and dining room
     const wide=W>=8.2,bw=wide?2.8:1.5,wcL=FOOD.sp(c,[true,false],3);
     din=c.room(x0,zk,x1,z1,RO); kit=c.room(wcL?x0+bw:x0,z0,wcL?x1:x1-bw,zk,KO);
-    FOOD.loos(c,wcL?x0:x1-bw,z0,wcL?x0+bw:x1,zk,din,{signCol:T.shade});
+    FOOD.loos(c,wcL?x0:x1-bw,z0,wcL?x0+bw:x1,zk,din,{signCol:T.shade,k:RO.light.k>=.5?1.1:.15});
     pass=FOOD.pass(c,kit,din,{gapAt:wcL?'right':'left',wall:T.wall,food:T.food,on:!late});
     // the tables go either side of an aisle that runs from the front to the pass, the aisle put where the most tables go
     // (nearest the door of the equals: half a seat more per table, as more, smaller tables fill awkward corners better)
@@ -314,7 +331,7 @@ VEN.restaurant={name:'Restaurant',ex:.8,hours:VL.open(12,23),busy:VL.busy.meals,
     if(rack) VL.lookAt(c,rack,'Look at the wine',FOOD.SAY.wine);
     sets.push(...L);
   } else { // a narrow one: the kitchen across the back behind a door, the loo in a corner off the way to it, tables for two down one wall
-    const wl=FOOD.sp(c,[true,false],3),N=VL.carve(c,wl?'bl':'br',1.5,1.9,RO,{name:'WC',floor:'tile',wall:'white',light:{kind:'bulb',col:'soft',k:1.1,n:[1,1]}},[x0,zk,x1,z1]); VL.dress(c,N.beside,{light:{...RO.light,n:[1,1]}});
+    const wl=FOOD.sp(c,[true,false],3),N=VL.carve(c,wl?'bl':'br',1.5,1.9,RO,{name:'WC',floor:'tile',wall:'white',light:{kind:'bulb',col:'soft',k:RO.light.k>=.5?1.1:.15,n:[1,1]}},[x0,zk,x1,z1]); VL.dress(c,N.beside,{light:{...RO.light,n:[1,1]}});
     din=N.rest; kit=c.room(x0,z0,x1,zk,KO); c.link(kit,N.beside,{door:true,w:.9}); c.link(N.nook,N.beside,{door:true,w:.75});
     FOOD.wc(c,N.nook);
     const R=c.R(din); aisle=wl?x1-.6:x0+.6; za=R.z0+.15;
@@ -327,12 +344,12 @@ VEN.restaurant={name:'Restaurant',ex:.8,hours:VL.open(12,23),busy:VL.busy.meals,
   // the tables laid (not after closing), a candle on each in the evening
   for(const s of sets){ if(!late) FOOD.places(c,s,{flowers:!eve}); if(open&&eve) FOOD.candle(c,s.table); }
   const D0=c.R(din);
-  FOOD.board(c,din,['left','right','back'],[.5,.35,.65,.2,.8],1.38,{w:.9,h:.66,kind:'black'},'Read the specials board',T.specials);
-  FOOD.frame(c,din,['left','right','back'],[.3,.7,.15,.85],1.45,{w:.5,h:.38,frame:0xc9a24a},'Read the framed review',FOOD.SAY.review);
+  const chs=sets.flatMap(s=>s.chairs||[]),spec=FOOD.boardAway(c,din,['left','right','back'],[.5,.35,.65,.2,.8,.12,.88],1.38,{w:.9,h:.66,kind:'black'},'Read the specials board',T.specials,chs);
+  FOOD.boardAway(c,din,['left','right','back'],[.3,.7,.15,.85,.5,.4,.6],1.45,{piece:'picture',w:.5,h:.38,frame:0xc9a24a},'Read the framed review',FOOD.SAY.review,spec?[...chs,spec]:chs);
   if(pass) VL.look(c,...VL.front(c,pass,.45),'Peer through the pass',FOOD.SAY.pass,{it:pass});
-  VL.decor(c,din,{n:c.ri(2,4),hang:['picture','picture','mirror','clock'],plantP:.7});
+  FOOD.decor(c,din,{n:c.ri(2,4),hang:['picture','picture','mirror','clock'],plantP:.7});
   // the kitchen and its people
-  const K=FOOD.kitchen(c,kit,{front:pass?1.1:0,lines:FOOD.SAY.chef,cooks:open||prep?2:late&&h>=23?1:0,role:open||prep?'Cook':'Kitchen porter',lines2:FOOD.SAY.porter});
+  const K=FOOD.kitchen(c,kit,{front:pass?1.1:0,lines:open||prep?FOOD.SAY.chef:FOOD.SAY.porter,cooks:open||prep?2:late&&h>=23?1:0,role:open||prep?'Cook':'Kitchen porter',lines2:FOOD.SAY.porter});
   if((open||prep)&&pass){ const [x,z]=c.at(pass,0,-(.3+.42)); if(c.canStand(x,z)) c.npc({x,z,yaw:pass.yaw,role:'Head chef',dress:'food_chef',pose:'work',lines:FOOD.SAY.chef}); }
   // the floor staff and the diners
   if(open){
@@ -370,7 +387,7 @@ FOOD.BAR={
     reg:['The bell’s from a ship that sank. It rang all the way down. Now it rings for last orders.','I’ve been coming here since before the carpet. The carpet remembers me.','Dominoes on Tuesdays. Bring your own. Ours have gone feral.','He rings the bell at eleven. Nobody leaves. It’s more of a suggestion.'],
     bell:true},
   boiler:{floor:['concrete'],wall:['brick',0x6e6a64],ceil:0x77736c,wood:FM.iron,top:0x4a4c4d,seat:0x3a3d3f,cellar:'grey',light:{kind:'bulb',col:'warm',k:1.25,sp:2.2},
-    sub:'Industrial strength. The drinks, the stools, the landlord.',
+    sub:'Industrial strength. The drinks, the stools, the management.',
     special:['Boilermaker',9,5,'A pint and a whisky, in that order, very quickly.',{spice:50,d:'+5 health, and you sprint faster for a while'}],
     pie:['Pork pie',5,25,'Cold, dense and engineered to last.'],
     reg:['Shift finished at six. I’ll go home when the steam stops.','The pipes are real. They used to heat the whole street. Now they heat Gary.','Everything in here is bolted down. Including the regulars.','I work at the plant. I drink here. I haven’t seen a weekday in daylight since spring.'],
@@ -406,6 +423,7 @@ Object.assign(FOOD.SAY,{
   carvings:['Carved in the table: “J.T. was here.” Under it: “So was P.L.” Under that: “P.L. never left.”','Someone has carved a very detailed eel into the tabletop. It took them years.','“Mind the step” is carved into the table. There is no step. There never was.'],
   oche:['Darts players stand at the line and squint, as if the board owes them money.','The oche is a strip of brass worn bright by a hundred years of toes.'],
   pubCleaner:['Mind the floor. It’s had a long night and it remembers all of it.','Beer mats, crisps, one shoe. Every morning, one shoe. Never the other one.','I found a false tooth under table four. It’s in lost property, with the others.'],
+  tvOff:['The telly is off. In its dark screen you can see the whole bar, empty, and one stool still slowly turning.','Switched off at the wall. A note taped to it says “NO MORE RACING AFTER TEN. THE MANAGEMENT.”'],
   racing:['The racing, with the sound down. A horse called Second Thoughts is leading. Nobody here backed it.','The three-fifteen. A man at the bar says “go on” very quietly, then very loudly, then tears up a slip.',
     'Snooker, with no sound. Somebody at the bar is doing the commentary under his breath, badly.','The football. Nobody is watching it, and everybody knows the score.'],
 });
@@ -440,15 +458,15 @@ FURN.food_bell={w:.4,d:.35,h:.55,col:false,build(m){ m.box(0,.05,-.165,.09,.5,.0
 
 VEN.bar={name:'Bar',ex:.78,hours:VL.open(12,2),busy:VL.busy.night,build(c){
   const T=FOOD.barT(c),{x0,x1,z0,z1,W,D}=c,open=c.isOpen,h=c.hour,prep=!open&&h>=7,count=!open&&h>=2&&h<4,d0=c.doors[0],lx=d0?d0.lx:(x0+x1)/2;
-  const LO={...T.light,k:T.light.k*(open?1:prep?.75:.3),n:FOOD.lgrid(W,D>=9?D-clamp(D*.2,2.2,3.0):D,T.light.sp||3.1,T.light.sp?4:3)},MO={name:'bar',floor:T.floor,wall:T.wall,ceil:T.ceil,light:LO},menu=FOOD.barMenu(c,T);
+  const LO={...T.light,k:T.light.k*(open?1:prep?.75:count?.5:.3),n:FOOD.lgrid(W,D>=9?D-clamp(D*.2,2.2,3.0):D,T.light.sp||3.1,T.light.sp?4:3)},MO={name:'bar',floor:T.floor,wall:T.wall,ceil:T.ceil,light:LO},menu=FOOD.barMenu(c,T);
   // the bar goes down a side wall without windows (the far side from the door when both will do)
   const ok=['left','right'].filter(s=>!c.ext[s]),sb=ok.length===2?FOOD.sp(c,ok,9):ok[0]||FOOD.sp(c,['left','right'],9),e=sb==='left'?1:-1,xw=sb==='left'?x0:x1,other=sb==='left'?'right':'left';
   const big=W>=6.2,bd=D>=9?clamp(D*.2,2.2,3.0):0,zb=z0+bd,ww=W>=8?2.8:1.5;
   let main,cellar=null,zs,ze;
   if(bd){ main=c.room(x0,zb,x1,z1,MO); cellar=c.room(sb==='left'?x0:x0+ww,z0,sb==='left'?x1-ww:x1,zb,{name:'cellar',floor:'concrete',wall:T.cellar,light:{kind:'bulb',col:'warm',k:open||prep?.9:.25}});
-    c.link(cellar,main,{door:true,w:.8,at:xw+e*.55}); FOOD.loos(c,sb==='left'?x1-ww:x0,z0,sb==='left'?x1:x0+ww,zb,main,{signCol:T.seat}); zs=zb+.95; ze=min(z1-2.2,zs+(big?6:4.4)); }
+    c.link(cellar,main,{door:true,w:.8,at:xw+e*.55}); FOOD.loos(c,sb==='left'?x1-ww:x0,z0,sb==='left'?x1:x0+ww,zb,main,{signCol:T.seat,k:open||prep||count?1.1:.15}); zs=zb+.95; ze=min(z1-2.2,zs+(big?6:4.4)); }
   else { // shallow: the loo in a back corner behind the bar; the staff get round the front end of the bar; a hatch down to the cellar
-    const N=VL.carve(c,sb==='left'?'bl':'br',1.7,2.0,MO,{name:'WC',floor:'tile',wall:'white',light:{kind:'bulb',col:'soft',k:1.1,n:[1,1]}}); VL.dress(c,N.beside,{light:{...LO,n:[max(1,round((W-1.7)/3.1)),1]}});
+    const N=VL.carve(c,sb==='left'?'bl':'br',1.7,2.0,MO,{name:'WC',floor:'tile',wall:'white',light:{kind:'bulb',col:'soft',k:open||prep||count?1.1:.15,n:[1,1]}}); VL.dress(c,N.beside,{light:{...LO,n:[max(1,round((W-1.7)/3.1)),1]}});
     main=N.rest; c.link(N.nook,N.beside,{door:true,w:.75}); FOOD.wc(c,N.nook);
     zs=c.R(main).z0+.1; ze=z1-1.0; }
   if(W<3.6) ze=min(ze,max(zs+3.2,z1-4.2));          // a narrow pub's bar stops short, to leave room past its end for the seats, the jukebox and the eels
@@ -501,11 +519,11 @@ VEN.bar={name:'Bar',ex:.78,hours:VL.open(12,2),busy:VL.busy.night,build(c){
     else { const P=[]; for(let z=z1-1.3;z>=ze+1.25&&P.length<3;z-=.3) for(let x=x0+.85;x<=x1-.85+1e-6&&P.length<3;x+=.3) if(P.every(([a,b])=>abs(a-x)>1.9||abs(b-z)>2.2)&&(barrel(x,z,true)||barrel(x,z,false))) P.push([x,z]); } }
   // the jukebox: on the far or back wall, else by the street end of the bar (a cellar behind lets the staff out that way),
   // else a little wall-box over the seats where there is no floor for a whole one
-  const jt=[.15,.85,.5,.3,.7,.4,.6],jb=VL.wall(c,'jukebox',main,[other,'back'],{},jt)||VL.wall(c,'jukebox',main,[sb],{},bend([0,.5,1],.4))||VL.wall(c,'jukebox',main,['front'],{},[.08,.92,.2,.8])
+  const jt=[.15,.85,.5,.3,.7,.4,.6],jo={off:!open},jb=VL.wall(c,'jukebox',main,[other,'back'],jo,jt)||VL.wall(c,'jukebox',main,[sb],jo,bend([0,.5,1],.4))||VL.wall(c,'jukebox',main,['front'],jo,[.08,.92,.2,.8])
     ||FOOD.hangAt(c,main,[other,'back','front'],[.5,.3,.7,.15,.85,.4,.6],1.2,'food_wallbox')||FOOD.hangAt(c,main,[sb],bend([0,.5,1],.25),1.2,'food_wallbox');
-  if(jb) VL.on(c,jb,'Choose a song',{menu:FOOD.jukebox,d:.5,r:1.45});
+  if(jb){ if(open||jb.kind!=='jukebox') VL.on(c,jb,'Choose a song',{menu:FOOD.jukebox,d:.5,r:1.45}); else VL.lookAt(c,jb,'Look at the jukebox',FOOD.SAY.jukeOff,{d:.5,r:1.45}); }
   FOOD.board(c,main,[other,'back',sb],[.5,.3,.7,.85,.15],1.35,{w:.8,h:.6,kind:'black'},'Read the price list',FOOD.SAY.prices);
-  if(!dart||FOOD.sp(c,[0,1,1],11)) FOOD.board(c,main,[other,'back','front'],[.5,.3,.7,.15,.85],min(1.9,c.H-.75),{piece:'tvwall',w:.8,tint:[.55,.8,.5],s:7},'Watch the racing',FOOD.SAY.racing);
+  if(!dart||FOOD.sp(c,[0,1,1],11)) FOOD.board(c,main,[other,'back','front'],[.5,.3,.7,.15,.85],min(1.9,c.H-.75),{piece:'tvwall',w:.8,tint:open?[.55,.8,.5]:[.035,.04,.045],s:7,off:!open},open?'Watch the telly':'Look at the telly',open?FOOD.SAY.racing:FOOD.SAY.tvOff);          // (switched off at the wall when shut)
   // the middle: what is left between the seats along the far wall and the way along the stools
   const mx0=sb==='left'?ax:(farN?x0+pd+.7:R2[0]),mx1=sb==='left'?(farN?x1-pd-.7:R2[2]):ax;
   if(T.barrels){ const x=(mx0+mx1)/2,al=mx1-mx0<1.95;          // (too narrow for a stool each side: one at each end instead)
@@ -521,13 +539,13 @@ VEN.bar={name:'Bar',ex:.78,hours:VL.open(12,2),busy:VL.busy.night,build(c){
   if(T.candles) for(const s of sets) if(s.table) FOOD.bottleCandle(c,s.table);
   if(T.key==='cellar'&&sets.length){ const s=sets[0]; VL.look(c,...c.at(s.table,0,.9),'Read the carvings',FOOD.SAY.carvings,{it:s.table,r:1.3}); }
   if(bd){ for(const k of [0,1,2,3]){ const p=VL.spot(c,cellar); if(!p) break; c.tryPut(k%3===2?'crate':'barrel',p[0],p[1],0,{col:0x6b4630,s:.85}); } }
-  VL.decor(c,main,{n:c.ri(2,4),hang:T.key==='boiler'?['picture','clock']:['picture','picture','mirror','clock'],plantP:T.key==='boiler'||T.key==='cellar'?0:.5});
+  FOOD.decor(c,main,{n:c.ri(2,4),hang:T.key==='boiler'?['picture','clock']:['picture','picture','mirror','clock'],plantP:T.key==='boiler'||T.key==='cellar'?0:.5});
   // people
-  const who=(k=.4)=>T.who&&c.chance(k)?T.who:undefined,mix=()=>{ const d=who(.25); return d?PEDLOOK[d]:undefined; },regL=[...T.reg,...FOOD.SAY.regular],LL=FOOD.sp(c,['Landlord','Landlady'],15);          // (the same one on every visit)
+  const who=(k=.4)=>T.who&&c.chance(k)?T.who:undefined,mix=()=>{ const d=who(.25); return d?PEDLOOK[d]:undefined; },regL=[...T.reg,...FOOD.SAY.regular],LL=FOOD.sp(c,['Landlord','Landlady'],15),LLd=LL==='Landlady'?'food_landlady':'food_landlord';          // (the same one on every visit)
   if(open){
-    const boss=bar?VL.behind(c,bar,{dx:-L/4,role:LL,dress:'food_landlord',menu,verb:'Order from'}):null;
+    const boss=bar?VL.behind(c,bar,{dx:-L/4,role:LL,dress:LLd,menu,verb:'Order from'}):null;
     if(bar&&c.busy>.45&&L>3) VL.behind(c,bar,{dx:L/4,role:'Barmaid',dress:'food_barman',menu,verb:'Order from'});
-    if(!boss){ const p=VL.spot(c,main); if(p) c.npc({x:p[0],z:p[1],yaw:0,role:LL,dress:'food_landlord',menu,verb:'Order from'}); }
+    if(!boss){ const p=VL.spot(c,main); if(p) c.npc({x:p[0],z:p[1],yaw:0,role:LL,dress:LLd,menu,verb:'Order from'}); }
     const nReg=round(stools.length*min(.85,.2+c.busy*.7)); for(const st of FOOD.shuffle(c,stools).slice(0,nReg)) FOOD.sitAs(c,st,0,{role:'Regular',lines:regL,dress:who()||'food_civvy'},FOOD.drink);
     if((h>=23||h<2)&&sets.length){ const s=c.pick(sets),ch=s.chairs.find(q=>q&&q.kind!=='bench'&&!(q.taken&&q.taken.size)); if(ch) FOOD.sitAs(c,ch,0,{role:'Regular',lines:FOOD.SAY.drunk,dress:'food_civvy'},FOOD.slump); }
     const nSeat=sets.reduce((a,q)=>a+q.chairs.reduce((b,ch)=>b+(ch?ch.seats.length:0),0),0); c.fill(sets,min(.5,11/max(1,nSeat)),{role:'Drinker',lines:regL,look:mix,dress:'food_civvy'});
@@ -535,10 +553,10 @@ VEN.bar={name:'Bar',ex:.78,hours:VL.open(12,2),busy:VL.busy.night,build(c){
     if(dart&&c.busy>.35){ const [ox,oz]=VL.front(c,dart,2.6); if(c.canStand(ox,oz)) c.npc({x:ox,z:oz,yaw:dart.yaw+PI,role:'Darts player',pose:'work',lines:['Shh. I’m on a double.','Thirty years I’ve played. I’ve hit the board most of them.','Stand back. Not that far. Further.']}); }
     VL.seats(c,[...sets,...stools.map(s=>({chair:s}))],.9);
   } else if(prep||count){
-    if(prep){ const p=cellar&&VL.spot(c,cellar); if(p) c.npc({x:p[0],z:p[1],yaw:c.rr(-PI,PI),role:LL,dress:'food_landlord',pose:'work',lines:FOOD.SAY.cellarman}); else if(bar) VL.behind(c,bar,{role:LL,dress:'food_landlord',pose:'work',lines:FOOD.SAY.cellarman}); }
+    if(prep){ const p=cellar&&VL.spot(c,cellar); if(p) c.npc({x:p[0],z:p[1],yaw:c.rr(-PI,PI),role:LL,dress:LLd,pose:'work',lines:FOOD.SAY.cellarman}); else if(bar) VL.behind(c,bar,{role:LL,dress:LLd,pose:'work',lines:FOOD.SAY.cellarman}); }
     if(prep){ const p=VL.spot(c,main,R2)||VL.spot(c,main); if(p) c.npc({x:p[0],z:p[1],yaw:c.rr(-PI,PI),role:'Cleaner',dress:'cleaner',pose:'work',lines:FOOD.SAY.pubCleaner}); }
-    let counted=false; if(count&&sets.length){ const s=sets.find(q=>q.table&&q.table.kind!=='barrel')||sets[0],ch=s.chairs.find(q=>q&&!(q.taken&&q.taken.size)); if(ch){ counted=!!c.sit(ch,0,{role:LL,dress:'food_landlord',lines:FOOD.SAY.barShut}); FOOD.paperwork(c,s.table); } }
-    if(count&&!counted&&bar) VL.behind(c,bar,{role:LL,dress:'food_landlord',lines:FOOD.SAY.barShut});          // no table: the takings counted on the bar
+    let counted=false; if(count&&sets.length){ const s=sets.find(q=>q.table&&q.table.kind!=='barrel')||sets[0],ch=s.chairs.find(q=>q&&!(q.taken&&q.taken.size)); if(ch){ counted=!!c.sit(ch,0,{role:LL,dress:LLd,lines:FOOD.SAY.barShut}); FOOD.paperwork(c,s.table); } }
+    if(count&&!counted&&bar) VL.behind(c,bar,{role:LL,dress:LLd,lines:FOOD.SAY.barShut});          // no table: the takings counted on the bar
     VL.seats(c,sets,.5);
   } else VL.seats(c,sets,.4);
 }};
@@ -564,7 +582,7 @@ FURN.food_bench={w:2.0,d:.9,h:.92,front:.7,build(m,o,it,c){ const w=o.w||2.0,d=o
   for(let i=0;i<8;i++) m.blob(-w/2+.3+(i%4)*.2,.96,-.16+floor(i/4)*.2,.07,.04,.07,fc(0xf0e4cc),i,.08,0);
   m.tube([.05,.955,.22],[.45,.955,.2],.03,8,fc(0xc79a64)); m.box(.55,.92,-.05,.11,.012,.08,FM.steel,0,63); m.cyl(w/2-.3,.92,-.18,.11,.14,.08,12,FM.steel,false); m.box(w/2-.28,.92,.2,.09,.05,.09,FM.white);
   for(let i=0;i<3;i++) m.blob(-.4+i*.4,.25,0,.18,.09,.16,fc(0xeae3d3),i+11,.06,1); }};
-Object.assign(PEDLOOK,{ food_counter:()=>makeLook({top:pick([0xe8b4b8,0x9cb8d0,0xd9c3a0,0xb8d0b0,0xc9a0c0],R),bot:pick([0x2e3440,0x4a4136,0x2b2b2d],R),acc:0xf4f2ec,wear:[R()<.5?'trouser':'skirt','jacket','sleeve',pick(['bun','hairS','hairL'],R)]}) });
+Object.assign(PEDLOOK,{ food_counter:()=>makeLook({top:pick([0xe8b4b8,0x9cb8d0,0xd9c3a0,0xb8d0b0,0xc9a0c0],R),bot:pick([0x2e3440,0x4a4136,0x2b2b2d],R),acc:0xf4f2ec,wear:[R()<.5?'trouser':'skirt','waist','sleeve',pick(['bun','hairS','hairL'],R)]}) });   // a white tabard over the shop's colours
 Object.assign(FOOD.SAY,{
   baker:['Up at three. The bread doesn’t rise on its own. Well, it does, but it likes to be watched.','Flour gets everywhere. I found some in a letter I hadn’t opened yet.',
     'The sourdough starter is older than my marriage. Better tempered, too.','Knock on the bottom of a loaf. If it sounds hollow, it’s done. The same goes for most people.',
@@ -591,7 +609,7 @@ VEN.bakery={name:'Bakery',ex:.8,hours:VL.open(6,15),busy:h=>h<6||h>=15?.1:.3+.7*
   const nm=(c.name||'').toUpperCase(),T=FOOD.BAKE[nm.includes('CRUMB')?'crumb':nm.includes('WARM')?'warm':FOOD.sp(c,['warm','crumb'],5)],{x0,x1,z0,z1,W,D}=c,h=c.hour,open=c.isOpen,early=!open&&h>=3&&h<6,late=!open&&h>=15&&h<18,full=open?1:early?.4:late?.15:0,hot=open||early;
   // the staff end of the counter (and the bakehouse door) is the end away from the street door
   const d0=c.doors[0],lx=d0?d0.lx:(x0+x1)/2,dw=d0?d0.w:1.6,sd=lx>(x0+x1)/2?'left':'right',e=sd==='left'?1:-1,xs=sd==='left'?x0:x1,bd=clamp(D*.38,3.1,5.0),zb=z0+bd;
-  const shop=c.room(x0,zb,x1,z1,{name:'shop',floor:FOOD.sp(c,T.floor,6),wall:FOOD.sp(c,T.wall,7),light:{kind:'pendant',col:'warm',k:open?1.3:early?.45:late?.7:.3,shade:T.shade,n:[clamp(round(W/3.4),1,3),clamp(round((z1-zb)/3.4),1,3)]}});
+  const shop=c.room(x0,zb,x1,z1,{name:'shop',floor:FOOD.sp(c,T.floor,6),wall:FOOD.sp(c,T.wall,7),light:{kind:'pendant',col:'warm',k:open?1.3:early?(h>=5?.7:.3):late?.7:.3,shade:T.shade,n:[clamp(round(W/3.4),1,3),clamp(round((z1-zb)/3.4),1,3)]}});
   const bh=c.room(x0,z0,x1,zb,{name:'bakehouse',floor:'tile',wall:'white',light:{kind:'tube',col:'cool',k:hot?1.45:.22,n:[clamp(round(W/4),1,3),1]}});
   c.link(shop,bh,{door:true,w:.9,at:xs+e*.75}); FOOD.sign(c,shop,'back',xs+e*.75,'STAFF ONLY',{col:T.shade});
   const menu=FOOD.bakeMenu(c,T);
@@ -599,7 +617,7 @@ VEN.bakery={name:'Bakery',ex:.8,hours:VL.open(6,15),busy:h=>h<6||h>=15?.1:.3+.7*
   const Lc=min(W-1.1,5.6),cz=zb+1.75,ca=xs+e*1.0,cb=ca+e*Lc,glass=Lc>=2.6?min(1.5,Lc*.38):0,cl=Lc-glass,tillX=e*(.45-cl/2);
   const counter=cl>=1?c.tryPut('counter',ca+e*cl/2,cz,0,{w:cl,d:.6,col:T.wood,top:T.top,till:tillX,stuff:false}):null;
   const cakes=glass?c.tryPut('glasscounter',cb-e*glass/2,cz,0,{w:glass,d:.6,goods:'cakes',col:T.wood}):null;
-  if(cakes) VL.lookAt(c,cakes,'Look at the cakes',open?FOOD.SAY.cakes:['The cake counter is empty, apart from one doily and a sense of loss.'],{d:.5});
+  if(cakes) VL.lookAt(c,cakes,'Look at the cakes',open?FOOD.SAY.cakes:['What’s left of today’s cakes, under the glass for the night. Tomorrow they’ll be half price and twice as popular.','Two slices of something chocolate and a lonely custard tart, waiting for the morning like everyone else.'],{d:.5});
   // bread on the wall behind it, the price board over the bread
   const sa=xs+e*1.45,L=abs(cb-sa),nS=max(0,floor((L+.05)/1.45)),shelves=[];
   for(let i=0;i<nS;i++){ const x=min(sa,cb)+(i+.5)*L/nS,it=c.fit('food_breadwall',shop,'back',VL.tOf(c,shop,'back',x,zb),{w:min(1.4,L/nS-.06),col:T.wood,full,keep:false}); if(it) shelves.push(it); }
@@ -609,8 +627,6 @@ VEN.bakery={name:'Bakery',ex:.8,hours:VL.open(6,15),busy:h=>h<6||h>=15?.1:.3+.7*
   if(board) VL.look(c,board.x,min(z1-1.2,cz+.8),'Read the price board',FOOD.SAY.bakeBoard,{it:board,r:1.4});
   // the window: baskets of bread either side of the door
   const baskets=[]; for(const t of [.1,.9,.28,.72]){ if(baskets.length>=3) break; const it=c.fit('food_basket',shop,'front',t,{w:1.0,full,col:T.wood,keep:false}); if(it) baskets.push(it); }
-  if(baskets.length) VL.lookAt(c,baskets[0],'Smell the bread',open||early?FOOD.SAY.smell:['A faint smell of this morning’s bread. Like a memory, but with crust.'],{d:.5});
-  else if(counter) VL.look(c,counter.x,cz+.85,'Smell the bread',FOOD.SAY.smell,{r:1.2});
   // a few small tables for those who stay: either side of the way in, in front of the queue; and beyond the counter in a wide shop
   const za=cz+.3+1.6,zf=z1-.2,sets=[],T2={round:true,w:.62,n:2,a0:PI/2,chair:'cafechair',col:T.wood,chairCol:T.wood};
   if(W>=6.5){ for(const [xa,xb] of [[x0+.3,lx-dw/2-.45],[lx+dw/2+.45,x1-.3]]) if(xb-xa>=1.85) sets.push(...FOOD.zone(c,xa,xb,za,zf,{four:T2,two:T2,need4:1.9,step4:1.5,step2:1.5}));
@@ -619,7 +635,11 @@ VEN.bakery={name:'Bakery',ex:.8,hours:VL.open(6,15),busy:h=>h<6||h>=15?.1:.3+.7*
   // a narrow shop: a ledge with stools down the wall away from the door, for a coffee and a bun
   if(W<6.5){ const sw=lx>(x0+x1)/2?'left':'right',zl0=za,zl1=z1-.5,lg=zl1-zl0>=1.6?c.fit('counter',shop,sw,VL.tOf(c,shop,sw,sw==='left'?x0:x1,(zl0+zl1)/2),{w:min(2.4,zl1-zl0),d:.32,h:1.05,col:T.wood,top:T.wood,panels:false,stuff:false,keep:false}):null;
     if(lg) for(let i=-1;i<=1;i++){ if(lg.o.w<2&&i===1) break; const [x,z]=c.at(lg,i*.72,.5); const st=c.tryPut('barstool',x,z,lg.yaw+PI,{into:lg,col:T.wood}); if(st) sets.push(st); } }
-  VL.decor(c,shop,{n:c.ri(1,2),hang:['picture','clock','picture'],plantP:.25});
+  // the bread is smelt from in front of whichever basket leaves most room to the nearest chair (a customer there would answer instead)
+  { const chs=sets.flatMap(q=>q.chairs||[q]),smell=open||early?FOOD.SAY.smell:['A faint smell of this morning’s bread. Like a memory, but with crust.']; let best=null;
+    for(const b of baskets) for(const d of [.5,.7,.9]){ const [x,z]=VL.front(c,b,d); if(!c.canWalk(x,z,.22)) continue; const cl=min(9,...chs.map(q=>hypot(q.x-x,q.z-z))); if(!best||cl>best.cl+.05) best={b,x,z,cl}; break; }
+    if(best) VL.look(c,best.x,best.z,'Smell the bread',smell,{it:best.b,r:1.2}); else if(counter) VL.look(c,counter.x,cz+.85,'Smell the bread',smell,{r:1.2}); }
+  FOOD.decor(c,shop,{n:c.ri(1,2),hang:['picture','clock','picture'],plantP:.25});
   // the bakehouse: the deck oven on the back wall, the bench in the middle, proving racks, the mixer, the flour
   let deck=VL.wall(c,'food_deck',bh,['back'],{w:W>=6?1.8:1.5,off:!hot,keep:false},sd==='left'?[.72,.5,.3]:[.28,.5,.7]);
   if(!deck) deck=VL.wall(c,'food_deck',bh,[...['left','right'].filter(q=>!c.ext[q]),'front',...['left','right'].filter(q=>c.ext[q])],{w:1.5,off:!hot,keep:true},[.5,.3,.7]);
@@ -634,16 +654,16 @@ VEN.bakery={name:'Bakery',ex:.8,hours:VL.open(6,15),busy:h=>h<6||h>=15?.1:.3+.7*
   const baker=(role,first)=>{ const it=first?bench:deck; let p=null; if(it){ const [x,z]=first?c.at(it,0,(it.o.d||.9)/2+.35):VL.front(c,it,.7); if(c.canStand(x,z,.25)) p=c.npc({role,dress:'food_baker',pose:'work',x,z,yaw:it.yaw+PI,lines:first?FOOD.SAY.baker:[...FOOD.SAY.baker].reverse()}); }
     if(!p){ const q=VL.spot(c,bh); if(q) p=c.npc({role,dress:'food_baker',pose:'work',x:q[0],z:q[1],yaw:c.rr(-PI,PI),lines:FOOD.SAY.baker}); } return p; };
   if(open){
-    const as=VL.behind(c,counter||cakes,{role:'Assistant',dress:'food_counter',menu,verb:'Buy from',dx:counter?tillX:0});
+    const as=VL.behind(c,counter||cakes,{role:'Shop assistant',dress:'food_counter',menu,verb:'Buy from',dx:counter?tillX:0});
     if(!as&&(counter||cakes)) VL.on(c,counter||cakes,'Buy bread',{menu});
     baker('Baker',true); if(W>=7&&c.busy>.5) baker('Apprentice',false);
     shopQ(); c.fill(sets,.5,{role:'Customer',lines:FOOD.SAY.bakeQ,dress:'food_civvy'}); VL.seats(c,sets,.8);
   } else if(early){
     baker('Baker',true); baker('Apprentice',false);
-    if(h>=5&&shelves.length){ const s=shelves[0],[x,z]=c.at(s,0,.6); if(c.canStand(x,z,.25)) c.npc({role:'Assistant',dress:'food_counter',pose:'work',x,z,yaw:s.yaw+PI,lines:FOOD.SAY.counterEarly}); }
+    if(h>=5&&shelves.length){ const s=shelves[0],[x,z]=c.at(s,0,.6); if(c.canStand(x,z,.25)) c.npc({role:'Shop assistant',dress:'food_counter',pose:'work',x,z,yaw:s.yaw+PI,lines:FOOD.SAY.counterEarly}); }
     VL.seats(c,sets,.5);
   } else if(late){
-    const as=VL.behind(c,counter||cakes,{role:'Assistant',dress:'food_counter',pose:'work',lines:FOOD.SAY.counter,dx:counter?tillX:0}); if(as&&counter) FOOD.paperwork(c,{kind:'table',x:counter.x+tillX*.4,z:cz,o:{h:.996}});
+    const as=VL.behind(c,counter||cakes,{role:'Shop assistant',dress:'food_counter',pose:'work',lines:FOOD.SAY.counter,dx:counter?tillX:0}); if(as&&counter) FOOD.paperwork(c,{kind:'table',x:counter.x+tillX*.4,z:cz,o:{h:.996}});
     VL.seats(c,sets,.5);
   } else VL.seats(c,sets,.3);
 }};
@@ -653,11 +673,18 @@ VEN.bakery={name:'Bakery',ex:.8,hours:VL.open(6,15),busy:h=>h<6||h>=15?.1:.3+.7*
 FURN.food_boxes={w:.9,d:.46,h:1.1,build(m,o,it,c){ const r=rg(c),n=o.n||22,C=fc(0xeee3c8),Rd=fc(0xb02a1a);
   for(const [x,k] of [[-.22,n],[.23,max(4,round(n*(.4+r()*.4)))]]){ for(let i=0;i<k;i++){ const y=i*.045,tw=(r()-.5)*.08; m.box(x,y,0,.21,.04,.21,C,tw); if(i%3===0) m.box(x,y+.012,.211,.08,.016,.002,Rd,tw,1); } } }};
 // a heated display of pizza by the slice: a steel base, a glass case, two pizzas cut into eight
+// a wire rack of takeaway menus on the wall by the door
+FURN.food_menurack={w:.34,d:.08,h:.46,col:false,flat:true,build(m){ const W=FM.chrome,R=fc(0xb02a1a); m.box(0,0,.012,.17,.46,.008,W,0,63);
+  for(const y of [.04,.25]){ m.box(0,y,.055,.16,.01,.04,W,0,63); m.box(0,y,.094,.16,.07,.004,W,0,63); for(let i=0;i<3;i++) m.box(-.1+i*.1,y+.01,.06,.042,.17,.005,i===1?FM.white:R,0,1|2|16); } }};
 FURN.food_slices={w:1.2,d:.6,h:1.35,front:.6,build(m,o,it,c){ const w=o.w||1.2,r=rg(c); m.box(0,0,0,w/2,.95,.3,FM.steel); m.box(0,.95,0,w/2,.02,.3,FM.dgrey,0,63); m.box(0,.12,.301,w/2-.05,.7,.004,fc(0xb02a1a),0,1);
-  for(const s of [-1,1]){ const x=s*w/4; m.cyl(x,.97,0,.2,.2,.012,16,FM.steel); m.cyl(x,.982,0,.18,.18,.012,16,fc(0xd9a65e)); m.cyl(x,.994,0,.155,.155,.004,16,fc(r()<.5?0xb83a22:0xc9502f));
+  for(const s of [-1,1]){ const x=s*w/4; m.cyl(x,.97,0,.2,.2,.012,16,FM.steel); if(o.off) continue; m.cyl(x,.982,0,.18,.18,.012,16,fc(0xd9a65e)); m.cyl(x,.994,0,.155,.155,.004,16,fc(r()<.5?0xb83a22:0xc9502f));
     for(let i=0;i<7;i++){ const a=i/7*TAU+r(); m.cyl(x+sin(a)*.09,.998,cos(a)*.09,.025,.025,.004,8,fc(s<0?0xf2e6c0:0x8a2a2a)); } for(let i=0;i<4;i++) m.box(x,.999,0,.18,.002,.004,fc(0x7a4a20),i*PI/4,16); }
-  for(const s of [-1,1]) m.box(s*(w/2-.01),.97,0,.01,.36,.3,FM.glass,0,15); m.box(0,1.33,0,w/2,.012,.3,FM.glass,0,63); m.q([-w/2,.97,.3],[w/2,.97,.3],[w/2,1.33,.3],[-w/2,1.33,.3],fc(0xcadcdc,'GLOSS',{a:.92})); m.box(0,1.31,0,w/2-.05,.01,.02,{c:[1,.6,.3],m:MAT.GLOW,p:40},0,63); },light:()=>[[0,0,1.25,.2,[1,.62,.35],1.2]]};
-Object.assign(PEDLOOK,{ food_pizzastaff:()=>makeLook({top:pick([0xb02a1a,0x2f5a3a],R),bot:0x2b2b2d,shoe:0x111111,acc:0xf4f2ec,wear:['trouser','sleeve',R()<.6?'cap':'hairS']}) });
+  // the case: clear glass front, ends and top on a chrome frame (so the pizzas show from the queue), sliding clear doors at the back for the server
+  m.box(0,.97,.296,w/2-.014,.358,.004,FM.clear,0,1); m.box(0,.97,-.296,w/2-.014,.358,.004,FM.clear,0,2); for(const s of [-1,1]) m.box(s*(w/2-.006),.97,0,.004,.358,.29,FM.clear,0,12); m.box(0,1.326,0,w/2-.012,.004,.29,FM.clear,0,16);
+  for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]) m.box(a*(w/2-.012),.97,b*.288,.012,.372,.012,FM.chrome,0,15); for(const b of [-1,1]) m.box(0,1.33,b*.288,w/2,.012,.012,FM.chrome,0,63); for(const s of [-1,1]) m.box(s*(w/2-.012),1.33,0,.012,.012,.288,FM.chrome,0,63);
+  m.box(0,.97,-.292,.01,.358,.008,FM.chrome,0,15); for(const s of [-1,1]){ m.box(s*.2,1.1,-.303,.035,.012,.006,FM.chrome,0,63); m.box(s*w/4,.972,.27,.06,.04,.003,FM.paper,0,1); m.box(s*w/4,.99,.274,.035,.008,.001,fc(0xb02a1a),0,1); }
+  m.box(0,1.3,0,w/2-.05,.01,.02,o.off?FM.dgrey:{c:[1,.6,.3],m:MAT.GLOW,p:40},0,63); },light:o=>o.off?[]:[[0,0,1.25,.2,[1,.62,.35],1.2]]};          // o.off: shut, emptied and switched off
+Object.assign(PEDLOOK,{ food_pizzastaff:()=>makeLook({top:pick([0xb02a1a,0x2f5a3a],R),bot:0x2b2b2d,shoe:0x111111,acc:0xf4f2ec,wear:['trouser','waist','sleeve',R()<.6?'cap':'hairS']}) });   // a white apron-tabard over the shop shirt
 Object.assign(FOOD.SAY,{
   pizzaiolo:['Four hundred degrees in there. I haven’t felt cold since I was nineteen.','The dough rests for two days. I rest for two hours. The dough is the priority.',
     'Pineapple? I’ll make it. I won’t watch you eat it.','You spin the dough to stretch it. Also because people clap.','The oven came over from the mainland in nine pieces. It took four men and a priest to put it back together.',
@@ -680,17 +707,17 @@ VEN.pizza={name:'Pizza',ex:.8,hours:VL.open(11,24),busy:h=>h<11?.1:.3+.7*max(exp
   const {x0,x1,z0,z1,W,D}=c,h=c.hour,open=c.isOpen,prep=!open&&h>=9&&h<11,shut=!open&&!prep,d0=c.doors[0],lx=d0?d0.lx:(x0+x1)/2,dw=d0?d0.w:1.6;
   const sd=lx>(x0+x1)/2?'left':'right',e=sd==='left'?1:-1,xs=sd==='left'?x0:x1,zk=D>=11.5?z0+2.2:z0,menu=FOOD.pizzaMenu(c);
   const wall=FOOD.sp(c,['ochre','cream','sage','rose'],4),floor=FOOD.sp(c,['checker','terrazzo','tile'],5);
-  const main=c.room(x0,zk,x1,z1,{name:'pizzeria',floor,wall,light:{kind:'pendant',col:'warm',k:open?1.25:prep?.85:.3,shade:FOOD.sp(c,[0xb02a1a,0x2f5a3a,0x2c3a36],6),n:FOOD.lgrid(W,z1-zk,3.3)}});
+  const main=c.room(x0,zk,x1,z1,{name:'pizzeria',floor,wall,light:{kind:'pendant',col:'warm',k:open?1.25:prep?.85:h<1?.6:.3,shade:FOOD.sp(c,[0xb02a1a,0x2f5a3a,0x2c3a36],6),n:FOOD.lgrid(W,z1-zk,3.3)}});
   let store=null; if(zk>z0){ const wc=W>=6?1.5:0; store=c.room(sd==='left'?x0:x0+wc,z0,sd==='left'?x1-wc:x1,zk,{name:'store room',floor:'concrete',wall:'grey',light:{kind:'tube',col:'cool',k:open||prep?1.2:.25,n:[1,1]}});
     c.link(store,main,{door:true,w:.85,at:xs+e*.6}); let wcr=null;
-    if(wc){ wcr=c.room(sd==='left'?x1-wc:x0,z0,sd==='left'?x1:x0+wc,zk,{name:'WC',floor:'tile',wall:'white',light:{kind:'bulb',col:'soft',k:1.1,n:[1,1]}}); c.link(store,wcr,{door:true,w:.75}); }
+    if(wc){ wcr=c.room(sd==='left'?x1-wc:x0,z0,sd==='left'?x1:x0+wc,zk,{name:'WC',floor:'tile',wall:'white',light:{kind:'bulb',col:'soft',k:open||prep||h<1?1.1:.15,n:[1,1]}}); c.link(store,wcr,{door:true,w:.75}); }
     VL.store(c,store,{goods:'cans',crates:1,max:2}); VL.corners(c,'food_sacks',store,{keep:true},['br','bl','fr','fl']); if(wcr!==null) FOOD.wc(c,wcr); }
   // the counter run across the room from the staff gap: the till, the slices under glass, the pizzaiolo's bench
   const M=c.R(main),zc=M.z0+.06+1.6+1.0+.35,ca=xs+e*1.0,room=W-1.1,wl=W>=6.4,parts=[['counter',1.2],...(wl?[['food_slices',1.2]]:[]),['food_dough',1.8]];
-  const out={}; let x=ca; for(const [k,w] of parts){ if(abs(x-xs)+w>W-.05) break; out[k]=c.tryPut(k,x+e*w/2,zc,0,k==='counter'?{w,d:.7,till:e*(-w/2+.4),col:FM.dark,top:FM.marble,stuff:false}:{w}); x+=e*w; }
+  const out={}; let x=ca; for(const [k,w] of parts){ if(abs(x-xs)+w>W-.05) break; out[k]=c.tryPut(k,x+e*w/2,zc,0,k==='counter'?{w,d:.7,till:e*(-w/2+.4),col:FM.dark,top:FM.marble,stuff:false}:{w,off:k==='food_dough'?shut:!open}); x+=e*w; }
   const rest=W-.05-abs(x-xs); if(rest>=.7) c.tryPut('counter',x+e*rest/2,zc,0,{w:rest,d:.7,col:FM.dark,top:FM.marble,panels:false,stuff:false});
   const till=out.counter,dough=out.food_dough,sl=out.food_slices;
-  if(till){ c.put('food_boxes',till.x+e*.3,zc-.12,0,{y:1.02,n:9,col:false}); VL.look(c,till.x-e*.3,zc+.75,'Take a menu',FOOD.SAY.leaflets,{it:till,r:1.1}); }
+  if(till) c.put('food_boxes',till.x+e*.3,zc-.12,0,{y:1.02,n:9,col:false});
   if(sl) VL.lookAt(c,sl,'Look at the slices',open?FOOD.SAY.slices:['The slice cabinet is empty and switched off. It looks cold and a little embarrassed.'],{d:.5});
   // the oven on the back wall behind the bench (or the far side wall); boxes, a fridge and the sink behind the counter
   const hot=open||prep,ox=dough?dough.x:xs+e*(W-1.3); let oven=c.fit('food_oven',main,'back',VL.tOf(c,main,'back',ox,M.z0),{off:!hot,keep:false});
@@ -709,15 +736,18 @@ VEN.pizza={name:'Pizza',ex:.8,hours:VL.open(11,24),busy:h=>h<11?.1:.3+.7*max(exp
   const wait=c.fit('bench',main,sd==='left'?'right':'left',VL.tOf(c,main,sd==='left'?'right':'left',sd==='left'?x1:x0,zq-.55),{w:1.3,back:true,col:FM.dark,keep:false});
   for(const [xa,xb,wl2] of [[x0+.3,lx-dw/2-.4,'left'],[lx+dw/2+.4,x1-.3,'right']]) if(xb-xa>=1.4) sets.push(...FOOD.zone(c,xa,xb,zq+(wait&&((wl2==='right')===(sd==='left'))?.5:0),z1-.3,{four,two,wall:wl2,need4:2.4,step4:2.2,step2:1.9}));
   for(const s of sets){ FOOD.checks(c,s,0xb02a1a); if(open) FOOD.bottleCandle(c,s.table); }
-  VL.decor(c,main,{n:c.ri(2,3),hang:['picture','picture','clock'],plantP:.4});
-  // people
+  // the takeaway menus: a rack on the wall beside the door (not at the till, where you stand to order)
+  let rack=null; if(d0) for(const s of [-1,1]){ const rx=lx+s*(dw/2+.32); if(!c.canWalk(rx,z1-.62,.22)) continue; rack=c.hang('food_menurack',main,'front',VL.tOf(c,main,'front',rx,z1),1.0); if(rack) break; }
+  if(rack) VL.lookAt(c,rack,'Take a menu',FOOD.SAY.leaflets,{r:.95,d:.4}); else if(till) VL.look(c,till.x+e*.75,zc+.62,'Take a menu',FOOD.SAY.leaflets,{it:till,r:.7});
+  FOOD.decor(c,main,{n:c.ri(2,3),hang:['picture','picture','clock'],plantP:.4});
+  // people (those waiting for an order stand back from the counter, so the slices and the oven can still be seen to from the glass)
   const cust=FOOD.SAY.pizzaQ;
   if(open){
     const pz=dough?VL.behind(c,dough,{role:'Pizzaiolo',dress:'food_pizzaiolo',pose:'work',lines:FOOD.SAY.pizzaiolo}):null;
-    const cs=VL.behind(c,till||sl||dough,{role:'Server',dress:'food_pizzastaff',menu,verb:'Order from',dx:till?e*(-.6+.4):0}); if(!cs&&(till||dough)) VL.on(c,till||dough,'Order',{menu});
+    const cs=VL.behind(c,till||sl||dough,{role:'Server',dress:'food_pizzastaff',menu,verb:'Order from',dx:till?e*(-.6+.4):0,gap:.25}); if(!cs&&(till||dough)) VL.on(c,till||dough,'Order',{menu});
     if(!pz&&oven){ const [px,pz2]=VL.front(c,oven,.6); if(c.canStand(px,pz2)) c.npc({role:'Pizzaiolo',dress:'food_pizzaiolo',pose:'work',x:px,z:pz2,yaw:oven.yaw+PI,lines:FOOD.SAY.pizzaiolo}); }
     if(c.busy>.55&&oven&&dough){ const [px,pz2]=VL.front(c,oven,.55); if(c.canStand(px,pz2,.25)) c.npc({role:'Cook',dress:'food_pizzaiolo',pose:'work',x:px,z:pz2,yaw:oven.yaw+PI,lines:[...FOOD.SAY.pizzaiolo].reverse()}); }
-    const nq=min(3,round(c.busy*3*c.rr(.6,1.2))); for(let i=0;i<nq;i++){ const x=(till?till.x:ca)+e*(i*.75)+c.rr(-.1,.1),z=zc+.35+.5+c.rr(0,.3); if(c.canStand(x,z,.26)) c.npc({role:'Customer',dress:'food_civvy',x,z,yaw:PI+c.rr(-.3,.3),lines:cust}); }
+    const nq=min(3,round(c.busy*3*c.rr(.6,1.2))); for(let i=0;i<nq;i++){ const x=(till?till.x:ca)+e*(.6+i*.75)+c.rr(-.08,.08),z=zc+.35+1.05+c.rr(0,.2); if(c.canStand(x,z,.26)) c.npc({role:'Customer',dress:'food_civvy',x,z,yaw:PI+c.rr(-.3,.3),lines:cust}); }
     if(wait&&c.chance(.4+c.busy*.5)) c.sit(wait,0,{role:'Customer',lines:cust,dress:'food_civvy'});
     c.fill(sets,min(.55,10/max(1,sets.length*3.4)),{role:'Customer',lines:cust,dress:'food_civvy'}); VL.seats(c,[...sets,wait],.8);
   } else if(prep){
@@ -741,6 +771,7 @@ FOOD.DINER={
   copper:{wall:['cream','butter'],floor:['checker'],booth:0xa8402c,top:0xe9e4da,front:0xb87333,ceil:0xf2e6cc,sub:'Copper pans. Cast-iron opinions. Breakfast until we drop.'},
   lunch:{wall:['mint','sky'],floor:['terrazzo','checker'],booth:0x2f6f6b,top:0xf3f1ec,front:0x7fb5a4,ceil:0xf2efe8,sub:'Breakfast all day. Lunch all afternoon. Patience all evening.'}};
 Object.assign(FOOD.SAY,{
+  dinerPorter:['Hash browns by the sackful. I peel, I grate, I dream in hash browns.','The fryer oil gets changed on Mondays. Today is not Monday. Don’t look at it.','Ketchup bottles get topped up from the big tin. Nobody knows. Now you know.','Plates, mugs, pie dishes, plates. Mugs come back with lipstick. Pie dishes come back licked.'],
   shortorder:['Two over easy, one sunny side up, and a man at table four who wants them “how they come”. They come how I say.','This griddle has been seasoned by thirty years of bacon. Don’t touch it. Don’t even look at it hard.',
     'Order up! No, not you. You haven’t ordered. Order something and then I’ll shout.','Hash browns are an art. Mine are a sculpture.','I can crack four eggs at once. I don’t, because it frightens the waitress.','The secret ingredient is butter. The other secret ingredient is more butter.'],
   dinerShut:['We open at six. The coffee’s on. It’s always on. It has never once been off.','Sit anywhere you like once we’re open. Not there. That’s Harold’s stool.','I’m filling the ketchup bottles. All forty of them. It’s my meditation.',
@@ -764,8 +795,8 @@ VEN.diner={name:'Diner',ex:.8,hours:VL.open(6,24),busy:h=>h<6?.08:.25+.75*max(ex
   const ok=['left','right'].filter(s=>!c.ext[s]),sb=ok.length===2?FOOD.sp(c,ok,9):ok[0]||FOOD.sp(c,['left','right'],9),e=sb==='left'?1:-1,xw=sb==='left'?x0:x1,other=sb==='left'?'right':'left',xo=sb==='left'?x1:x0;
   const bd=D>=9?clamp(D*.22,2.4,3.0):0,zb=z0+bd,ww=W>=8?2.8:1.5; let main,kit=null,zs,ze;
   if(bd){ main=c.room(x0,zb,x1,z1,MO); kit=c.room(sb==='left'?x0:x0+ww,z0,sb==='left'?x1-ww:x1,zb,{name:'kitchen',floor:'tile',wall:'white',light:{kind:'tube',col:'cool',k:open||prep?1.5:.25,n:[1,1]}});
-    c.link(kit,main,{door:true,w:.85,at:xw+e*.55}); FOOD.loos(c,sb==='left'?x1-ww:x0,z0,sb==='left'?x1:x0+ww,zb,main,{signCol:T.booth}); zs=zb+.95; }
-  else { const N=VL.carve(c,sb==='left'?'br':'bl',1.6,2.0,MO,{name:'WC',floor:'tile',wall:'white',light:{kind:'bulb',col:'soft',k:1.1,n:[1,1]}}); VL.dress(c,N.beside,{light:{...LO,n:[max(1,round((W-1.6)/3.3)),1]}});
+    c.link(kit,main,{door:true,w:.85,at:xw+e*.55}); FOOD.loos(c,sb==='left'?x1-ww:x0,z0,sb==='left'?x1:x0+ww,zb,main,{signCol:T.booth,k:open||prep?1.1:.15}); zs=zb+.95; }
+  else { const N=VL.carve(c,sb==='left'?'br':'bl',1.6,2.0,MO,{name:'WC',floor:'tile',wall:'white',light:{kind:'bulb',col:'soft',k:open||prep?1.1:.15,n:[1,1]}}); VL.dress(c,N.beside,{light:{...LO,n:[max(1,round((W-1.6)/3.3)),1]}});
     main=N.rest; c.link(N.nook,N.beside,{door:true,w:.75}); FOOD.wc(c,N.nook); zs=z0+.95; }
   const M=c.R(main); ze=min(z1-2.2,zs+7.2); if(W<4.85) ze=min(ze,zs+max(3.6,D*.35));          // (too narrow for booths beside the counter: they go past its end)
   const L=ze-zs,xb=xw+e*(.06+.31),xc=xw+e*(.06+.62+.95+.35);
@@ -798,10 +829,11 @@ VEN.diner={name:'Diner',ex:.8,hours:VL.open(6,24),busy:h=>h<6?.08:.25+.75*max(ex
   const mx0=sb==='left'?xc+.35+.6+.6:xo+1.3+.6,mx1=sb==='left'?xo-1.3-.6:xc-.35-.6-.6,sets=[];
   if(mx1-mx0>=1.0) sets.push(...FOOD.zone(c,mx0-.2,mx1+.2,M.z0+.6,z1-1.9,{two:{w:.7,d:.7,n:2,col:FM.chrome,chair:'cafechair',chairCol:T.booth},four:null}));
   // the jukebox by the door, else against the back wall, else a wall-box (the kind with the song cards behind glass)
-  const jb=VL.wall(c,'jukebox',main,[sb,'front',other],{keep:false},[.12,.18,.88,.25])||VL.wall(c,'jukebox',main,['back'],{keep:false},[.5,.4,.6,.3,.7])
-    ||FOOD.hangAt(c,main,['front',other,'back',sb],[.15,.85,.3,.7,.5,.4,.6],1.2,'food_wallbox',{col:T.booth}); if(jb) VL.on(c,jb,'Choose a song',{menu:FOOD.dinerJuke,d:.5,r:1.45});
-  VL.decor(c,main,{n:c.ri(1,3),hang:['picture','clock','mirror'],plantP:.2});
-  if(kit!==null) FOOD.kitchen(c,kit,{front:.9,cooks:open||prep?1:0,role:'Kitchen porter',lines:FOOD.SAY.porter,units:true});
+  const jb=VL.wall(c,'jukebox',main,[sb,'front',other],{keep:false,off:!open},[.12,.18,.88,.25])||VL.wall(c,'jukebox',main,['back'],{keep:false,off:!open},[.5,.4,.6,.3,.7])
+    ||FOOD.hangAt(c,main,['front',other,'back',sb],[.15,.85,.3,.7,.5,.4,.6],1.2,'food_wallbox',{col:T.booth});
+  if(jb){ if(open||jb.kind!=='jukebox') VL.on(c,jb,'Choose a song',{menu:FOOD.dinerJuke,d:.5,r:1.45}); else VL.lookAt(c,jb,'Look at the jukebox',FOOD.SAY.jukeOff,{d:.5,r:1.45}); }
+  FOOD.decor(c,main,{n:c.ri(1,3),hang:['picture','clock','mirror'],plantP:.2});
+  if(kit!==null) FOOD.kitchen(c,kit,{front:.9,cooks:open||prep?1:0,role:'Kitchen porter',lines:FOOD.SAY.dinerPorter,units:true});
   // people
   if(open){
     if(grid){ const [gx,gz]=VL.front(c,grid,.42); if(c.canStand(gx,gz,.24)) c.npc({role:'Cook',dress:'cook',pose:'work',x:gx,z:gz,yaw:grid.yaw+PI,lines:FOOD.SAY.shortorder}); }
@@ -829,6 +861,8 @@ FURN.food_photos={w:1.0,d:.04,h:.5,col:false,build(m,o){ const F=fc(0x2a2018),S=
   m.box(.2,.2,0,.14,.3,.018,F,0,63); m.box(.2,.225,.019,.115,.25,.001,S2,0,1); m.box(.2,.225,.02,.11,.07,.001,D,0,1); for(const x of [.15,.25]) m.box(x,.29,.021,.006,.17,.001,D,0,1); m.box(.2,.4,.021,.07,.004,.001,D,0,1);
   m.box(.42,.02,0,.075,.22,.018,F,0,63); m.box(.42,.04,.019,.058,.18,.001,S,0,1); m.box(.42,.04,.02,.05,.07,.001,D,0,1); m.box(.42,.12,.021,.025,.05,.001,E,0,1); m.box(.42,.125,.022,.02,.006,.001,D,0,1); }};
 Object.assign(FOOD.SAY,{
+  jukeOff:['Unplugged for the night. A note is taped to the glass: “NOT B7. NEVER AGAIN B7.”','Dark and quiet, which it never is when the place is open. The coins inside rattle when you lean on it.','The plug is out and the lead is wound round its foot, so nobody can feed it a coin and play the one song again.'],
+  cafeCakesShut:['Empty. The cakes have gone into the fridge for the night, leaving crumbs, a cake slice and a price card for a “Volcano Bun”.','Nothing under the glass but a doily and a smear of icing. The lemon drizzle will be back at seven, a day older and no wiser.'],
   cafeCakes:['A lemon drizzle with the texture of a cloud and the weight of a brick.','A carrot cake. Technically a vegetable. Technically.','One slice of chocolate cake has a label: “Reserved. Gerald.”'],
   cafeBoard:['FLAT WHITE $4. POT OF TEA $3. ALMOND CROISSANT $5. “NO, WE DO NOT DO A HALF-CAF.”','The board has a drawing of a smiling coffee cup. The cup looks tired.','“TODAY’S SOUP: ASK.” Nobody has ever asked.'],
   cafeBoardShut:['The board still says TODAY’S SOUP. Today’s soup has gone home.','Someone has rubbed out the prices and written “TOMORROW” in big letters.','“BACK AT SEVEN. THE COFFEE MACHINE, AT FIVE PAST.”'],
@@ -845,18 +879,19 @@ Object.assign(FOOD.SAY,{
   knock:['“Occupied!”','“Go away, I’m asleep.”','“If that’s room service, we didn’t order the kippers.”','A long silence. Then, very politely: “No, thank you.”','“There’s nobody here. Please stop knocking. Signed, Nobody.”'],
   innGuest:['The bed was lovely. The pipes sang all night. I think it was opera.','I came for one night. That was in April.','Breakfast comes with a kipper whether you ask for it or not.',
     'The fire’s been lit since I arrived. I’m told it’s been lit since the war.','I asked for a sea view. I can see the sea if I stand on the wardrobe.'],
+  innReg:['I’ve drunk here since before the rooms upstairs had numbers. They had names then. Mine was “Bert’s”.','Guests come and go. We stay. We’re part of the fittings, like the horse brasses.','Ask the innkeeper about the ghost on the top landing. Then watch his face.','Same stool, same pint, same view of the stairs. You see everyone going up to bed. Some of them twice.'],
   innRoam:['I was looking for the bathroom. I found a cupboard, the boiler and a man called Derek.','Do you know which room I’m in? I’ve tried four. Two were lovely.'],
-  fire:['You hold out your hands. The fire has been lit since before the inn had a name.','A log shifts and sighs. The dog asleep on the hearth does the same.','The heat soaks into your coat. You may never leave. People don’t, much.'],
+  fire:['You hold out your hands. The fire has been lit since before the inn had a name.','A log shifts and settles in a burst of sparks. You settle with it.','The heat soaks into your coat. You may never leave. People don’t, much.'],
   ropes:['An old photograph of the rope walk: a quarter of a mile of men walking backwards, twisting hemp into ships’ rope.','A coil of tarred rope on a peg. It smells of harbours and of 1890.','A framed certificate: “Best Kept Rope Walk, Harbour District.” There was one entrant.'],
   roomBoard:['ROOMS $35 A NIGHT. Breakfast seven till nine. Kippers not negotiable.','“Guests are asked not to feed the gulls from the windows. They have been fed.”','“Bath at the end of the corridor. Knock first. Then knock again, louder.”'],
   pillow:['A note on the pillow: “Welcome. The window sticks. So does the drawer. So, after a pint, will you.”','The bed is made with hospital corners and a mint on the pillow, slightly furry.','In the drawer, a tide table and a bible, both well thumbed.'],
-  innBell:['Ding. The innkeeper appears as if from the wallpaper.','Ding. Somewhere down the corridor a dog barks back.','Ding. You feel slightly more important.'],
+  innBell:['Ding. The innkeeper appears as if from the wallpaper.','Ding. Somewhere upstairs a floorboard creaks in reply.','Ding. You feel slightly more important.'],
 });
 FOOD.room35=()=>VL.buy('A room for the night',35,'Sleep till seven. It saves your game.',()=>{ UI.close(); nap(7); return ''; });
 FOOD.innBar=c=>VL.menu(c.name||'Inn','The taproom. Ale from the yard, stew from the pot.',[VL.food('Pint of Rope Walk ale',5,8,'Brewed in the yard. Twisted, like the rope. It tastes nothing like rope, mostly.'),
   VL.food('Bowl of stew',6,40,'Thick enough to moor a boat to. The dumpling is the size of a fist.'),VL.food('Glass of port',6,6,'Ruby, sweet, and passed to the left out of habit.'),
   VL.food('Pickled egg',1,4,'From the jar on the bar. Nobody knows how long the jar has been there. The jar knows.'),FOOD.room35()]);
-FOOD.innDesk=c=>VL.menu(c.name||'Inn','Reception. Ring the bell, sign the book, mind the dog.',[FOOD.room35(),VL.food('Pot of tea',3,8,'Strong enough to stand the spoon in. The spoon is part of the service.'),
+FOOD.innDesk=c=>VL.menu(c.name||'Inn','Reception. Ring the bell, sign the book, wipe your feet.',[FOOD.room35(),VL.food('Pot of tea',3,8,'Strong enough to stand the spoon in. The spoon is part of the service.'),
   c.hour>=6&&c.hour<11?VL.food('Kipper breakfast',7,60,'A kipper, looking at you with mild reproach, and a rack of toast.'):VL.food('Cheese and pickle sandwich',4,25,'Cut into triangles, as a courtesy. The pickle has been in the family longer than the cheese.'),VL.free('Sign the guest book','',()=>'You sign it. Your handwriting looks as if it is trying to escape.')]);
 // the open guest room: a made bed, a lamp by it, a wardrobe, a washbasin
 FOOD.guestRoom=(c,id,o={})=>{ const r=c.R(id),w=min(r.x1-r.x0,r.z1-r.z0)>=2.6?1.35:.95,bo={w,sheet:0xf4f2ec,cover:FOOD.sp(c,[0x8a3f4a,0x3f5d7a,0x5d7a4a,0xc99a2e],12)};
@@ -887,12 +922,12 @@ VEN.inn={name:'Inn',ex:.8,hours:()=>true,busy:h=>h<7?.08:h<11?.3:.25+.75*exp(-((
     for(let i=0;i<n;i++){ const rect=[cuts[i],z0,cuts[i+1],zh0];
       if(i===openI){ const id=VL.unit(c,hall,rect,{name:'guest room',floor:'carpet',wall:FOOD.sp(c,['rose','sky','sage','cream'],11),light:{kind:'pendant',col:'warm',k:1.1,n:[1,1]}}); rooms.push(id); }
       else if(i===bathI){ const id=VL.unit(c,hall,rect,{name:'bathroom',floor:'tile',wall:'white',light:{kind:'bulb',col:'neutral',k:1.2,n:[1,1]}}); VL.bath(c,id); }
-      else VL.shut(c,hall,rect,{num:i+1,lines:FOOD.SAY.knock,col:0x5a3a28}); } }
+      else VL.shut(c,hall,rect,{num:i+1,label:`Knock on room ${i+1}`,lines:FOOD.SAY.knock,col:0x5a3a28}); } }
   else { zt=z0+4.6; const hw=1.05,xh=xA+e*hw,zg=z0+2.35,dx=xA+e*hw/2;
     tap=c.room(x0,zt,x1,z1,{name:'taproom',floor:fl,wall:wl,ceil:0xe6d6ae,light:{...TL,n:[1,clamp(round((z1-zt)/3.2),1,3)]}});
     hall=c.room(min(xA,xh),zg,max(xA,xh),zt,{name:'corridor',floor:fl,wall:'cream',light:{kind:'bulb',col:'warm',k:night?.5:.9,n:[1,1]}}); c.link(tap,hall,{door:true,w:.85,at:dx});
     const id=VL.unit(c,hall,[x0,z0,x1,zg],{name:'guest room',floor:'carpet',wall:FOOD.sp(c,['rose','sky','sage','cream'],11),light:{kind:'pendant',col:'warm',k:1.1,n:[1,1]},at:dx}); rooms.push(id); doorAt=dx;
-    VL.door(c,hall,sB,VL.tOf(c,hall,sB,xh,(zg+zt)/2),{num:2,lines:FOOD.SAY.knock,col:0x5a3a28}); }
+    VL.door(c,hall,sB,VL.tOf(c,hall,sB,xh,(zg+zt)/2),{num:2,label:'Knock on room 2',lines:FOOD.SAY.knock,col:0x5a3a28}); }
   const T0=c.R(tap);
   // the bar: a short one, the bottles on the wall behind it; stools
   const dB=narrow?.5:.6,big=!narrow&&W>=7&&!c.ext[sb],off=big?.42+.95+dB/2:.85+dB/2,zs=zt+(narrow?1.85:.95),Lb=clamp(z1-zt-(narrow?4.3:3.0),1.6,4.0),ze=zs+Lb;
@@ -903,8 +938,8 @@ VEN.inn={name:'Inn',ex:.8,hours:()=>true,busy:h=>h<7?.08:h<11?.3:.25+.75*exp(-((
   // a little one in a narrow inn), the keys on the wall behind the innkeeper. No room at all: the bar is the desk
   let desk=null,keys=null; const dO={col:FM.walnut,top:FM.dark,bell:true};
   const barDesk=()=>{ if(!counter) return; c.hang('keyrack',tap,sb,VL.tOf(c,tap,sb,xA,zt+1.0),1.3,{}); const [bx,bz]=c.at(counter,e*(Lb/2-.3),dB/2+.5); VL.look(c,bx,bz,'Ring the bell',FOOD.SAY.innBell,{it:counter,sfx:'ping',r:.9}); };
+  // (a narrow inn has no desk: between the end of the bar and the back wall it would stand across the only way to the rooms)
   if(!narrow) for(let z=zt+1.05;!desk&&z<=z1-1.6;z+=.3) desk=c.tryPut('reception',xB-e*(.06+.95+.35),z,-e*PI/2,{w:1.5,d:.7,...dO});
-  else desk=c.tryPut('reception',xB-e*(.06+.6+.3),zt+.9,-e*PI/2,{w:1.0,d:.6,...dO})||c.tryPut('reception',xB-e*(.06+.6+.28),zt+.85,-e*PI/2,{w:.9,d:.56,...dO});
   if(desk){ keys=c.hang('keyrack',tap,sB,VL.tOf(c,tap,sB,xB,desk.z),1.3,{}); VL.lookAt(c,desk,'Ring the bell',FOOD.SAY.innBell,{sfx:'ping',d:.5}); } else barDesk();
   FOOD.board(c,tap,[sB,'back',sb],desk?[VL.tOf(c,tap,sB,xB,desk.z+1.1),.5,.7]:[.3,.5,.7],1.4,{w:.6,h:.45,kind:'cork'},'Read the room prices',FOOD.SAY.roomBoard);
   // the fire: the far side wall past the desk, else the back wall, else wherever a chimney could go
@@ -927,11 +962,12 @@ VEN.inn={name:'Inn',ex:.8,hours:()=>true,busy:h=>h<7?.08:h<11?.3:.25+.75*exp(-((
   VL.decor(c,tap,{n:1,hang:['clock'],plant:false});
   for(const id of rooms) FOOD.guestRoom(c,id,{door:doorAt});
   // people: the innkeeper (or the night porter) always; the bar from eleven
-  const keeper=night?{role:'Night porter',dress:'food_suit',menu:menuD,verb:'Talk to'}:{role:FOOD.sp(c,['Innkeeper','Innkeeper’s wife'],16),dress:'food_landlord',menu:menuD,verb:'Talk to'};
-  if(desk) VL.behind(c,desk,keeper); else if(counter&&!bar) VL.behind(c,counter,keeper);
-  if(bar&&counter){ VL.behind(c,counter,{role:narrow&&!desk?'Innkeeper':'Barman',dress:'food_barman',menu:menuB,verb:'Order from',dx:-Lb/5});
-    const nReg=round(stools.length*min(.8,.15+c.busy*.7)); for(const st of FOOD.shuffle(c,stools).slice(0,nReg)) FOOD.sitAs(c,st,0,{role:'Regular',lines:[...FOOD.SAY.regular,...FOOD.SAY.innGuest.slice(0,2)],dress:'food_civvy'},FOOD.drink);
-    c.fill(sets,min(.5,9/max(1,sets.length*2.6)),{role:'Drinker',lines:[...FOOD.SAY.innGuest,...FOOD.SAY.regular],look:FOOD.civvy(c)}); }
+  const kr=FOOD.sp(c,['Innkeeper','Innkeeper’s wife'],16),keeper=night?{role:'Night porter',dress:'food_suit',menu:menuD,verb:'Talk to'}:{role:kr,dress:kr==='Innkeeper'?'food_landlord':'food_landlady',menu:menuD,verb:'Talk to'};
+  // no desk: the innkeeper takes the bookings at the bar (at its far end while the barman pours)
+  let kp=null; if(desk) kp=VL.behind(c,desk,keeper); else if(counter&&(!bar||narrow)) kp=VL.behind(c,counter,bar?{...keeper,dx:Lb/4}:keeper);
+  if(bar&&counter){ VL.behind(c,counter,{role:narrow&&!desk&&!kp?'Innkeeper':'Barman',dress:'food_barman',menu:menuB,verb:'Order from',dx:-Lb/5});
+    const nReg=round(stools.length*min(.8,.15+c.busy*.7)); for(const st of FOOD.shuffle(c,stools).slice(0,nReg)) FOOD.sitAs(c,st,0,{role:'Regular',lines:[...FOOD.SAY.innReg,...FOOD.SAY.innGuest.slice(0,2)],dress:'food_civvy'},FOOD.drink);
+    c.fill(sets,min(.5,9/max(1,sets.length*2.6)),{role:'Drinker',lines:[...FOOD.SAY.innGuest,...FOOD.SAY.innReg],look:FOOD.civvy(c)}); }
   else if(bfast){ const tb=sets.filter(s=>s.table); let k=0; for(const s of FOOD.shuffle(c,tb).slice(0,2)){ const ch=s.chairs.find(q=>q&&!(q.taken&&q.taken.size)); if(ch){ c.sit(ch,0,{role:'Guest',lines:FOOD.SAY.innGuest,dress:'food_civvy'}); FOOD.places(c,{table:s.table,chairs:[ch]},{glass:false}); k++; } }
     if(!k&&stools.length) FOOD.sitAs(c,stools[stools.length-1],0,{role:'Guest',lines:FOOD.SAY.innGuest,dress:'food_civvy'},FOOD.drink); }
   else if(night&&c.chance(.35)){ const p=VL.spot(c,hall); if(p) c.npc({role:'Guest',dress:'food_gown',x:p[0],z:p[1],yaw:c.rr(-PI,PI),lines:FOOD.SAY.innRoam}); }
@@ -985,6 +1021,7 @@ Object.assign(FOOD.SAY,{
   tags:['Wooden tags, one dish to a tag, in Auntie Sunday’s brushwork: PORK BONE. BEEF. WONTON. THE USUAL.','One tag has hung upside down since the day it went up. Fixing it is not permitted.',
     'The prices have been painted over so often that the newest numbers stand proud of the wood.'],
   pots:['The pots roll and steam. A cook drops in a fistful of noodles like a man feeding a dragon.','You breathe in: pork bones, star anise, ginger, and something you will never be told.','The steam fogs the windows. The whole street can smell it. That is the advertising.'],
+  potsOff:['The noodle boilers are off and lidded. Only the broth still murmurs to itself at the back, as it has since 1962.','No cooks, no noodles, no steam: just a row of scrubbed pots and the smell of a hundred thousand bowls.'],
   pullNoodles:['Slap, stretch, fold. One rope of dough becomes two, four, eight, a hundred.','The flour hangs in the air like weather.','The noodle-puller never looks down. The dough does what it is told.'],
   dryNoodles:['Rows of fresh noodles drying on the poles, like a very edible harp.','Each pole is chalked: THIN, THICK, SUNDAY’S. Nobody but Sunday touches the last one.','They sway when the door opens, like a bead curtain that went into catering.'],
   noodleMop:['Two in the morning. The broth is still going downstairs. The broth never sleeps, so neither do I.','Somebody dropped a dumpling under table three in 1987. I am still looking for it.',
@@ -1015,15 +1052,15 @@ FOOD.noodle0=c=>{ const {x0,z0,z1,D}=c,h=c.hour,open=c.isOpen,prep=!open&&h>=6&&
   for(let i=0;i<n;i++){ const w=cl/n,it=c.tryPut('counter',x0+w*(i+.5),zc,0,{w:w-.01,d:.6,h:1.05,col:0x7a2a1e,top:0x2a1a12,till:i===n-1?w/2-.45:undefined}); if(!it) continue; segs.push(it);
     for(let u=-w/2+.36;u<=w/2-.3;u+=.62){ const [sx,sz]=c.at(it,u,.3+.42); const st=c.tryPut('barstool',sx,sz,PI,{into:it,col:0xa8201a}); if(st) stools.push(st); } }
   c.build(m=>{ for(const sg of segs) for(let u=-sg.o.w/2+.66;u<sg.o.w/2-.3;u+=1.24){ const [x,z]=c.at(sg,u,.12); FOOD.cond(m,x,1.05,z); } });
-  if(boil.length) VL.look(c,boil[0].x+.8,z0+kd+.95,'Watch the pots',FOOD.SAY.pots,{it:boil[0],r:1.3});
+  if(boil.length) VL.look(c,boil[0].x+.8,z0+kd+.95,on?'Watch the pots':'Look at the pots',on?FOOD.SAY.pots:FOOD.SAY.potsOff,{it:boil[0],r:1.3});
   if(tags){ const tx=boil[0].x-.75>x0+.5?boil[0].x-.75:boil[boil.length-1].x+.85; VL.look(c,tx,z0+kd+.95,'Read the menu tags',FOOD.SAY.tags,{it:tags,r:1.1}); }
-  // lanterns over the counter, two of them lit
-  for(let i=0,x=x0+1.2;x<ce;i++,x+=2.3) c.put('food_lantern',x,z0+kd-.05,0,{y:c.H-.6,cord:.36,dark:i%2===1});
+  // lanterns over the counter, every other one throwing light; out when the shop is shut
+  for(let i=0,x=x0+1.2;x<ce;i++,x+=2.3) c.put('food_lantern',x,z0+kd-.05,0,{y:c.H-.6,cord:.36,dark:i%2===1,off:!open});
   // tables at the front, a bench by the second door for the takeaways
   const sets=FOOD.scan(c,x0+.06,LW-.06,z0+kd+1.7,z1-.1,{round:true,w:.8,n:4,a0:PI/4,col:0x3a2418,chair:'chair',chairCol:0x3a2418,seat:0xa8201a},6,2.25);
   const wait=L.nook!==null?c.fit('bench',L.nook,'right',.5,{w:1.6,back:true,col:0x3a2418,keep:false}):null;
   FOOD.board(c,bar,['left','front'],[.5,.3,.7],1.45,{piece:'food_photos',set:'shop'},'Look at the photographs',FOOD.SAY.shopPhotos);
-  if(L.nook!==null) VL.decor(c,L.nook,{n:1,hang:['clock'],plant:true});
+  if(L.nook!==null) FOOD.decor(c,L.nook,{n:1,hang:['clock'],plant:true});
   // people
   const sunday={role:'Auntie Sunday',label:'Talk to Auntie Sunday',dress:'food_sunday',menu:FOOD.sundayMenu(c)},last=segs[segs.length-1];
   const cook=(b,i)=>{ const [x,z]=c.at(b,0,.4+.4); if(c.canStand(x,z,.25)) c.npc({role:'Cook',dress:'food_noodler',pose:'work',x,z,yaw:b.yaw+PI,lines:FOOD.SAY.cook}); };
@@ -1031,10 +1068,10 @@ FOOD.noodle0=c=>{ const {x0,z0,z1,D}=c,h=c.hour,open=c.isOpen,prep=!open&&h>=6&&
     const nS=round(stools.length*min(.75,.15+c.busy*.6)),sat=FOOD.shuffle(c,stools).slice(0,nS); for(const st of sat) FOOD.sitAs(c,st,0,{role:'Customer',lines:FOOD.SAY.slurper,dress:'food_civvy'},FOOD.slurp);
     c.build(m=>{ for(const st of sat){ const sg=segs.find(q=>abs(st.x-q.x)<=q.o.w/2+.01); if(sg) FOOD.bowl(m,st.x,1.05,zc+.17); } });
     c.fill(sets,min(.55,7/max(1,sets.length*4)),{role:'Customer',lines:FOOD.SAY.slurper,look:FOOD.civvy(c)}); FOOD.bowls(c,sets);
-    if(wait&&c.busy>.4) c.sit(wait,0,{role:'Takeaway',label:'Talk to the takeaway customer',lines:FOOD.SAY.takeaway,look:FOOD.civvy(c)()});
-    if(c.busy>.6){ const p=VL.spot(c,bar); if(p) c.npc({role:'Takeaway',label:'Talk to the takeaway customer',x:p[0],z:p[1],yaw:PI,lines:FOOD.SAY.takeaway,look:FOOD.civvy(c)()}); } }
+    if(wait&&c.busy>.4) c.sit(wait,0,{role:'Takeaway customer',label:'Talk to the takeaway customer',lines:FOOD.SAY.takeaway,look:FOOD.civvy(c)()});
+    if(c.busy>.6){ const p=VL.spot(c,bar); if(p) c.npc({role:'Takeaway customer',label:'Talk to the takeaway customer',x:p[0],z:p[1],yaw:PI,lines:FOOD.SAY.takeaway,look:FOOD.civvy(c)()}); } }
   else if(prep){ boil.forEach(cook); if(boil.length){ const [x,z]=c.at(boil[0],.9,.75); c.npc({...sunday,x,z,yaw:PI,pose:'work'}); } else if(last) VL.behind(c,last,sunday); }
-  else { const t=sets[0]; if(t&&t.table){ const ch=t.chairs.find(Boolean); if(ch){ c.sit(ch,0,sunday); FOOD.paperwork(c,t.table); } else VL.behind(c,last||t.table,sunday); } else if(last) VL.behind(c,last,sunday); }
+  else { const t=sets[0]; if(t&&t.table){ const ch=t.chairs.find(Boolean); if(ch){ c.sit(ch,0,sunday); FOOD.paperwork(c,t.table); c.put('food_lantern',t.table.x,t.table.z,0,{y:c.H-.8,cord:.55,glow:[1,.62,.34]}); c.lamp(t.table.x,t.table.z,c.H-.95,{k:.85,col:[1,.66,.4],r:2.6}); } else VL.behind(c,last||t.table,sunday); } else if(last) VL.behind(c,last,sunday); }   // (the books, by one lantern, after closing)
   VL.seats(c,[...sets,...stools.map(q=>({chair:q})),...(wait?[{chair:wait}]:[])],.8); };
 FOOD.noodle1=c=>{ const {x0,z0,z1,D}=c,h=c.hour,open=c.isOpen,prep=!open&&h>=4&&h<10,mop=!open&&h>=2&&h<4,pd=clamp(D*.32,3.2,4.0);
   const DR={name:'dining room',floor:{c:0x5a3826,m:'PLANK',p:9},wall:'oxblood',ceil:0x3a2a22,light:{kind:'pendant',col:'warm',k:open?1.1:.3,shade:0xa8201a}};
@@ -1051,9 +1088,9 @@ FOOD.noodle1=c=>{ const {x0,z0,z1,D}=c,h=c.hour,open=c.isOpen,prep=!open&&h>=4&&
   const sets=FOOD.scan(c,x0+.06,LW-.06,z0+pd+.15,z1-.1,{round:true,w:1.3,n:6,a0:0,col:FM.walnut,chair:'chair',chairCol:0x3a2418,seat:0xa8201a,cloth:0xf4f2ec},3,2.9);
   if(sets.length<2) sets.push(...FOOD.scan(c,x0+.06,LW-.06,z0+pd+.15,z1-.1,{round:true,w:.9,n:4,a0:PI/4,col:FM.walnut,chair:'chair',chairCol:0x3a2418,seat:0xa8201a},3-sets.length,2.3));
   c.build(m=>{ for(const s of sets) m.cyl(s.table.x,.77,s.table.z,(s.table.o.w||.9)*.3,(s.table.o.w||.9)*.3,.025,16,fc(0x3a2418)); });
-  for(const s of sets) c.put('food_lantern',s.table.x,s.table.z,0,{y:c.H-.65,cord:.4,dark:s!==sets[0]||!open});
+  for(const s of sets) c.put('food_lantern',s.table.x,s.table.z,0,{y:c.H-.65,cord:.4,dark:s!==sets[0],off:!open});
   const tank=VL.wall(c,'fishtank',din,['back','left'],{},[.6,.8,.4,.5]); if(tank) VL.lookAt(c,tank,'Look at the fish',FOOD.SAY.fish,{d:.5});
-  if(L.nook!==null){ VL.wall(c,'bench',L.nook,['right'],{w:1.4,back:true,col:0x3a2418},[.5,.3,.7]); VL.decor(c,L.nook,{n:1,plant:true}); }
+  if(L.nook!==null){ VL.wall(c,'bench',L.nook,['right'],{w:1.4,back:true,col:0x3a2418},[.5,.3,.7]); FOOD.decor(c,L.nook,{n:1,plant:true}); }
   FOOD.board(c,din,['left','front'],[.5,.3,.7],1.45,{piece:'picture',w:.9,h:.6,frame:0xa8201a},'Look at the painting',['A painting of a mountain, a mist and a very small man fishing. He looks content. He has clearly never worked in a noodle bar.']);
   // people
   const nood={role:'Noodle maker',dress:'food_noodler',pose:'work',lines:FOOD.SAY.noodler};
@@ -1085,7 +1122,7 @@ FOOD.noodle2=c=>{ const h=c.hour,day=h>=8&&h<22;
     const r=c.R(liv),mj=FOOD.scan(c,r.x0+.1,r.x1-.1,r.z0+.1,r.z1-.1,{w:.9,d:.9,n:4,col:FM.walnut,chair:'chair',chairCol:FM.walnut,cloth:0x2f6a4a},1);
     if(mj.length){ const t=mj[0].table; c.build(m=>{ for(const s of [-1,1]) for(let i=0;i<6;i++){ m.box(t.x-.25+i*.1,.77,t.z+s*.32,.03,.04,.02,fc(0xf0ead8)); m.box(t.x+s*.32,.77,t.z-.25+i*.1,.02,.04,.03,fc(0xf0ead8)); } });
       if(day&&h>=15){ const ch=mj[0].chairs.find(Boolean); if(ch) c.sit(ch,0,{role:'Grandchild',dress:'kid',lines:FOOD.SAY.grandkid}); } VL.seats(c,mj,.8); }
-    for(const [x,z] of [[.3,.5],[.7,.5]]){ const rr_=c.R(liv); c.put('food_lantern',rr_.x0+(rr_.x1-rr_.x0)*x,rr_.z0+(rr_.z1-rr_.z0)*z,0,{y:c.H-.6,cord:.4,dark:true}); } }
+    for(const [x,z] of [[.3,.5],[.7,.5]]){ const rr_=c.R(liv); c.put('food_lantern',rr_.x0+(rr_.x1-rr_.x0)*x,rr_.z0+(rr_.z1-rr_.z0)*z,0,{y:c.H-.6,cord:.4,dark:true,off:!day}); } }
   if(kit!==null) VL.kitchen(c,kit,{table:true}); if(bath!==null) VL.bath(c,bath); if(bed!==null) VL.bedroom(c,bed,{sleeper:.9,who:{...him,lines:FOOD.SAY.husbandNight}});
   if(box!==null){ for(const t of [.28,.72]) c.fit('shelf',box,'back',t,{w:1.2,d:.45,h:2.0,goods:'mixed',col:FM.steel,keep:false}); for(const w of ['fl','fr','lf']) if(VL.corner(c,'crate',box,w,{s:.8})) break; } };
 VEN.noodle={name:'Noodle bar',door:'the noodle bar',ex:.8,hours:VL.open(10,2),busy:h=>.15+.85*max(exp(-(hrD(h,12.8)**2)/2.2),exp(-(hrD(h,19.5)**2)/3),.55*exp(-(hrD(h,.5)**2)/1.5)),

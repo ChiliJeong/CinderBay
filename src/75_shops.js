@@ -8,7 +8,8 @@ const SHP={};
 SHP.sp=(c,list,salt=0)=>list[ihash(c.seed,salt*7+11)%list.length];        // the same pick on every visit
 SHP.lgrid=(w,d,sp=3.1,cap=3)=>[clamp(round(w/sp),1,cap),clamp(round(d/sp),1,cap)];
 // the time of day for a shop open a..b: open, early (opening up), late (cashing up) or night; lit: how bright the lights are
-SHP.tod=(c,a,b,pre=1.5,post=2.5)=>{ const h=c.hour,open=c.isOpen,early=!open&&h>=a-pre&&h<a,late=!open&&h>=b&&h<b+post; return {open,early,late,night:!open&&!early&&!late,day:open||early||late,lit:open?1:early||late?.55:.22}; };
+// (lit: the front lights' share. Shut after dark the shop is lit only by the street, so its lamps go right down: the eye then keeps a shut room dark)
+SHP.tod=(c,a,b,pre=1.5,post=2.5)=>{ const h=c.hour,open=c.isOpen,early=!open&&h>=a-pre&&h<a,late=!open&&h>=b&&h<b+post; return {open,early,late,night:!open&&!early&&!late,day:open||early||late,lit:open?1:early||late?.55:.1}; };
 // the street door's end of the shop and the other end (where the staff door goes): sd 'left'|'right', e +1 when that is the left
 SHP.ends=c=>{ const d=c.doors[0],lx=d?d.lx:c.cx,sd=lx>c.cx?'left':'right'; return {lx,dw:d?d.w:1.6,sd,e:sd==='left'?1:-1,xs:sd==='left'?c.x0:c.x1}; };
 // a counter across the back of a room with the staff's way through at the `sd` end (where the staff door is): o: piece options plus
@@ -39,8 +40,9 @@ SHP.hangRow=(c,kind,room,sides,ys,step,o={},lim=99)=>{ const out=[],r=c.R(room);
 SHP.sitAs=(c,it,i,o,fn)=>{ const s=it&&it.seats&&it.seats[i]; if(!s||(it.taken&&it.taken.has(i))) return null; const h=s[3]??.46; return c.sit(it,i,{...o,pose:'lie',dy:h-.46,poseFn:(P,q)=>{ poseSit(P); P.la=P.ra=-.4; if(fn) fn(P,q); }}); };
 // customers looking at the goods: each stands in front of one of the pieces (else anywhere free), facing it
 SHP.browse=(c,room,pieces,n,o={})=>{ const out=[],L=pieces.filter(Boolean).slice(); for(let i=L.length-1;i>0;i--){ const j=floor(c.rng()*(i+1)); [L[i],L[j]]=[L[j],L[i]]; }
-  for(let i=0;i<n;i++){ let p=null; while(L.length&&!p){ const it=L.pop(); for(const d of [.6,.75,.5]){ const [x,z]=VL.front(c,it,d); if(c.roomAt(x,z)&&c.canStand(x,z,.26)){ p=[x,z,it.yaw+PI]; break; } } }
-    if(!p){ const q=VL.spot(c,room); if(q) p=[q[0],q[1],c.rr(-PI,PI)]; } if(!p) break; const q=typeof o==='function'?o(i):o; out.push(c.npc({role:'Customer',dress:'shp_civvy',...q,x:p[0],z:p[1],yaw:p[2]})); } return out; };
+  const free=(x,z)=>c.roomAt(x,z)&&c.canStand(x,z,.26)&&!c.uses.some(u=>!u.seat&&!u.tag&&(u.x-x)**2+(u.z-z)**2<.49);
+  for(let i=0;i<n;i++){ let p=null; while(L.length&&!p){ const it=L.pop(),hw=(it.o.w??it.F.w??1)/2; for(const d of [.6,.75,.5]){ for(const dx of [0,.55,-.55,.8,-.8]){ if(abs(dx)>hw+.15) continue; const [x,z]=c.at(it,dx,(it.o.d??it.F.d??.5)/2+d); if(free(x,z)){ p=[x,z,it.yaw+PI]; break; } } if(p) break; } }
+    for(let k=0;k<6&&!p;k++){ const q=VL.spot(c,room); if(q&&free(q[0],q[1])) p=[q[0],q[1],c.rr(-PI,PI)]; } if(!p) break; const q=typeof o==='function'?o(i):o; out.push(c.npc({role:'Customer',dress:'shp_civvy',...q,x:p[0],z:p[1],yaw:p[2]})); } return out; };
 // someone at work in front of a piece (a bench, a machine), facing it; null when there is no floor there
 SHP.atWork=(c,it,o={},d=.42)=>{ if(!it) return null; for(const dx of [0,.3,-.3,.5,-.5]){ const [x,z]=c.at(it,(o.dx||0)+dx,(it.o.d??it.F.d??.6)/2+d); if(c.roomAt(x,z)&&c.canStand(x,z,.25)) return c.npc({pose:'work',...o,x,z,yaw:it.yaw+PI}); } return null; };
 // a look at a piece from wherever in front of it can be stood on (a little to either side if the middle is taken)
@@ -59,6 +61,20 @@ SHP.coil=(m,x,y,z,r,t,mat)=>{ m.tube([x,y,z],[x,y,z+t],r,10,mat); SHP.disc(m,x,y
 SHP.coilFlat=(m,x,y,z,r,t,mat)=>{ m.cyl(x,y,z,r,r,t,10,mat); m.cyl(x,y+t,z,r*.42,r*.42,.002,8,fc(mulc(mat.c,.45))); };
 // the subtitle of a shopkeeper's menu: the next of their lines each time it opens (in quotes), starting somewhere different per shop
 SHP.cyc=(c,lines)=>{ let i=ihash(c.seed,97)%lines.length; return ()=>`“${lines[i++%lines.length]}”`; };
+// (each trade hands over what you buy in its own way: a row of goods without its own line gets one of its trade's, not the toolkit's;
+// no he or she in them, since the same shop has a man behind the counter in one street and a woman in the next)
+SHP.goods=(pool,rows)=>VL.goods(rows.map(r=>r[3]?r:[r[0],r[1],r[2],()=>pick(pool,R)]));
+SHP.GOT={
+  rope:['Brown paper, knotted shut with a knot you will never undo','Weighed on the old brass scales and rounded down','“Mind how you go,” as if you were putting to sea','Tied up in a length of its own string'],
+  tailor:['Folded in tissue paper and slid into a flat box','A speck you could not see is brushed off it before it goes in the bag','Boxed, ribboned and handed over like a diploma','“Wear it in good health. And not with brown shoes.”'],
+  books:['The price is pencilled inside the cover, then rubbed out','Into a paper bag, with a bookmark you didn’t ask for','The dust is blown off the top edge first, from habit','“Bring it back when you’ve read it. We’ll buy it off you for less.”'],
+  pianos:['Wrapped in felt, as if it might catch cold','“Treat it gently. It has been treated gently all its life.”','A little scale of thanks, played on the nearest piano','Boxed, and then the box is dusted'],
+  candles:['Wrapped in tissue so it won’t scuff','Sniffed once before it is wrapped, to be sure','Into a little box with straw in it','“Never leave it burning. It knows when you’ve gone out.”'],
+  clocks:['Wound once and held to an ear before it is handed over','Boxed, with a slip of paper: GUARANTEED UNTIL IT STOPS','Set to the shop’s time, four minutes fast','It ticks in its box all the way to the door'],
+  junk:['“No refunds, no questions, no idea where it came from.”','Wrapped in a page from an old tide table','Dusted off with a sleeve that is dustier than it was','“Good choice. That one’s been waiting for you since 1978.”'],
+  fish:['Wrapped in white paper, then newspaper, then a bit more newspaper','Into a bag with a scoop of ice. Get it home before it notices','Slapped on the paper and folded up in one move','“Eat it tonight. Tomorrow it’s a different story.”'],
+  records:['Into a carrier bag that has carried a great many records','Held up to the light for scratches. There is one, but it is a good one','“Play it loud. Then turn it over: the B side’s better.”','Handed over with both hands, like a cake'],
+  lanterns:['Folded flat, with a promise it will open up again','Into a paper bag with a little dragon on it','Held up to the window first, to check it for tears','“Hang it high. Down low it frightens the cat.”']};
 SHP.ROPE=[0xc9a66b,0xb08a56,0xe9e4d6,0x2f3f5a,0xa8402c,0x3f6a4a,0x3f6f9a,0xd9792e,0xd9b23a,0xdcd3bf];
 
 // a low display bed inside the shop window, dressed with the shop's goods facing the street (o.show: a key of SHP.SHOW, which
@@ -73,7 +89,7 @@ Object.assign(PEDLOOK,{
   shp_civvy:()=>makeLook({top:pick([0xe6e1d6,0x9aa3ad,0x6f7d6a,0x4f5d73,0x7a3a3a,0x5a5f66,0x3a5a4a,0xb8a04a,0x2f3f5a],R),bot:pick([0x2e3440,0x3a3b3f,0x4a4136,0x2b2b2d,0x5a5048],R),shoe:pick([0x1a1614,0x3a2a20,0x2a2a2e],R),
     acc:pick([0x2b2b2d,0x3d4d6a,0x4a4136,0x2f4a3a,0x5a4a6a,0x6b4a35,0x5a2f2a,0x8a7a63],R),wear:pick([['trouser','hairS','sleeve','jacket'],['trouser','hairL','sleeve'],['skirt','hairL','sleeve','jacket'],['trouser','bun','sleeve','jacket'],['trouser','beanie','sleeve','jacket'],['skirt','bun','sleeve'],['trouser','cap','hairS','sleeve']],R)}),
   // an old salt in a fisherman's jumper and a woolly hat
-  shp_salt:()=>makeLook({hair:pick([0xd8d4cc,0xb8b2a8,0x8d8d8a],R),top:pick([0x23304a,0xe6dfcf,0x2f4a3a],R),bot:pick([0x2e3440,0x3a3a3a],R),shoe:0x2a2420,acc:pick([0x23304a,0x6a2a22],R),wear:['trouser','sleeve',R()<.6?'beanie':'cap'],s:rr(.92,1.0,R)}),
+  shp_salt:()=>makeLook({hair:pick([0xd8d4cc,0xb8b2a8,0x8d8d8a],R),top:pick([0x23304a,0xe6dfcf,0x2f4a3a],R),bot:pick([0x2e3440,0x3a3a3a],R),shoe:0x2a2420,acc:pick([0x23304a,0x6a2a22],R),wear:['trouser','sleeve','waist',R()<.6?'beanie':'cap'],s:rr(.92,1.0,R)}),
   shp_rigger:()=>makeLook({top:pick([0x3f5d7a,0x4a4c4d,0x6b4a35],R),bot:0x2e3440,shoe:0x1b1817,acc:0x3a2a20,wear:['trouser','sleeve','jacket',R()<.5?'hairS':'beanie']}),
 });
 
@@ -162,14 +178,14 @@ Object.assign(SHP,{ROPESAY:{
   shut:['The shop is shut. The coils sit on their pegs in the half-dark like sleeping bats.','Closed. The rope smells stronger at night, of tar and somebody else’s holidays.'],
 }});
 SHP.ropeMenu=c=>VL.menu(c.name||'Chandlery',SHP.cyc(c,SHP.ROPESAY.salt),[
-  ...VL.goods([['Ten metres of three-strand',12,'Hemp, tarred. Smells like a harbour at dusk.',()=>'Coiled for you and tied off with a flourish'],['Blue braided line',9,'For the boat that has everything but rope',()=>'He coils it. You could never coil it like that'],
+  ...SHP.goods(SHP.GOT.rope,[['Ten metres of three-strand',12,'Hemp, tarred. Smells like a harbour at dusk.',()=>'Coiled for you and tied off with a flourish'],['Blue braided line',9,'For the boat that has everything but rope',()=>'He coils it. You could never coil it like that'],
     ['Brass cleat',6,'Holds a boat, a rope, or a grudge'],['Galvanised shackle',4,'Undo it once and you’ll never do it up again'],['Fisherman’s jumper',38,'Itchy, warm and smelling faintly of herring',()=>'It will outlast you']]),
   VL.food('Ship’s biscuits',2,8,'Hard enough to patch a hull. You soften one with patience.'),VL.food('Tin of mint humbugs',3,10,'Clears your head, your nose and most of your teeth.')]);
 
 VEN.rope={name:'Chandlery',door:'the chandlery',ex:.84,hours:VL.open(8,17.5),busy:VL.busy.shop,build(c){
   const T=SHP.tod(c,8,17.5),E=SHP.ends(c),S=SHP.ROPESAY,{W,D}=c,lit=T.lit,ss=['left','right'],far=E.sd;
   const P=VL.shop(c,{door:E.sd,back:clamp(D*.3,2.6,4.0),front:{name:'chandlery',floor:SHP.sp(c,['plank','dark','oak'],1),wall:SHP.sp(c,['sage','cream','sky','plaster'],2),light:{kind:'pendant',col:'warm',k:1.35*lit,shade:SHP.sp(c,[0x2c4a3e,0x23304a,0x6a2a22],3),n:SHP.lgrid(W,D*.7,3.2)}},
-    backRoom:{name:'rigging loft',floor:'plank',wall:'wood',light:{kind:'bulb',col:'warm',k:T.day?1.3:.25}}}),F=P.front,R=c.R(F);
+    wcRoom:{light:{kind:'bulb',col:'soft',k:T.day?1.1:.1,n:[1,1]}},backRoom:{name:'rigging loft',floor:'plank',wall:'wood',light:{kind:'bulb',col:'warm',k:T.day?1.3:.1}}}),F=P.front,R=c.R(F);
   // the counter across the back, the old salt behind it with coils of rope on the wall at his back; a ship's bell on the counter
   const counter=SHP.across(c,F,E.sd,{max:3.8,col:FM.dark,top:FM.oak,till:true,stuff:false}),cz=counter?counter.z+.3:R.z0+.2;
   const coilB=SHP.hangRow(c,'shp_coils',F,['back'],[.98],1.3,{w:1.2});
@@ -292,7 +308,7 @@ SHP.SHOW.tailor=(m,w,d,y,r)=>{ const cl=fc(SHP.CLOTH[floor(r()*SHP.CLOTH.length)
 
 Object.assign(PEDLOOK,{
   // the tailor: shirt sleeves, a waistcoat and a tape measure's worth of patience
-  shp_tailor:()=>makeLook({hair:pick([0xd8d4cc,0x8d8d8a,0x2a2420,0x4a3a2a],R),top:pick([0xf2efe6,0xe6e8ee],R),bot:pick([0x2e3138,0x3a3b3f],R),shoe:0x1a1614,acc:pick([0x3a3b3f,0x4a3a2c,0x2a3448],R),wear:['trouser','sleeve','jacket',R()<.5?'hairS':'bun']}),
+  shp_tailor:()=>makeLook({hair:pick([0xd8d4cc,0x8d8d8a,0x2a2420,0x4a3a2a],R),top:pick([0xf2efe6,0xe6e8ee],R),bot:pick([0x2e3138,0x3a3b3f],R),shoe:0x1a1614,acc:pick([0x3a3b3f,0x4a3a2c,0x2a3448],R),wear:['trouser','sleeve','waist','hairS']}),   // (the shop's lines call the tailor 'he')
   shp_machinist:()=>makeLook({top:pick([0x7a8a9a,0x9a7a6a,0x6a7a6a],R),bot:0x3a3a3c,shoe:0x2a2420,acc:0xb8b0a0,wear:['skirt','sleeve','jacket',R()<.6?'bun':'hairL']}),
   shp_cutter:()=>makeLook({hair:pick([0x2a2420,0x8d8d8a],R),top:0xf2efe6,bot:0x34363d,shoe:0x1a1614,acc:0x5a4636,wear:['trouser','sleeve','jacket','hairS']}),
 });
@@ -332,12 +348,12 @@ Object.assign(SHP,{TAILSAY:{
 SHP.tailMenu=c=>{ const S=SHP.TAILSAY; return VL.menu(c.name||'Tailor',SHP.cyc(c,S.tailor),()=>[
   ...OUTFITS.map((o,i)=>({...VL.buy(o.name,SHP.TAILPRICE[i]??40,PL.outfit===i?'You’re wearing it':'Made to measure while you wait',()=>{ PL.setOutfit(i); return pick(S.made,R); }),off:PL.outfit===i})),
   VL.buy('Press what you’re wearing',5,'Steamed, pressed and brushed',()=>pick(S.pressed,R)),
-  ...VL.goods([['Silk tie',14,'Navy, with a very small fish on it. A discreet fish.'],['Pocket square',8,'Folded into three points, like a tiny mountain range'],['Braces',12,'Red. For holding up trousers and conversations'],['Collar stiffeners',2,'Brass. Your collar will never droop again']])]); };
+  ...SHP.goods(SHP.GOT.tailor,[['Silk tie',14,'Navy, with a very small fish on it. A discreet fish.'],['Pocket square',8,'Folded into three points, like a tiny mountain range'],['Braces',12,'Red. For holding up trousers and conversations'],['Collar stiffeners',2,'Brass. Your collar will never droop again']])]); };
 
 VEN.tailor={name:'Tailor',door:'the tailor’s',ex:.84,hours:VL.open(9,17.5),busy:VL.busy.shop,build(c){
   const T=SHP.tod(c,9,17.5),E=SHP.ends(c),S=SHP.TAILSAY,{W,D}=c,lit=T.lit,far=E.sd,near=VL.opp[far],ss=['left','right'];
   const P=VL.shop(c,{door:E.sd,back:clamp(D*.32,2.6,4.2),front:{name:'tailor’s',floor:SHP.sp(c,['oak','greycarpet','dark','bluecarpet'],1),wall:SHP.sp(c,['sage','navy','cream','oxblood','plaster'],2),light:{kind:'pendant',col:'warm',k:1.4*lit,shade:SHP.sp(c,[0x1f2a24,0x2a2a30,0x5a4a2a],3),n:SHP.lgrid(W,D*.7,3.0)}},
-    backRoom:{name:'workroom',floor:'plank',wall:'cream',light:{kind:'tube',col:'neutral',k:T.day?1.4:.2}}}),F=P.front,R=c.R(F);
+    wcRoom:{light:{kind:'bulb',col:'soft',k:T.day?1.1:.1,n:[1,1]}},backRoom:{name:'workroom',floor:'plank',wall:'cream',light:{kind:'tube',col:'neutral',k:T.day?1.4:.1}}}),F=P.front,R=c.R(F);
   // the counter across the back with bolts of cloth on the wall behind it
   const counter=SHP.across(c,F,E.sd,{max:3.2,back:1.2,col:0x3a2418,top:FM.walnut,till:true,stuff:false}),cz=counter?counter.z+.3:R.z0+.2;
   const bolts=c.along('shp_bolts',F,'back',{gap:.04,max:3},{w:1.1,h:min(2.1,c.H-.6)});
@@ -422,7 +438,7 @@ SHP.SHOW.books=(m,w,d,y,r)=>{ const n=max(2,floor(w/.3)); for(let i=0;i<n;i++){ 
 
 Object.assign(PEDLOOK,{
   // the bookseller: a cardigan the colour of old paper, spectacles optional
-  shp_bookish:()=>makeLook({hair:pick([0xd8d4cc,0x8d8d8a,0x4a3a2a,0x2a2420,0xa0522d],R),top:pick([0xe6e1d6,0xc9b99a],R),bot:pick([0x4a4136,0x3a3b3f,0x5a5048],R),shoe:0x3a2a20,acc:pick([0x7a5a3a,0x5a6248,0x8a6a4a,0x6a3a3a],R),wear:['trouser','sleeve','jacket',R()<.5?'hairS':R()<.5?'bun':'hairL']}),
+  shp_bookish:()=>makeLook({hair:pick([0xd8d4cc,0x8d8d8a,0x4a3a2a,0x2a2420,0xa0522d],R),top:pick([0xe6e1d6,0xc9b99a],R),bot:pick([0x4a4136,0x3a3b3f,0x5a5048],R),shoe:0x3a2a20,acc:pick([0x7a5a3a,0x5a6248,0x8a6a4a,0x6a3a3a],R),wear:['trouser','sleeve','waist',R()<.5?'hairS':R()<.5?'bun':'hairL']}),
 });
 Object.assign(SHP,{BOOKSAY:{
   seller:['We don’t have a computer. We have me. I’m slower, but I’ve read most of it.','Poetry’s upstairs. There is no upstairs. That’s poetry for you.',
@@ -447,14 +463,14 @@ Object.assign(SHP,{BOOKSAY:{
   shut:['The shop is dark and smells of paper and old radiators. Somewhere in the dark, the cat is watching you.','Shut. Ten thousand stories waiting quietly with the lights off.'],
 }});
 SHP.bookMenu=c=>VL.menu(c.name||'Bookshop',SHP.cyc(c,SHP.BOOKSAY.seller),[
-  ...VL.goods([['The Lighthouse Keeper’s Cookbook',7,'Every recipe begins: “First, catch a fish”'],['Tide Tables, 1974',1,'Wrong about every tide since 1975'],['Sixty Walks Around Cinder Bay',9,'Most of them the same walk, from different ends'],
+  ...SHP.goods(SHP.GOT.books,[['The Lighthouse Keeper’s Cookbook',7,'Every recipe begins: “First, catch a fish”'],['Tide Tables, 1974',1,'Wrong about every tide since 1975'],['Sixty Walks Around Cinder Bay',9,'Most of them the same walk, from different ends'],
     ['Poems Written in the Rain',5,'Slim, damp, sincere'],['A Field Guide to Gulls (With Grudges)',8,'Illustrated. One of them is circled in red'],['Second-hand thriller',2,'Someone has pencilled the murderer’s name on page one. Helpfully']]),
   VL.food('Mug of tea from the back',1,6,'Strong, in a mug that says WORLD’S OKAYEST BOOKSELLER.')]);
 
 VEN.books={name:'Bookshop',door:'the bookshop',ex:.84,hours:VL.open(10,18),busy:VL.busy.shop,build(c){
   const T=SHP.tod(c,10,18),E=SHP.ends(c),S=SHP.BOOKSAY,{W,D}=c,lit=T.lit,far=E.sd,ss=['left','right'],tall=min(c.H-.08,2.7),nT=round(tall/.38);
   const P=VL.shop(c,{door:E.sd,back:clamp(D*.26,2.4,3.6),front:{name:'bookshop',floor:SHP.sp(c,['oak','dark','plank','greencarpet'],1),wall:SHP.sp(c,['cream','butter','sage','plum','plaster'],2),light:{kind:'pendant',col:'warm',k:1.3*lit,shade:SHP.sp(c,[0x2f4a3a,0x5a2a2a,0x1f2a3a],3),n:SHP.lgrid(W,D*.72,3.0)}},
-    backRoom:{name:'stockroom',floor:'plank',wall:'cream',light:{kind:'bulb',col:'warm',k:T.day?1.2:.2}}}),F=P.front,R=c.R(F);
+    wcRoom:{light:{kind:'bulb',col:'soft',k:T.day?1.1:.1,n:[1,1]}},backRoom:{name:'stockroom',floor:'plank',wall:'cream',light:{kind:'bulb',col:'warm',k:T.day?1.2:.1}}}),F=P.front,R=c.R(F);
   // the counter across the back, the cat asleep on it, books to the ceiling on the wall behind
   const counter=SHP.across(c,F,E.sd,{max:W<3.6?1.4:2.6,min:1.0,back:1.1,col:0x4a3020,top:FM.walnut,till:true,stuff:false}),cz=counter?counter.z+.3:R.z0+.2;
   let cat=null; if(counter){ const [x,z]=c.at(counter,-(counter.o.w/2-.3),0); cat=c.put('shp_cat',x,z,counter.yaw+c.rr(-.5,.5),{y:1.02,col:SHP.sp(c,[0x3a3430,0xd9a066,0x1a1a1c,0x8a8580],5)}); }
@@ -539,7 +555,7 @@ SHP.SHOW.pianos=(m,w,d,y,r)=>{ const x0=-w/2+.22; m.cyl(x0,y,0,.08,.025,.24,4,fc
   if(w>1.5){ m.box(-.5,y,.05,.07,.12,.07,fc(0x2a2420)); m.blob(-.5,y+.22,.05,.05,.07,.05,fc(0xe8e4da),1,.05,1); m.blob(-.5,y+.15,.05,.08,.04,.05,fc(0xe8e4da),2,.05,1); } };
 
 Object.assign(PEDLOOK,{
-  shp_salesman:()=>makeLook({hair:pick([0x2a2420,0x8d8d8a,0x4a3a2a],R),top:0xf2efe6,bot:0x1f1f22,shoe:0x15130f,acc:0x1f1f22,wear:['trouser','sleeve','jacket','hairS']}),
+  shp_salesman:()=>makeLook({hair:pick([0x2a2420,0x8d8d8a,0x4a3a2a],R),top:0xf2efe6,bot:0x1f1f22,shoe:0x15130f,acc:0x1f1f22,wear:['trouser','sleeve','waist','hairS']}),
   shp_tuner:()=>makeLook({hair:pick([0xd8d4cc,0x8d8d8a],R),top:pick([0x9aa3ad,0xc9b99a],R),bot:0x3a3b3f,shoe:0x2a2420,acc:0x4a4136,wear:['trouser','sleeve','jacket','hairS']}),
 });
 Object.assign(SHP,{PIANOSAY:{
@@ -566,7 +582,7 @@ Object.assign(SHP,{PIANOSAY:{
   shut:[()=>{ SHP.note(55,0,2,.05); return 'Shut. You press a key out of habit. In the dark it sounds like a question.'; },'The lids are down and the pianos stand in the dark like sleeping cattle.'],
 }});
 SHP.pianoMenu=c=>VL.menu(c.name||'Piano shop',SHP.cyc(c,SHP.PIANOSAY.sales),[
-  ...VL.goods([['Metronome',22,'Ticks like a conscience'],['Sheet music: Nocturnes for Insomniacs',6,'Grade four, if you believe the cover'],['Adjustable piano stool',45,'Up for Bach, down for the blues'],
+  ...SHP.goods(SHP.GOT.pianos,[['Metronome',22,'Ticks like a conscience'],['Sheet music: Nocturnes for Insomniacs',6,'Grade four, if you believe the cover'],['Adjustable piano stool',45,'Up for Bach, down for the blues',()=>'Spun up and down twice to show you, then carried to the door for you'],
     ['Polish and a soft duster',4,'For instruments, and for the very vain']]),
   {t:'An upright, ex-church',d:'Smells of hymn books. Delivered only, and he’ll want to see your stairs first',p:-900,off:true},{t:'A grand piano',d:'By appointment. He looks at your shoes and doesn’t make one',p:-12500,off:true},
   VL.buy('Have your own piano tuned',30,'He’ll call round. He’ll stay for tea',()=>'Booked. The tuner writes your address on the back of his hand.')]);
@@ -574,7 +590,7 @@ SHP.pianoMenu=c=>VL.menu(c.name||'Piano shop',SHP.cyc(c,SHP.PIANOSAY.sales),[
 VEN.pianos={name:'Piano shop',door:'the piano shop',ex:.84,hours:VL.open(10,17.5),busy:h=>VL.busy.shop(h)*.6,build(c){
   const T=SHP.tod(c,10,17.5),E=SHP.ends(c),S=SHP.PIANOSAY,{W,D}=c,lit=T.lit,far=E.sd,ss=['left','right'];
   const P=VL.shop(c,{door:E.sd,back:clamp(D*.3,2.6,4.0),front:{name:'showroom',floor:SHP.sp(c,['oak','dark','greycarpet'],1),wall:SHP.sp(c,['cream','plaster','sage','navy'],2),light:{kind:'pendant',col:'warm',k:1.35*lit,shade:SHP.sp(c,[0x1a1a1c,0xd8c8a0,0x2a3a2a],3),n:SHP.lgrid(W,D*.7,3.0)}},
-    backRoom:{name:'workshop',floor:'plank',wall:'white',light:{kind:'tube',col:'neutral',k:T.day?1.4:.2}}}),F=P.front,R=c.R(F),nb=s=>!c.ext[s];
+    wcRoom:{light:{kind:'bulb',col:'soft',k:T.day?1.1:.1,n:[1,1]}},backRoom:{name:'workshop',floor:'plank',wall:'white',light:{kind:'tube',col:'neutral',k:T.day?1.4:.1}}}),F=P.front,R=c.R(F),nb=s=>!c.ext[s];
   // the grand out in the floor, side on to the window; the salesman's desk at the back
   let grand=null; if(W>=5.4&&R.z1-R.z0>=6.2) for(const [y,dz] of [[PI/2,.3],[-PI/2,.3],[PI/2,-.5],[0,.2]]){ grand=VL.mid(c,'shp_grand',F,y,{dz}); if(grand) break; }
   // a narrower showroom: a baby grand in the window at the far end from the door, its tail to the glass, the keys to the shop
@@ -660,7 +676,7 @@ FURN.shp_dryrack={w:1.4,d:.5,h:1.9,front:.5,col:o=>[[0,0,(o.w||1.4)/2,.2,1.9]],b
 SHP.SHOW.candles=(m,w,d,y,r,o)=>{ const n=max(3,floor(w/.2)),L=o.lit!==false; for(let i=0;i<n;i++){ const x=-w/2+w*(i+.5)/n,h=.1+r()*.35; m.cyl(x,y,-.05,.05,.03,.02,8,FM.brass); m.tube([x,y,-.05],[x,y+h*.4,-.05],.012,4,FM.brass); SHP.candle(m,x,y+h*.4,-.05,.018,h*.6,SHP.WAX[floor(r()*SHP.WAX.length)],L&&r()<.8); } };
 
 Object.assign(PEDLOOK,{
-  shp_chandler:()=>makeLook({hair:pick([0xd8d4cc,0x6a4a3a,0x2a2420,0xb08a5a],R),top:pick([0xe6e1d6,0x7a2a3a,0x3a4a6a],R),bot:pick([0x3a3b3f,0x4a4136],R),shoe:0x2a2420,acc:pick([0x6a3a2a,0x3a2a20,0x5a4a3a],R),wear:[R()<.5?'skirt':'trouser','sleeve','jacket',R()<.5?'bun':'hairL']}),
+  shp_chandler:()=>makeLook({hair:pick([0xd8d4cc,0x6a4a3a,0x2a2420,0xb08a5a],R),top:pick([0xe6e1d6,0x7a2a3a,0x3a4a6a],R),bot:pick([0x3a3b3f,0x4a4136],R),shoe:0x2a2420,acc:pick([0x6a3a2a,0x3a2a20,0x5a4a3a],R),wear:[R()<.5?'skirt':'trouser','sleeve','waist',R()<.5?'bun':'hairL']}),
   shp_dipper:()=>makeLook({top:0xe9d9b0,bot:0x3a3b3f,shoe:0x2a2420,acc:0x8a7a5a,wear:['trouser','sleeve','jacket',R()<.5?'hairS':'bun']}),
 });
 Object.assign(SHP,{CANDLESAY:{
@@ -680,15 +696,19 @@ Object.assign(SHP,{CANDLESAY:{
   vat:['A steel pot of molten wax over a low flame. It smells of warm honey and hard work.','The dipping frame hangs over the vat: eight tapers, half made, waiting for their next coat.'],
   rack:['Pairs of tapers hung by their wicks over the rods, like rows of very thin bats.','Each pair still warm, each a little different, like handwriting.'],
   shut:['The candles are out. In the dark the shop smells of every scent at once, like a very confused garden.','Shut. Only the smell is still open.'],
+  tableOff:['Candles of every height stand together on the table, wicks black and cold, like a choir that has gone home.','You touch a wick. Cold. A drip of the afternoon’s wax has set down one side like a frozen tear.'],
+  candelabraOff:['A brass candelabra, its five candles out, each with a black wick and a collar of set wax.','You straighten a candle in the candelabra. In the dark it could be very romantic or very haunted. Mostly haunted.'],
+  vatOff:['The vat has gone cold: a grey lid of set wax, the dipping frame hung up above it till the morning.','The burner under the vat is off. The wax inside has set as smooth as a skating rink.'],
+  rackOff:['The tapers have cooled and hardened on the rods overnight, each pair a little different, like handwriting.'],
 }});
 SHP.candleMenu=c=>VL.menu(c.name||'Candle shop',SHP.cyc(c,SHP.CANDLESAY.chandler),[
-  ...VL.goods([['Hand-dipped tapers, a pair',4,'Still joined at the wick, like an old married couple'],['Beeswax pillar',9,'Smells of summer, burns for a fortnight'],['Candle: Library at Closing',7,'Old paper and radiator dust'],
+  ...SHP.goods(SHP.GOT.candles,[['Hand-dipped tapers, a pair',4,'Still joined at the wick, like an old married couple'],['Beeswax pillar',9,'Smells of summer, burns for a fortnight'],['Candle: Library at Closing',7,'Old paper and radiator dust'],
     ['Candle: Low Tide',6,'Unpleasantly accurate'],['Candle: Wet Dog After a Walk',6,'A bestseller, inexplicably'],['Box of long matches',1,'For lighting candles at arm’s length, like a coward']])]);
 
 VEN.candles={name:'Candle shop',door:'the candle shop',ex:.74,hours:VL.open(10,18),busy:VL.busy.shop,build(c){
   const T=SHP.tod(c,10,18),E=SHP.ends(c),S=SHP.CANDLESAY,{W,D}=c,far=E.sd,ss=['left','right'],L=!T.night;
   const P=VL.shop(c,{door:E.sd,back:clamp(D*.3,2.6,4.0),front:{name:'candle shop',floor:SHP.sp(c,['dark','oak','plank'],1),wall:SHP.sp(c,['oxblood','plum','ochre','navy'],2),ceil:SHP.sp(c,[0x3a2a22,0x2e2420,0x4a3328],4),light:{kind:'pendant',col:'warm',k:(T.open?.5:T.night?.16:.36),shade:0x2a2018,n:SHP.lgrid(W,D*.7,3.6)}},
-    backRoom:{name:'dipping room',floor:'concrete',wall:'cream',light:{kind:'bulb',col:'warm',k:T.day?1.2:.2}}}),F=P.front,R=c.R(F);
+    wcRoom:{light:{kind:'bulb',col:'soft',k:T.day?1.1:.1,n:[1,1]}},backRoom:{name:'dipping room',floor:'concrete',wall:'cream',light:{kind:'bulb',col:'warm',k:T.day?1.2:.1}}}),F=P.front,R=c.R(F);
   // the counter across the back with a cluster of candles burning by the till, candle shelves on the wall behind
   const counter=SHP.across(c,F,E.sd,{max:2.8,back:1.15,col:0x3a2418,top:FM.walnut,till:true,stuff:false}),cz=counter?counter.z+.3:R.z0+.2;
   if(counter){ const [x,z]=c.at(counter,-(counter.o.w/2-.3),0); c.put('shp_cluster',x,z,0,{y:1.02,lit:L}); }
@@ -703,17 +723,18 @@ VEN.candles={name:'Candle shop',door:'the candle shop',ex:.74,hours:VL.open(10,1
   if(W>=7.5) VL.mid(c,'shp_candletable',F,0,{lit:L,dx:W*.25,dz:-.6});
   // things to look at and smell
   const sh=shelves[0]||backS[0]; if(sh) SHP.lookAt(c,sh,'Smell the candles',S.smell,{d:.45});
-  if(table) SHP.lookAt(c,table,'Warm your hands',S.table,{d:.3});
-  if(cand) SHP.lookAt(c,cand,'Look at the candelabra',S.candelabra,{d:.35});
+  // (after dark every candle in the place is out, and the lines say so)
+  if(table) SHP.lookAt(c,table,L?'Warm your hands':'Look at the candle table',L?S.table:S.tableOff,{d:.3});
+  if(cand) SHP.lookAt(c,cand,'Look at the candelabra',L?S.candelabra:S.candelabraOff,{d:.35});
   if(T.night) SHP.shutLook(c,wins,counter,S.shut);
   // people
   const menu=SHP.candleMenu(c),ch={role:'Chandler',dress:'shp_chandler'};
   if(T.open){ const k=VL.behind(c,counter,{...ch,menu,verb:'Talk to'}); if(!k&&counter) VL.on(c,counter,'Buy candles',{menu}); SHP.browse(c,F,[...shelves,table],VL.count(c,3),{lines:S.cust}); }
   else if(T.early||T.late) VL.behind(c,counter,{...ch,pose:'work',lines:T.early?S.chandlerEarly:S.chandlerLate});
   // the dipping room: the vat, the drying racks, shelves of blocks of wax and reels of wick
-  if(P.back!==null){ const vat=VL.wall(c,'shp_vat',P.back,['back','left','right'],{lit:T.open||T.early},[.5,.3,.7]); const racks=[];
+  if(P.back!==null){ const hot=T.open||T.early,vat=VL.wall(c,'shp_vat',P.back,['back','left','right'],{lit:hot},[.5,.3,.7]); const racks=[];
     for(const w of [1.4,1.0]) for(const s of ['left','right','back','front']){ if(racks.length>=2) break; const it=VL.wall(c,'shp_dryrack',P.back,[s],{w:min(w,c.R(P.back).x1-c.R(P.back).x0-1.6)},[.5,.3,.7,.15,.85]); if(it) racks.push(it); }
-    if(vat) SHP.lookAt(c,vat,'Look at the dipping vat',S.vat,{d:.45}); if(racks[0]) SHP.lookAt(c,racks[0],'Look at the drying tapers',S.rack,{d:.45});
+    if(vat) SHP.lookAt(c,vat,'Look at the dipping vat',hot?S.vat:S.vatOff,{d:.45}); if(racks[0]) SHP.lookAt(c,racks[0],'Look at the drying tapers',hot?S.rack:[S.rack[0],...S.rackOff],{d:.45});
     for(let i=0;i<2;i++){ const q=VL.spot(c,P.back); if(q) c.tryPut('crate',q[0],q[1],c.rr(-.3,.3),{s:.6,col:0xb89a6a,opt:true}); }
     if(T.open&&vat&&c.chance(.85)) SHP.atWork(c,vat,{role:'Dipper',dress:'shp_dipper',lines:S.dipper},.45); }
   if(P.wc!==null) VL.wc(c,P.wc);
@@ -744,18 +765,21 @@ FURN.shp_clockbench={w:1.3,d:.6,h:1.2,front:.6,light:()=>[[.3,.05,1.05,.3,'warm'
   m.box(-.25,.91,.17,.12,.002,.06,FM.paper,0,63); m.tube([.45,.91,-.2],[.45,1.25,-.15],.012,4,FM.dgrey); m.tube([.45,1.25,-.15],[.3,1.15,.05],.012,4,FM.dgrey); m.cyl(.3,1.08,.05,.07,.06,.06,10,FM.dgrey); m.box(.3,1.07,.05,.05,.008,.05,{c:[1,.95,.8],m:MAT.GLOW,p:10},0,63);
   m.box(-.3,.91,-.12,.12,.2,.07,fc(0x5a3a26,'PLANK'),.2); SHP.dial(m,-.3+.012,1.02,-.05,.07,r); }};
 // a glass-topped case of pocket watches and carriage clocks (a counter for the clock shop)
-FURN.shp_watchcase={w:1.6,d:.6,h:1.0,front:.6,build(m,o,it,c){ const w=o.w||1.6,r=rg(c),Wd=fc(0x3a2418,'PLANK'),n=max(3,floor((w-.2)/.2));
+FURN.shp_watchcase={w:1.6,d:.6,h:1.0,front:.6,light:()=>[[0,0,.98,.25,'warm',1.0]],build(m,o,it,c){ const w=o.w||1.6,r=rg(c),Wd=fc(0x3a2418,'PLANK'),n=max(3,floor((w-.2)/.2)),y0=.872,y1=.995,hw=w/2-.012,hd=.288;
   m.box(0,0,0,w/2,.86,.3,Wd); m.box(0,.86,0,w/2-.02,.012,.28,fc(0x5a2a2a,'CARPET'),0,63); m.box(0,.25,.301,w/2-.06,.5,.004,fc(mulc(Wd.c,1.15),'PLANK'),0,1);
+  // the glass: a lid and four sides, so the watches show from every side; the staff side is two sliding panes
+  m.box(0,y1-.005,0,hw,.005,hd,FM.clear,0,63); for(const z of [hd,-hd]) m.box(0,y0,z,hw,y1-y0-.005,.002,FM.clear,0,3); for(const s of [-1,1]) m.box(s*hw,y0,0,.002,y1-y0-.005,hd,FM.clear,0,12);
+  for(const s of [-1,1]) for(const z of [hd,-hd]) m.box(s*hw,.86,z,.006,y1-.86,.006,FM.brass,0,15); m.box(0,y0,-hd-.003,.004,y1-y0-.01,.002,FM.brass,0,63);
   for(let i=0;i<n*2;i++){ const x=-w/2+.1+(i%n)*(w-.2)/(n-1||1),z=i<n?-.11:.1,metal=i%3?B0():FM.chrome; m.cyl(x,.872,z,.035,.035,.012,10,metal); m.cyl(x,.885,z,.03,.03,.001,10,FM.white); m.tube([x,.884,z-.035],[x+.03,.884,z-.075],.003,3,FM.brass); }
   if(w>1.1){ m.box(w/2-.18,.872,0,.06,.1,.045,FM.brass); SHP.dial(m,w/2-.18,.94,.046,.035,r); }
-  for(const z of [-.29,.29]) m.box(0,.99,z,w/2,.012,.012,FM.brass,0,63); for(const s of [-1,1]) m.box(s*(w/2-.006),.86,0,.006,.14,.3,FM.brass,0,63); function B0(){ return FM.brass; } }};
+  for(const z of [-hd,hd]) m.box(0,y1,z,w/2,.008,.008,FM.brass,0,63); for(const s of [-1,1]) m.box(s*hw,y1,0,.008,.008,hd,FM.brass,0,63); function B0(){ return FM.brass; } }};
 // a table of mantel and carriage clocks
 FURN.shp_clocktable={w:1.2,d:.7,h:1.1,front:.4,build(m,o,it,c){ const w=o.w||1.2,r=rg(c),Wd=fc(0x5a3a26,'PLANK'); m.box(0,.72,0,w/2,.05,.35,Wd,0,63); legs4(m,w/2-.05,.3,.72,.04,Wd);
   for(let i=0;i<4;i++){ const x=-w/2+w*(i+.5)/4,z=(i%2-.5)*.25,mt=r()<.5; if(mt){ m.blob(x,.86,z,.11,.09,.06,fc([0x5a3a26,0x2a2420][i%2],'PLANK'),i,.02,1); SHP.dial(m,x,.86,z+.062,.055,r); }
     else { m.box(x,.77,z,.06,.15,.045,FM.brass); m.tube([x-.04,.92,z],[x+.04,.92,z],.006,3,FM.brass); SHP.dial(m,x,.86,z+.046,.04,r); } } }};
 
 Object.assign(PEDLOOK,{
-  shp_clockmaker:()=>makeLook({hair:pick([0xd8d4cc,0xb8b2a8,0x8d8d8a],R),top:0xf2efe6,bot:0x3a3b3f,shoe:0x1a1614,acc:pick([0x4a3a2c,0x2f4a3a,0x5a2a2a],R),wear:['trouser','sleeve','jacket','hairS']}),
+  shp_clockmaker:()=>makeLook({hair:pick([0xd8d4cc,0xb8b2a8,0x8d8d8a],R),top:0xf2efe6,bot:0x3a3b3f,shoe:0x1a1614,acc:pick([0x4a3a2c,0x2f4a3a,0x5a2a2a],R),wear:['trouser','sleeve','waist','hairS']}),
 });
 Object.assign(SHP,{CLOCKSAY:{
   maker:['Every clock in here is right twice a day. Some of them more often, if you’re generous.','I keep them all at different times. That way, whenever you come in, one of them’s right.',
@@ -776,14 +800,14 @@ Object.assign(SHP,{CLOCKSAY:{
   shut:['The shop is shut, but the clocks aren’t. In the dark they tick on, arguing among themselves.','Somewhere in here, every hour is striking at once.'],
 }});
 SHP.clockMenu=c=>VL.menu(c.name||'Clock shop',SHP.cyc(c,SHP.CLOCKSAY.maker),[
-  ...VL.goods([['Pocket watch, brass',35,'Engraved: “TO SOMEONE, FROM SOMEONE”'],['Alarm clock',9,'Two bells and a temper'],['Cuckoo clock',60,'The cuckoo is shy. You may never see it'],['Leather watch strap',6,'Smells like a saddle'],['A spare second',1,'He writes you a receipt. It is blank']]),
+  ...SHP.goods(SHP.GOT.clocks,[['Pocket watch, brass',35,'Engraved: “TO SOMEONE, FROM SOMEONE”'],['Alarm clock',9,'Two bells and a temper'],['Cuckoo clock',60,'The cuckoo is shy. You may never see it'],['Leather watch strap',6,'Smells like a saddle',()=>'Fitted for you, with a new hole punched with an awl'],['A spare second',1,'He writes you a receipt. It is blank',()=>'You fold the blank receipt into your wallet and feel slightly less late']]),
   VL.buy('Have your watch looked at',8,'He holds it to his ear and frowns',()=>'“Nothing wrong with it. You were impatient.”'),
   VL.free('Set your watch by his','Free, and four minutes fast, on purpose',()=>{ sfx.tick(); return 'He sets your watch. “Four minutes fast. You’ll never miss a ferry.”'; })]);
 
 VEN.clocks={name:'Clock shop',door:'the clock shop',ex:.84,hours:VL.open(9,17.5),busy:h=>VL.busy.shop(h)*.75,build(c){
   const T=SHP.tod(c,9,17.5),E=SHP.ends(c),S=SHP.CLOCKSAY,{W,D}=c,lit=T.lit,far=E.sd,ss=['left','right'];
   const P=VL.shop(c,{door:E.sd,back:clamp(D*.28,2.4,3.6),front:{name:'clock shop',floor:SHP.sp(c,['dark','oak','plank'],1),wall:SHP.sp(c,['sage','cream','navy','teal','butter'],2),light:{kind:'pendant',col:'warm',k:1.35*lit,shade:SHP.sp(c,[0x1a1a1c,0x2f4a3a,0xc9a44a],3),n:SHP.lgrid(W,D*.7,3.0)}},
-    backRoom:{name:'workshop',floor:'plank',wall:'white',light:{kind:'tube',col:'neutral',k:T.day?1.4:.2}}}),F=P.front,R=c.R(F),nb=s=>!c.ext[s];
+    wcRoom:{light:{kind:'bulb',col:'soft',k:T.day?1.1:.1,n:[1,1]}},backRoom:{name:'workshop',floor:'plank',wall:'white',light:{kind:'tube',col:'neutral',k:T.day?1.4:.1}}}),F=P.front,R=c.R(F),nb=s=>!c.ext[s];
   // the case of watches is the counter; longcase clocks down the solid walls; then every bit of wall left hung with clocks
   const counter=SHP.across(c,F,E.sd,{kind:'shp_watchcase',max:2.6,back:1.15}),cz=counter?counter.z+.3:R.z0+.2;
   const longs=[]; for(const s of ss){ if(!nb(s)) continue; longs.push(...SHP.alongZ(c,'shp_longcase',F,s,cz+.8,R.z1-1.0,{gap:.35,max:W>=6?3:2},{})); }
@@ -877,7 +901,7 @@ FURN.shp_cheval={w:.7,d:.45,h:1.75,front:.5,col:()=>[[0,0,.34,.2,1.7]],build(m,o
 SHP.SHOW.junk=(m,w,d,y,r)=>{ const n=max(3,floor(w/.3)); for(let i=0;i<n;i++) SHP.junk(m,-w/2+w*(i+.5)/n,y,(r()-.5)*.2,r,.32); };
 
 Object.assign(PEDLOOK,{
-  shp_junkman:()=>makeLook({hair:pick([0xd8d4cc,0x8d8d8a,0x4a3a2a,0x2a2420],R),top:pick([0xe6e1d6,0xc9b99a,0x9aa3ad],R),bot:pick([0x4a4136,0x3a3b3f,0x5a5048],R),shoe:0x3a2a20,acc:pick([0x6b4a35,0x5a6248,0x7a2a28,0x8a7a63],R),wear:['trouser','sleeve','jacket',R()<.5?'cap':R()<.5?'hairS':'hairL']}),
+  shp_junkman:()=>makeLook({hair:pick([0xd8d4cc,0x8d8d8a,0x4a3a2a,0x2a2420],R),top:pick([0xe6e1d6,0xc9b99a,0x9aa3ad],R),bot:pick([0x4a4136,0x3a3b3f,0x5a5048],R),shoe:0x3a2a20,acc:pick([0x6b4a35,0x5a6248,0x7a2a28,0x8a7a63],R),wear:['trouser','sleeve','waist',R()<.5?'cap':R()<.5?'hairS':'hairL']}),
 });
 Object.assign(SHP,{JUNKSAY:{
   owner:['Everything’s got a story. Most of them end “and then the family brought it here”.','No refunds. Everything in here has been returned at least once already.',
@@ -906,7 +930,7 @@ Object.assign(SHP,{JUNKSAY:{
   shut:['In the dark the junk takes on shapes: a lamp like a heron, a coat like a man, a man like a coat.','Shut. Everything in here has been given up on once already. It doesn’t mind waiting.'],
 }});
 SHP.junkMenu=c=>VL.menu(c.name||'Junk shop',SHP.cyc(c,SHP.JUNKSAY.owner),[
-  ...VL.goods([['Ship in a bottle',4,'The ship left. The bottle stayed'],['A single oar',6,'For going round in circles'],['Diving helmet, used',45,'Smells faintly of somebody else’s breath'],
+  ...SHP.goods(SHP.GOT.junk,[['Ship in a bottle',4,'The ship left. The bottle stayed'],['A single oar',6,'For going round in circles'],['Diving helmet, used',45,'Smells faintly of somebody else’s breath'],
     ['Box of other people’s keys',2,'One of them opens something, somewhere'],['Portrait of a stranger',5,'He looks like an Ernest. Frame included, Ernest included'],['Jigsaw, 999 pieces',1,'The last piece is somewhere in the shop']]),
   VL.buy('A coat off the rail',15,'It fits. Mostly. There’s a bus ticket in the pocket',()=>{ const n=OUTFITS.length; let i=floor(R()*n); if(i===PL.outfit) i=(i+1)%n; PL.setOutfit(i); return `He finds you something on the rail: “${OUTFITS[i].name}”. It smells faintly of somebody else’s holiday.`; }),
   {t:'Bernard the gull',d:'Not for sale. He’s family',off:true,act(){}}]);
@@ -914,7 +938,7 @@ SHP.junkMenu=c=>VL.menu(c.name||'Junk shop',SHP.cyc(c,SHP.JUNKSAY.owner),[
 VEN.secondhand={name:'Junk shop',door:'the junk shop',ex:.84,hours:VL.open(10,17.5),busy:h=>VL.busy.shop(h)*.85,build(c){
   const T=SHP.tod(c,10,17.5),E=SHP.ends(c),S=SHP.JUNKSAY,{W,D}=c,lit=T.lit,far=E.sd,ss=['left','right'],nb=s=>!c.ext[s];
   const P=VL.shop(c,{door:E.sd,back:clamp(D*.26,2.4,3.4),front:{name:'junk shop',floor:SHP.sp(c,['plank','dark','oak','lino'],1),wall:SHP.sp(c,['plaster','sage','butter','rose','teal'],2),light:{kind:'bulb',col:'warm',k:1.4*lit,n:SHP.lgrid(W,D*.7,2.8)}},
-    backRoom:{name:'sorting room',floor:'concrete',wall:'plaster',light:{kind:'bulb',col:'warm',k:T.day?1.1:.2}}}),F=P.front,R=c.R(F);
+    wcRoom:{light:{kind:'bulb',col:'soft',k:T.day?1.1:.1,n:[1,1]}},backRoom:{name:'sorting room',floor:'concrete',wall:'plaster',light:{kind:'bulb',col:'warm',k:T.day?1.1:.1}}}),F=P.front,R=c.R(F);
   // the counter across the back with Bernard the gull glaring from one end; shelves of everything on the wall behind
   const counter=SHP.across(c,F,E.sd,{max:W<3.6?1.5:2.4,min:1.0,back:1.1,col:0x5a3f2c,top:FM.oak,till:true,stuff:false}),cz=counter?counter.z+.3:R.z0+.2;
   let gull=null; if(counter){ const [x,z]=c.at(counter,-(counter.o.w/2-.28),0); gull=c.put('shp_gull',x,z,counter.yaw+c.rr(-.4,.4),{y:1.02}); }
@@ -982,11 +1006,41 @@ FURN.shp_icecounter={w:2.2,d:.9,h:1.2,front:.7,col:o=>[[0,0,(o.w||2.2)/2,(o.d||.
       else { for(let q=0;q<9;q++) m.blob(x+(r()-.5)*.14,.93+r()*.03,d/4+(r()-.5)*.2,.03,.016,.018,fc(0x1f2430,'GLOSS',{a:.5}),q,.1,0); }
       const y2=1.0,kk=(k+3)%5; if(i%2) SHP.fish(m,x,y2,-d/4+.02,.34,kk); else { m.blob(x,y2+.06,-d/4,.08,.05,.07,fc(0xc8502a),i,.08,1); for(const s of [-1,1]) for(let q=0;q<3;q++) m.tube([x+s*.06,y2+.05,-d/4-.04+q*.04],[x+s*.13,y2+.01,-d/4-.06+q*.05],.008,3,fc(0xc8502a)); }
       m.blob(x+.08,y2+.02,-d/4+.12,.03,.03,.03,fc(0xe8c83a),i,.05,0); m.blob(x-.09,.94,d/4+.12,.025,.018,.025,fc(0x4a7a3a),i,.2,0);
-      m.tube([x+.05,.92,d/2-.07],[x+.05,1.02,d/2-.07],.003,3,FM.white); m.box(x+.05,1.0,d/2-.07,.035,.035,.002,FM.paper,0,3); } }
+      m.tube([x+.05,.92,d/2-.17],[x+.05,1.02,d/2-.17],.003,3,FM.white); m.box(x+.05,1.0,d/2-.17,.035,.035,.002,FM.paper,0,3); } }
   else if(e===1){ for(let i=0;i<2;i++) SHP.fish(m,x0+wi*(.3+i*.4),.92,d/4-.02,.32,i); }
-  for(const x of [x0+.02,x0+wi-.02]) m.box(x,.87,d/2-.03,.01,.3,.01,FM.chrome,0,63); m.box(x0+wi/2,1.15,d/2-.06,wi/2,.012,.05,FM.glass,0,63);
+  { const gx=x0+wi/2,gw=wi/2-.012,zf=d/2-.025,zt=d/2-.3,zb=-d/2+.16,yb=.93,yt=1.24,Ch=FM.chrome;
+    m.q([gx-gw,yb,zf],[gx+gw,yb,zf],[gx+gw,yt,zt],[gx-gw,yt,zt],FM.clear); m.box(gx,yt,(zt+zb)/2,gw,.005,(zt-zb)/2,FM.clear,0,63);
+    for(const s of [-1,1]){ const x=gx+s*gw; m.q([x,yb,zf],[x,yt,zt],[x,yt,zb],[x,yb,zb],FM.clear); m.tube([x,yb,zf],[x,yt,zt],.007,4,Ch); m.tube([x,yt,zt],[x,yt,zb],.007,4,Ch); }
+    m.tube([gx-gw,yt,zt],[gx+gw,yt,zt],.007,4,Ch); m.box(gx,yb-.01,zf,gw,.012,.01,Ch,0,63); }
   if(sc){ const sx=w/2-sc/2; m.box(sx,.87,0,sc/2-.01,.02,d/2-.02,FM.steel,0,63); m.box(sx,.89,-.04,.11,.09,.13,FM.white,0,63); m.cyl(sx,.98,.02,.12,.12,.015,12,FM.steel); m.box(sx,.98,-.16,.025,.12,.025,FM.white,0,63);
     SHP.drum(m,sx,1.17,-.16,.085,.05,'z',FM.white); SHP.disc(m,sx,1.17,-.134,.072,14,fc(0xf2ead8),'z',1); m.tube([sx,1.17,-.132],[sx+.04,1.22,-.132],.004,3,fc(0xc2452a)); } }};
+// a live lobster on the floor of a tank at x,y,z facing yaw (dark blue, its claws banded) and a brown crab
+SHP.lobster=(m,x,y,z,yaw,s=1)=>{ const P=(a,b,h=0)=>[x+a*cos(yaw)+b*sin(yaw),y+h,z-a*sin(yaw)+b*cos(yaw)],Sh=fc(0x1e2c48,'GLOSS',{a:.45}),Bd=fc(0xe0b13a),An=fc(0xb8502a);
+  for(let i=0;i<6;i++){ const [px,py,pz]=P(0,(.07-i*.032)*s,.028*s),rd=(i<2?.03:.026-.003*(i-2))*s; m.blob(px,py,pz,rd,rd*.75,rd,Sh,i,.05,1); }
+  { const [px,py,pz]=P(0,-.13*s,.018*s); m.blob(px,py,pz,.035*s,.01*s,.03*s,Sh,7,.1,0); }
+  for(const e of [-1,1]){ const a=P(e*.025*s,.08*s,.025*s),b=P(e*.06*s,.13*s,.03*s),k=P(e*.075*s,.18*s,.03*s); m.tube(a,b,.009*s,4,Sh); m.tube(b,k,.012*s,4,Sh); m.blob(k[0],k[1],k[2],.024*s,.016*s,.024*s,Sh,e+3,.05,1);
+    const q=P(e*.075*s,.16*s,.045*s); m.blob(q[0],q[1],q[2],.012*s,.008*s,.012*s,Bd,e+5,0,0); m.tube(P(e*.012*s,.1*s,.035*s),P(e*.1*s,.36*s,.09*s),.003*s,3,An);
+    for(let l=0;l<3;l++) m.tube(P(e*.02*s,(.04-l*.025)*s,.02*s),P(e*.07*s,(.03-l*.03)*s,.002),.004*s,3,Sh); } };
+SHP.crab=(m,x,y,z,yaw)=>{ const Br=fc(0x8a4a2a,'GLOSS',{a:.3}),Lg=fc(0x6a3420),P=(a,b,h=0)=>[x+a*cos(yaw)+b*sin(yaw),y+h,z-a*sin(yaw)+b*cos(yaw)];
+  m.blob(x,y+.022,z,.065,.022,.05,Br,1,.08,1); for(const e of [-1,1]){ for(let l=0;l<4;l++) m.tube(P(e*.045,(-.025+l*.016),.018),P(e*.1,(-.035+l*.02),.002),.005,3,Lg); const k=P(e*.05,.075,.02); m.tube(P(e*.03,.04,.02),k,.008,3,Lg); m.blob(k[0],k[1],k[2],.018,.012,.016,fc(0x2a2420),e+4,0,0); } };
+// the lobster tank: a glass tank of sea water on a steel stand, lobsters and a crab on the gravel, the air stone bubbling, a light in the hood
+FURN.shp_lobtank={w:1.2,d:.5,h:1.48,front:.45,col:[[0,0,.6,.25,1.48]],light:()=>[[0,.05,1.2,.24,'cool',1.3]],build(m,o,it,c){ const w=1.2,hw=w/2,hd=.25,r=rg(c),y0=.8,y1=1.36,yw=1.29,ix=hw-.02,iz=hd-.02,Fr=fc(0x1a1c1e,'GLOSS',{a:.3}),
+    Bk={c:[.3,.6,.64],m:MAT.GLOW,p:6},Sd=fc(0x2e6a72,'GLOSS',{a:.4});
+  // the stand: a steel cabinet with a door, a hand net hung on its side
+  m.box(0,0,0,hw,y0-.04,hd,fc(0x3a4048)); m.box(0,y0-.04,0,hw+.01,.04,hd+.01,FM.steel,0,63); m.box(0,.08,hd+.001,hw-.05,y0-.2,.002,fc(0x4a5260),0,1); m.box(hw-.12,.42,hd+.004,.012,.06,.004,FM.chrome,0,63);
+  m.tube([hw+.012,.25,.05],[hw+.012,.7,.05],.008,4,FM.steel); m.cyl(hw+.012,.18,.05,.06,.06,.012,10,fc(0x4f5d4c),false);
+  // inside: a lit back, sea-green ends, gravel, rocks, the hood's lamp
+  m.box(0,y0,-iz,ix,y1-y0,.004,Bk,0,1); for(const s of [-1,1]) m.box(s*ix,y0,0,.004,y1-y0,iz,Sd,0,s<0?4:8); m.box(0,y0,0,ix,.04,iz,fc(0xb8a888,'FLOOR',{p:8}),0,16);
+  for(let i=0;i<3;i++) m.blob(-ix+.15+i*.42,y0+.06,-iz+.06+r()*.05,.07+r()*.03,.05,.05,fc(0x5a5a58),i,.25,1);
+  m.box(0,y1,0,hw+.01,.12,hd+.01,Fr,0,1|2|4|8|16); m.box(0,y1,0,ix,.002,iz,{c:[.9,.97,1],m:MAT.GLOW,p:12},0,32);
+  // the lobsters, a crab, the bubbles
+  const L=[[-.38,.02,.4],[-.08,-.07,-.5],[.24,.05,2.6],[.4,-.08,1.7]]; for(const [x,z,a] of L) SHP.lobster(m,x,y0+.04,z,a+(r()-.5)*.4,.95+r()*.15); SHP.crab(m,.05,y0+.04,.1,r()*TAU);
+  m.cyl(ix-.08,y0+.04,-iz+.06,.025,.025,.03,8,fc(0x8a8a88)); for(let i=0;i<9;i++){ const t=i/9; m.blob(ix-.08+sin(i*2.1)*.015,y0+.1+t*(yw-y0-.12),-iz+.06+cos(i*1.7)*.012,.008+.006*t,.008+.006*t,.008+.006*t,fc(0xdff2f4,'GLOSS',{a:.9}),i,0,0); }
+  // the water line, the glass and its black edges
+  m.box(0,yw,0,ix,.002,iz,FM.clear,0,16); m.box(0,yw-.004,hd-.001,ix,.007,.001,fc(0xa8d8dc,'GLOSS',{a:.8}),0,1);
+  m.box(0,y0,hd-.003,hw-.012,y1-y0,.003,FM.clear,0,3); for(const s of [-1,1]) m.box(s*(hw-.003),y0,0,.003,y1-y0,hd-.012,FM.clear,0,12);
+  for(const s of [-1,1]){ m.box(s*(hw-.008),y0,hd-.008,.01,y1-y0,.01,Fr,0,63); m.box(s*(hw-.008),y0,-hd+.008,.01,y1-y0,.01,Fr,0,63); } m.box(0,y0,hd-.008,hw,.02,.01,Fr,0,63);
+  m.box(-hw+.2,y1+.02,hd+.012,.14,.07,.003,FM.white,0,1); m.box(-hw+.2,y1+.045,hd+.016,.11,.012,.001,fc(0x2f5a8a),0,1); } };
 // the filleting bench: steel, a chopping board with a fish half done, a knife, a sink with a tap, a bucket underneath
 FURN.shp_fillet={w:1.4,d:.65,h:1.1,front:.7,build(m,o,it,c){ const w=o.w||1.4,d=.65,S=FM.steel;
   m.box(0,.86,0,w/2,.04,d/2,S,0,63); legs4(m,w/2-.03,d/2-.03,.86,.025,S); m.box(0,.18,0,w/2-.04,.02,d/2-.04,S,0,63); m.box(0,.9,-d/2+.02,w/2,.18,.02,S,0,63);
@@ -1008,7 +1062,12 @@ FURN.shp_hookrail={w:1.2,d:.36,h:2.0,col:o=>[[0,0,(o.w||1.2)/2,.18,2.0]],build(m
     m.blob(x,y0-.04,R0*.2,R0*.5,.03,R0*.4,fc(0x5a3a3a),i,0,0); }); }};
 // an iced display out in the floor: a steel tray of crushed ice on a timber stand, whole fish, crabs and mussels on it, paper flags
 FURN.shp_icetable={w:1.6,d:.9,h:1.0,front:.45,build(m,o,it,c){ const w=o.w||1.6,d=o.d||.9,r=rg(c),Wd=fc(0x5a4a3a,'PLANK'),ice=FM.ice||fc(0xe8f0f2),n=max(2,floor(w/.3));
-  legs4(m,w/2-.06,d/2-.06,.78,.05,Wd); m.box(0,.2,0,w/2-.08,.02,d/2-.08,Wd,0,63); m.box(0,.78,0,w/2,.06,d/2,FM.steel,0,63); m.box(0,.84,0,w/2-.04,.05,d/2-.04,ice,0,31);
+  legs4(m,w/2-.06,d/2-.06,.78,.05,Wd); m.box(0,.2,0,w/2-.08,.02,d/2-.08,Wd,0,63); m.box(0,.78,0,w/2,.06,d/2,FM.steel,0,63);
+  // (o.empty: after hours the tray is scrubbed bare, a damp cloth folded on it and the paper flags stood in a jar)
+  if(o.empty){ m.box(0,.84,0,w/2-.04,.004,d/2-.04,fc(0x9aa4a8,'GLOSS',{a:.6}),0,63); m.box(w/4,.844,-d/6,.14,.012,.1,fc(0xf2efe6),.2,63); m.box(w/4,.856,-d/6,.12,.008,.09,fc(0xe4e0d4),.25,63);
+    m.cyl(-w/3,.844,d/6,.04,.04,.1,8,fc(0xd8e4e8,'GLOSS',{a:.5})); for(let i=0;i<4;i++){ const fx=-w/3+(i-1.5)*.03,fz=d/6+(i%2?.02:-.02); m.tube([-w/3+(i-1.5)*.008,.86,d/6],[fx,1.0,fz],.002,3,FM.white); m.box(fx+.02,.985,fz,.02,.012,.001,FM.paper,0,63); }
+    return; }
+  m.box(0,.84,0,w/2-.04,.05,d/2-.04,ice,0,31);
   for(let i=0;i<10;i++) m.blob(-w/2+.1+r()*(w-.2),.89,(r()-.5)*(d-.2),.05,.02,.05,ice,i,.3,0);
   for(let i=0;i<n;i++){ const x=-w/2+(i+.5)*w/n; for(const s of [-1,1]){ const k=(i*2+(s>0?1:0)+floor(r()*3))%6;
       if(k<4) SHP.fish(m,x,.89,s*d/4,.28+r()*.08,k); else if(k===4){ m.blob(x,.94,s*d/4,.08,.05,.07,fc(0xc8502a),i,.08,1); for(const e of [-1,1]) m.tube([x+e*.06,.93,s*d/4],[x+e*.13,.9,s*d/4+.04],.008,3,fc(0xc8502a)); }
@@ -1029,7 +1088,10 @@ SHP.SHOW.tins=(m,w,d,y,r)=>{ const n=max(1,floor(w/.55)); for(let p=0;p<n;p++){ 
 
 Object.assign(PEDLOOK,{
   // a white coat, a navy apron, wellies
-  shp_monger:()=>makeLook({hair:pick([0x2a2420,0x4a3a2a,0xa0522d,0x8d8d8a,0x1a1614],R),top:0xf2efe6,bot:pick([0x2e3440,0x3a3b3f],R),shoe:0x1e2a26,acc:pick([0x2f4a6a,0x23304a,0x3a5a7a],R),wear:['trouser','sleeve','jacket',pick(['cap','hairS','bun','hairL'],R)]}),
+  shp_monger:()=>makeLook({hair:pick([0x2a2420,0x4a3a2a,0xa0522d,0x8d8d8a,0x1a1614],R),top:0xf2efe6,bot:pick([0x2e3440,0x3a3b3f],R),shoe:0x1e2a26,acc:pick([0x2f4a6a,0x23304a,0x3a5a7a],R),wear:['trouser','sleeve','waist',pick(['cap','hairS','bun','hairL'],R)]}),
+  // (the fishmonger herself, a widow by her own account, and at Gull & Daughter the daughter, younger: long hair, since a bun reads as short hair face-on)
+  shp_mongerw:()=>makeLook({hair:pick([0x2a2420,0x4a3a2a,0xa0522d,0x8d8d8a,0xb8b2a8],R),top:0xf2efe6,bot:pick([0x2e3440,0x3a3b3f],R),shoe:0x1e2a26,acc:pick([0x2f4a6a,0x23304a,0x3a5a7a],R),wear:['trouser','sleeve','waist','hairL']}),
+  shp_mongerd:()=>makeLook({hair:pick([0x2a2420,0x4a3a2a,0xa0522d,0x1a1614,0xc9a35a],R),top:0xf2efe6,bot:pick([0x2e3440,0x3a3b3f],R),shoe:0x1e2a26,acc:pick([0x2f4a6a,0x23304a,0x3a5a7a],R),wear:['trouser','sleeve','waist','hairL']}),
 });
 Object.assign(SHP,{FISHSAY:{
   monger:['Caught this morning. The fish, I mean. I was caught years ago.','Ask me anything about fish. Except where they go at night. Nobody knows that.',
@@ -1056,17 +1118,22 @@ Object.assign(SHP,{FISHSAY:{
   tins:['Tins of sardines, pilchards, mackerel and anchovies, stacked like brickwork. One label just says “FISH (MIXED)”.','A tin with a smiling sardine on the label. Nothing inside the tin is smiling.','“TIN FISH CO. EST. 1921. FISH IN TINS SINCE BEFORE TINS WERE FASHIONABLE.”'],
   cold:['The cold room: boxes of fish on ice, a tuna hanging from a hook, your breath going up like a ghost.','It is very cold and very quiet in here. A monkfish on a hook stares at you as if you owe it money.','You stay in the cold until you can’t feel your nose. The fish can’t either. You have that in common.'],
   bench:['A board, a knife and a bucket of heads. The filleting bench has seen things.','Fish scales on everything, glittering like sequins after a very wet party.'],
-  shut:['The counter is bare steel and melting ice. The whole shop drips quietly, like a cave.','Shut. The fish have gone to bed on ice. The smell has stayed up.'],
+  shut:['The counter is scrubbed bare and the floor is still wet from the hose. The whole shop drips quietly, like a cave.','Shut. The fish have gone to bed on ice. The smell has stayed up.'],
+  fishEarly:['The ice is down and the first two mackerel are lying on it. The rest of the catch is still coming up from the boats in boxes.','Fresh crushed ice, still squeaking, and two fish laid out on it like a promise.'],
+  fishLate:['Two mackerel left on the ice, side by side, like the last guests at a party.','The ice is going to slush at the edges. The two fish nobody chose lie in it with great dignity.'],
+  bare:['Bare steel, scrubbed till it squeaks. The ice went down the drain at closing and the fish went into the cold room.','An empty counter behind its glass guard. One fish scale glitters on the steel like a dropped sequin.'],
+  scalesOff:['The scales stand empty, the needle at nought, waiting for the morning’s first mackerel.','You press the empty pan. The needle swings, thinks about it, and goes back to nought.'],
+  displayOff:['The display table is scrubbed bare, a damp cloth folded on the steel. The crabs spend the night in the cold room.','The paper flags stand in a jar on the empty table: “CRAB”, “MUSSELS”, “ASK”. Tomorrow they will be true again.'],
 }});
 SHP.fishMenu=c=>{ const tin=/TIN/i.test(c.name||''),F=SHP.FISHSAY; return VL.menu(c.name||'Fishmonger',SHP.cyc(c,tin?[...F.monger,...F.tinMonger]:F.monger),[
   VL.food('Smoked mackerel, in paper',5,15,'Still warm from the smoker. You eat it standing up, like a gull.'),VL.food('Pot of whelks',3,8,'Chewy, vinegary and character-building.'),
-  ...VL.goods([['Whole mackerel',3,'Caught this morning. Still looks surprised'],['Dressed crab',9,'Dressed for dinner, not by choice'],['A pound of prawns',8,'Pink, plentiful, faintly embarrassed'],['Monkfish tail',14,'Ugly, delicious, unapologetic'],
+  ...SHP.goods(SHP.GOT.fish,[['Whole mackerel',3,'Caught this morning. Still looks surprised'],['Dressed crab',9,'Dressed for dinner, not by choice'],['A pound of prawns',8,'Pink, plentiful, faintly embarrassed'],['Monkfish tail',14,'Ugly, delicious, unapologetic'],
     ...(tin?[['Tin of sardines',2,'Packed in oil, packed in tight, like the morning ferry'],['Tin with no label',1,'Fish, probably. A gamble, certainly']]:[['Sea bass, line-caught',11,'Caught by somebody very patient']])])]); };
 
 VEN.fishmonger={name:'Fishmonger',door:'the fishmonger’s',ex:.82,hours:VL.open(8,16),busy:VL.busy.shop,build(c){
   const T=SHP.tod(c,8,16),E=SHP.ends(c),S=SHP.FISHSAY,{W,D}=c,lit=T.lit,far=E.sd,ss=['left','right'],nb=s=>!c.ext[s],tin=/TIN/i.test(c.name||'');
   const P=VL.shop(c,{door:E.sd,back:clamp(D*.26,2.4,3.4),front:{name:'fishmonger',floor:SHP.sp(c,[{c:0x8a4636,m:'FLOOR',p:4,a:.42},{c:0x45525c,m:'FLOOR',p:4,a:.42},{c:0x7a3e32,m:'FLOOR',p:3,a:.42}],1),wall:SHP.sp(c,['teal','sky','green','mint','teal'],2),ceil:0xe2e8e6,light:{kind:'tube',col:'cool',k:1.3*lit,n:SHP.lgrid(W,D*.7,3.0)}},
-    backRoom:{name:'cold room',floor:'wet',wall:'white',light:{kind:'tube',col:'cold',k:T.day?1.3:.25}}}),F=P.front,R=c.R(F);
+    wcRoom:{light:{kind:'bulb',col:'soft',k:T.day?1.1:.1,n:[1,1]}},backRoom:{name:'cold room',floor:'wet',wall:'white',light:{kind:'tube',col:'cold',k:T.day?1.3:.1}}}),F=P.front,R=c.R(F);
   // the iced counter across the back with the scales at one end; low shelves of jars (or tins) and the chalkboard behind
   const counter=SHP.across(c,F,E.sd,{kind:'shp_icecounter',max:W>=7?4.6:W>=5.2?3.8:3.2,min:1.4,back:1.15,d:.9,scales:true,empty:T.open?0:T.night?2:1}),cz=counter?counter.z+.45:R.z0+.2;
   c.along('shelf',F,'back',{gap:.05,max:3},{w:1.2,h:1.05,d:.4,n:2,goods:tin?'cans':'jars',col:FM.white});
@@ -1075,24 +1142,26 @@ VEN.fishmonger={name:'Fishmonger',door:'the fishmonger’s',ex:.82,hours:VL.open
   const wins=SHP.windows(c,F,tin?'tins':'fish',2,{cloth:0x2f5a8a,col:0x2f4a6a}),z0=cz+.7,zf=R.z1-.9,side=ss.filter(nb),walls=[];
   const at=fs=>side.flatMap(s=>fs.map(f=>SHP.sf(s,f)));
   let bench=SHP.wallAny(c,'shp_fillet',F,at([.72,.64,.56]));
-  const tank=tin?null:SHP.wallAny(c,'fishtank',F,at([.42,.32,.52]));
+  const tank=tin?null:SHP.wallAny(c,'shp_lobtank',F,at([.42,.32,.52]));
   const smoked=SHP.wallAny(c,'display',F,at([.3,.45,.2,.55]),{goods:'fish',col:FM.white,w:1.2});
   for(const s of ss) walls.push(...SHP.alongZ(c,'shelf',F,s,z0,zf,{gap:.1,max:tin?4:2},nb(s)?{w:1.1,h:1.8,d:.4,goods:'cans',col:tin?FM.white:FM.steel}:{w:1.1,h:.95,d:.4,n:2,goods:'cans',col:FM.white}));
   // a wide shop: an iced display out in the floor between the door and the counter (two in a very wide one)
-  const ices=[]; if(W>=6.0){ const k=W>=8.6?2:1; for(let i=0;i<k;i++){ const it=VL.mid(c,'shp_icetable',F,0,{w:min(1.8,W*.22),dx:k>1?(i-.5)*W*.38:0,dz:.5}); if(it) ices.push(it); } }
+  const ices=[]; if(W>=6.0){ const k=W>=8.6?2:1; for(let i=0;i<k;i++){ const it=VL.mid(c,'shp_icetable',F,0,{w:min(1.8,W*.22),dx:k>1?(i-.5)*W*.38:0,dz:.5,empty:!T.open}); if(it) ices.push(it); } }
   // the floor in front of the counter is wet, and says so
   let sign=null; if(counter){ for(const [dx,dz] of [[.25,1.0],[-.25,1.0],[.25,1.2],[-.25,1.2],[.6,1.1],[-.6,1.1]]){ const [x,z]=c.at(counter,(counter.o.w/2)*Math.sign(dx)-dx,.45+dz); sign=c.tryPut('shp_wetsign',x,z,counter.yaw+c.rr(-.4,.4),{opt:true}); if(sign) break; }
     for(let i=0;i<3;i++){ const [x,z]=c.at(counter,c.rr(-counter.o.w/2+.3,counter.o.w/2-.3),.45+c.rr(.4,1.3)); if(c.roomAt(x,z)) c.put('shp_puddle',x,z,c.rr(-PI,PI),{w:c.rr(.5,1.0),d:c.rr(.35,.6)}); } }
   // things to press E at
-  if(counter){ SHP.lookAt(c,counter,'Look at the fish',S.fish,{d:.45}); if(counter.o.w>=1.5) VL.look(c,...c.at(counter,counter.o.w/2-.21,.45+.45),'Weigh a fish',S.scales,{it:counter,r:1.1,sfx:'click'}); }
+  // (what is on the counter goes with the hour: the catch while open, two fish on fresh ice or slush either side of it, bare steel after dark)
+  if(counter){ SHP.lookAt(c,counter,T.night?'Look at the counter':'Look at the fish',T.open?S.fish:T.night?S.bare:T.early?S.fishEarly:S.fishLate,{d:.45});
+    if(counter.o.w>=1.5) VL.look(c,...c.at(counter,counter.o.w/2-.21,.45+.45),T.night?'Look at the scales':'Weigh a fish',T.night?S.scalesOff:S.scales,{it:counter,r:1.1,sfx:'click'}); }
   if(sign) SHP.lookAt(c,sign,'Read the sign',S.sign,{d:.3});
   if(tank) SHP.lookAt(c,tank,'Look at the lobsters',S.tank,{d:.4});
-  if(ices[0]) SHP.lookAt(c,ices[0],'Look at the crabs',S.display,{d:.4});
+  if(ices[0]) SHP.lookAt(c,ices[0],T.open?'Look at the crabs':'Look at the display table',T.open?S.display:S.displayOff,{d:.4});
   if(board) SHP.lookAt(c,board,'Read the chalkboard',S.board,{d:1.25});
   if(tin&&walls[0]) SHP.lookAt(c,walls[0],'Look at the tins',S.tins,{d:.45});
   if(T.night) SHP.shutLook(c,wins,counter,S.shut);
   // people: the fishmonger behind the ice, the daughter at the bench, a queue
-  const menu=SHP.fishMenu(c),mg={role:'Fishmonger',dress:'shp_monger'},fl={role:tin?'Filleter':'Daughter',dress:'shp_monger',lines:tin?S.filleter:S.daughter};
+  const menu=SHP.fishMenu(c),mg={role:'Fishmonger',dress:'shp_mongerw'},fl={role:tin?'Filleter':'Daughter',dress:tin?'shp_monger':'shp_mongerd',lines:tin?S.filleter:S.daughter};
   // the cold room: big fish on hooks, boxes of fish on ice, steel shelves; the bench goes here if the shop had no wall for it
   let cold=null; if(P.back!==null){ const B=P.back; if(!bench) bench=VL.wall(c,'shp_fillet',B,['back','left','right'],{},[.5,.3,.7]);
     const hook=VL.wall(c,'shp_hookrail',B,['back','left','right'],{},[.3,.7,.5]),fbox=[]; for(const s of ['left','right','back']) fbox.push(...c.along('shp_fishbox',B,s,{gap:.15,max:2},i=>({n:2+((i+ihash(c.seed,9))%2)})));
@@ -1150,12 +1219,25 @@ FURN.shp_poster={w:.46,d:.02,h:.64,col:false,build(m,o,it,c){ const w=o.w||.46,h
   else if(k===2){ for(let i=0;i<3;i++) for(let j=0;j<4;j++) m.box(-w*.3+j*w*.2,.12+i*.09+(j%2)*.02,z,w*.1,.02,.001,fg,0,1); }
   else { SHP.disc(m,0,h*.28,z,w*.16,10,fg,'z',1); m.box(0,h*.28,z,.015,h*.35,.001,fg,0,1); }
   m.box(0,.03,z,w/2-.06,.025,.001,fg,0,1); }};
+// the rarities case: a glass-fronted cabinet of first pressings on little stands, a gold disc in a frame, a signed photograph; locked, a key in the till
+FURN.shp_rarecase={w:1.0,d:.42,h:1.95,front:.45,col:o=>[[0,0,(o.w||1)/2,.21,1.95]],light:()=>[[0,.05,1.75,.3,'warm',1.1]],build(m,o,it,c){ const w=o.w||1.0,hw=w/2,hd=.21,r=rg(c),W=fc(o.col||0x2a2420,'PLANK'),In=fc(0x4a2030,'CARPET'),y0=.7,y1=1.86,e=.03;
+  m.box(0,0,0,hw,y0,hd,W); m.box(0,.08,hd+.001,hw-.05,y0-.16,.002,fc(mulc(W.c,1.25),'PLANK'),0,1); m.box(0,y1,0,hw,1.95-y1,hd,W,0,63);
+  for(const s of [-1,1]){ m.box(s*(hw-e/2),y0,0,e/2,y1-y0,hd,W,0,1|2|16|(s<0?8:4)); m.box(s*(hw-e-.001),y0,0,.001,y1-y0,hd-.01,In,0,s<0?4:8); }
+  m.box(0,y0,-hd+.012,hw-e,y1-y0,.001,In,0,1); m.box(0,y1-.001,0,hw-e,.001,hd-.01,In,0,32);
+  // two shelves, two sleeves on stands each level; a gold disc at the top
+  const L=[y0+.012,y0+.4,y0+.79]; for(const y of L.slice(1)) m.box(0,y-.012,0,hw-e-.002,.012,hd-.02,W,0,17);
+  for(let k=0;k<2;k++){ const y=L[k]; for(const x of [-hw*.45,hw*.45]){ SHP.cover(m,x,y+.035,-hd+.09,r,1,.14); m.box(x,y,-hd+.12,.06,.035,.03,FM.dark,0,63); m.box(x+.1,y,-hd+.17,.03,.002,.02,FM.paper,.3,16); } }
+  { const y=L[2]+.02,x=-hw*.3; m.box(x,y,-hd+.03,.13,.3,.012,fc(0x2a2420),0,63); m.box(x,y+.02,-hd+.043,.11,.26,.001,fc(0x1a1a1c),0,1); SHP.disc(m,x,y+.15,-hd+.045,.085,16,{c:[1,.84,.4],m:MAT.GLOW,p:40},'z',1); SHP.disc(m,x,y+.15,-hd+.046,.025,10,fc(0xc2452a),'z',1);
+    m.box(hw*.42,y,-hd+.05,.09,.22,.006,fc(0xf2efe6),-.15,63); m.box(hw*.42,y+.03,-hd+.057,.07,.15,.001,fc(0x6a6a6a),-.15,1); m.tube([hw*.36,y+.06,-hd+.06],[hw*.48,y+.1,-hd+.06],.002,3,FM.dark); }
+  // the glass door in its frame, a little brass lock
+  m.box(0,y0,hd-.004,hw-e,y1-y0,.003,FM.clear,0,3); m.box(0,y0,hd-.012,hw,.03,.012,W,0,63); m.box(0,y1-.03,hd-.012,hw,.03,.012,W,0,63); m.box(0,y0,hd-.012,.012,y1-y0,.012,W,0,63);
+  m.box(.04,1.2,hd+.002,.012,.03,.004,FM.brass,0,63); } };
 // the record shop's window: sleeves on stands facing the street, a turntable among them
 SHP.SHOW.records=(m,w,d,y,r)=>{ const n=max(2,floor(w/.38)); for(let i=0;i<n;i++){ const x=-w/2+w*(i+.5)/n; SHP.cover(m,x,y+.02,-.04,r,-1); m.box(x,y,.06,.012,.2,.06,FM.dark,.0,63); } };
 
 Object.assign(PEDLOOK,{
   // a band T-shirt from a band nobody else has heard of, a denim jacket
-  shp_vinyl:()=>makeLook({hair:pick([0x1a1614,0x2a2420,0x8d8d8a,0xa0522d,0x4a3a2a],R),top:pick([0x1a1a1c,0x2b2b2d,0x5a2a3a],R),bot:pick([0x2b2b2d,0x3f5568],R),shoe:pick([0x1a1614,0xe9e2d4],R),acc:pick([0x3f5568,0x2a2a2e,0x5a4a3a],R),wear:['trouser','sleeve','jacket',pick(['hairL','beanie','hairS','bun'],R)]}),
+  shp_vinyl:()=>makeLook({hair:pick([0x1a1614,0x2a2420,0x8d8d8a,0xa0522d,0x4a3a2a],R),top:pick([0x1a1a1c,0x2b2b2d,0x5a2a3a],R),bot:pick([0x2b2b2d,0x3f5568],R),shoe:pick([0x1a1614,0xe9e2d4],R),acc:pick([0x3f5568,0x2a2a2e,0x5a4a3a],R),wear:['trouser','sleeve','waist',pick(['beanie','hairS','cap'],R)]}),   // (the owner is 'he' in the shop's lines)
 });
 Object.assign(SHP,{RECSAY:{
   owner:['If it’s in the charts, we haven’t got it. If it’s good, we’ve got two.','That’s a first pressing. You can tell by the crackle. Some of the crackle is the record. Some of it is me.',
@@ -1178,13 +1260,15 @@ Object.assign(SHP,{RECSAY:{
   playing:[()=>{ SHP.phrase([57,60,64,62,60],.45); return 'On the counter, something with a trumpet, turned down low enough to talk over and not low enough to ignore.'; },
     'The owner flips the record without looking, like a man turning a pancake he has turned ten thousand times.','A sleeve propped by the turntable: “NOW PLAYING”. It has said that since 1988.'],
   posters:['Gig posters: “THE BASALT FIVE: ONE NIGHT ONLY (AGAIN)”, “BRASS BAND VERSUS FOGHORN”, “SILENT DISCO (NO HEADPHONES)”.','“THE LAVA LAMPS: FAREWELL TOUR 1987, 1991, 1996, 2004”.','A poster for a band called Pumice. Their logo floats.'],
+  rare:['The rarities, behind glass. A first pressing of the Basalt Five with the label misprinted THE BASALT FIVF. Two hundred pounds. The F is the point.','A gold disc for “Whale Song”, presented to the whales. Nobody could find the whales to give it to them.',
+    'A signed photograph of a trumpeter, inscribed “To the shop: sorry about the window. Both windows.”','Three test pressings with handwritten labels: “TOO LOUD”, “TOO QUIET” and “OK FINE”. The middle one is the one people want.'],
   crates:['Boxes of records from a loft clearance. They smell of loft. Some of them sound of loft.','A box marked “TO CLEAN”, a box marked “CLEANED”, and a much larger box marked “GIVE UP”.'],
   request:['He drops the needle. Something warm and crackly fills the shop, and three people stop flicking at once.','He plays you a song about a lighthouse. Somebody by the door has to step outside for a minute.','He plays you the B-side. It is better than the A-side. He knew it would be.'],
   recommend:['“If you liked that, you’ll hate this. Take it. Trust me.”','“The Basalt Five, second album. Not the first. Never the first.”','“Anything on the green label. Anything. Close your eyes and pick.”','“Whale Song, the remaster. The whales are less shrill.”'],
   shut:['The shop is dark. Ten thousand records in their sleeves, all silent at once.','Shut. The needle is up and the shop is holding its breath.'],
 }});
 SHP.recMenu=c=>VL.menu(c.name||'Record shop',SHP.cyc(c,SHP.RECSAY.owner),[
-  ...VL.goods([['Fumarole FM’s Greatest Static, Vol. 2',8,'Volume 1 is unlistenable. This one is merely difficult'],['The Basalt Five: Live at the Damp Cellar',12,'The sleeve is warped. So is the band'],['Whale Song (Remastered)',9,'The whales sound better. They always did'],
+  ...SHP.goods(SHP.GOT.records,[['Fumarole FM’s Greatest Static, Vol. 2',8,'Volume 1 is unlistenable. This one is merely difficult'],['The Basalt Five: Live at the Damp Cellar',12,'The sleeve is warped. So is the band'],['Whale Song (Remastered)',9,'The whales sound better. They always did'],
     ['Songs for Lonely Lighthouse Keepers',7,'And one for the lighthouse'],['Bargain bin record',1,'Accordion, almost certainly'],['Record cleaning cloth',3,'Lint-free, like the owner’s jokes']]),
   VL.buy('Ask him to play something',1,'One side, his choice. No requests for the brass band',()=>{ SHP.phrase([67,71,74,72,71,67,69],.38); return pick(SHP.RECSAY.request,R); }),
   VL.free('Ask for a recommendation','He’ll tell you. At length',()=>pick(SHP.RECSAY.recommend,R))]);
@@ -1192,7 +1276,7 @@ SHP.recMenu=c=>VL.menu(c.name||'Record shop',SHP.cyc(c,SHP.RECSAY.owner),[
 VEN.records={name:'Record shop',door:'the record shop',ex:.84,hours:VL.open(11,19),busy:VL.busy.shop,build(c){
   const T=SHP.tod(c,11,19),E=SHP.ends(c),S=SHP.RECSAY,{W,D}=c,lit=T.lit,far=E.sd,ss=['left','right'],nb=s=>!c.ext[s],side=ss.filter(nb),rk=0x2a2420;
   const P=VL.shop(c,{door:E.sd,back:clamp(D*.26,2.4,3.4),front:{name:'record shop',floor:SHP.sp(c,['checker','dark','lino','plank'],1),wall:SHP.sp(c,['oxblood','slate','teal','plum','navy'],2),light:{kind:'spot',col:'warm',k:1.4*lit,n:SHP.lgrid(W,D*.7,2.8)}},
-    backRoom:{name:'stockroom',floor:'lino',wall:'grey',light:{kind:'tube',col:'neutral',k:T.day?1.2:.2}}}),F=P.front,R=c.R(F);
+    wcRoom:{light:{kind:'bulb',col:'soft',k:T.day?1.1:.1,n:[1,1]}},backRoom:{name:'stockroom',floor:'lino',wall:'grey',light:{kind:'tube',col:'neutral',k:T.day?1.2:.1}}}),F=P.front,R=c.R(F);
   // the counter across the back with the shop's turntable on it; racks of records behind, sleeves face out above them
   const counter=SHP.across(c,F,E.sd,{max:2.6,min:1.2,back:1.15,col:0x1a1a1c,top:FM.dark,till:true,stuff:false}),cz=counter?counter.z+.3:R.z0+.2;
   let tt=null; if(counter){ const [x,z]=c.at(counter,-(counter.o.w/2-.35),0); tt=c.put('shp_turntable',x,z,counter.yaw,{y:1.02}); }
@@ -1200,6 +1284,8 @@ VEN.records={name:'Record shop',door:'the record shop',ex:.84,hours:VL.open(11,1
   // the window; the listening booth against a solid wall; racks down the walls (low under side windows), sleeves above them
   const wins=SHP.windows(c,F,'records',2,{cloth:0x1a1a1c,col:0x2a2420}),z0=cz+.7,zf=R.z1-.8,walls=[];
   const booth=SHP.wallAny(c,'shp_listen',F,side.flatMap(s=>[.5,.38,.62,.28,.72].map(f=>SHP.sf(s,f))))||VL.corners(c,'shp_listen',F,{},['lf','rf']);
+  // the rarities case near the counter, on a solid wall
+  const rare=SHP.wallAny(c,'shp_rarecase',F,side.flatMap(s=>[.74,.66,.82,.56].map(f=>SHP.sf(s,f))));
   // no room for a booth: a pair of headphones on the counter beside the shop's own deck, for trying a record there
   let post=false; if(!booth&&counter&&counter.o.w>=1.8){ const [x,z]=c.at(counter,-(counter.o.w/2-.85),.05); c.put('shp_phones',x,z,counter.yaw+PI,{y:1.02}); post=true; }
   for(const s of ss) walls.push(...SHP.alongZ(c,'shelf',F,s,z0,zf,{gap:.06,max:6},nb(s)?{w:1.2,h:1.5,d:.4,n:4,goods:'records',col:rk}:{w:1.2,h:.9,d:.4,n:2,goods:'records',col:rk}));
@@ -1217,6 +1303,7 @@ VEN.records={name:'Record shop',door:'the record shop',ex:.84,hours:VL.open(11,1
   else if(post) VL.look(c,...c.at(counter,-(counter.o.w/2-.95),.75),'Put on the headphones',S.listen,{it:counter,r:1.1});
   if(tt&&counter&&T.open){ const [x,z]=c.at(counter,-(counter.o.w/2-.35),.75); VL.look(c,x,z,'Listen to what’s playing',S.playing,{it:counter,r:1.1}); }
   if(posters.length) SHP.lookAt(c,posters[0],'Read the posters',S.posters,{d:.6});
+  if(rare) SHP.lookAt(c,rare,'Look at the rarities',S.rare,{d:.45});
   if(T.night) SHP.shutLook(c,wins,counter,S.shut);
   // people: the owner behind the counter, people flicking through the bins, someone in the booth with the headphones on
   const menu=SHP.recMenu(c),ow={role:'Owner',dress:'shp_vinyl'};
@@ -1290,7 +1377,7 @@ SHP.SHOW.lanterns=(m,w,d,y,r,o)=>{ const n=max(2,floor(w/.34)),pal=SHP.LANC[(o.p
 
 Object.assign(PEDLOOK,{
   // a dark smock, sleeves rolled, paper dust
-  shp_folder:()=>makeLook({hair:pick([0x1a1614,0x2a2420,0x8d8d8a,0x4a3a2a],R),top:pick([0xf2efe6,0xe6e1d6,0xc9b99a],R),bot:pick([0x2b2b2d,0x3a3b3f,0x4a4136],R),shoe:0x1a1614,acc:pick([0x3a2418,0x2a2a3a,0x6a2a22,0x2f4a3a],R),wear:['trouser','sleeve','jacket',pick(['bun','hairS','hairL'],R)]}),
+  shp_folder:()=>makeLook({hair:pick([0x1a1614,0x2a2420,0x8d8d8a,0x4a3a2a],R),top:pick([0xf2efe6,0xe6e1d6,0xc9b99a],R),bot:pick([0x2b2b2d,0x3a3b3f,0x4a4136],R),shoe:0x1a1614,acc:pick([0x3a2418,0x2a2a3a,0x6a2a22,0x2f4a3a],R),wear:[R()<.5?'skirt':'trouser','sleeve','waist','hairL']}),   // (the lantern maker is 'she' in the shop's lines; a bun reads as short hair face-on)
 });
 Object.assign(SHP,{LANSAY:{
   owner:['Paper, bamboo, a bit of glue and a lot of patience. Mostly patience. The glue is cheap.','Every lantern in here was folded by hand. Some by mine. Some by my mother’s, and she’s stricter.',
@@ -1315,13 +1402,13 @@ Object.assign(SHP,{LANSAY:{
   shut:['In the dark the lanterns hang unlit and pale, like a crowd of moons that have taken the night off.','Shut. One lantern still glows by the till, left on for the cat. There is no cat.'],
 }});
 SHP.lanMenu=c=>VL.menu(c.name||'Lantern shop',SHP.cyc(c,SHP.LANSAY.owner),[
-  ...VL.goods([['Round red lantern',6,'For luck. Luck not included'],['Fish lantern',12,'Swims in the dark. Doesn’t need feeding'],['Paper fan with the volcano on it',3,'Smoking politely'],['Box of tealights',2,'Twelve little moons, for outside only'],['Lantern kit',8,'Paper, bamboo, glue and the start of a long evening']]),
+  ...SHP.goods(SHP.GOT.lanterns,[['Round red lantern',6,'For luck. Luck not included'],['Fish lantern',12,'Swims in the dark. Doesn’t need feeding'],['Paper fan with the volcano on it',3,'Smoking politely'],['Box of tealights',2,'Twelve little moons, for outside only'],['Lantern kit',8,'Paper, bamboo, glue and the start of a long evening']]),
   VL.buy('A paper fortune',1,'She folds it, you pick a colour and a number',()=>pick(SHP.LANSAY.fortune,R))]);
 
 VEN.lanterns={name:'Lantern shop',door:'the lantern shop',ex:.8,hours:VL.open(10,19),busy:VL.busy.shop,build(c){
   const T=SHP.tod(c,10,19),E=SHP.ends(c),S=SHP.LANSAY,{W,D}=c,far=E.sd,ss=['left','right'],nb=s=>!c.ext[s],side=ss.filter(nb),L=T.open||T.early||T.late,pi=ihash(c.seed,13)%3,pal=SHP.LANC[pi];
-  const P=VL.shop(c,{door:E.sd,back:clamp(D*.26,2.4,3.4),front:{name:'lantern shop',floor:SHP.sp(c,['dark','oak','plank'],1),wall:SHP.sp(c,['oxblood','navy','plum','green','slate'],2),light:{kind:'pendant',col:'warm',k:T.open?.45:L?.3:.12,shade:0x2a1a14,n:SHP.lgrid(W,D*.7,3.4)}},
-    backRoom:{name:'folding room',floor:'plank',wall:'cream',light:{kind:'bulb',col:'warm',k:T.day?1.2:.2}}}),F=P.front,R=c.R(F);
+  const P=VL.shop(c,{door:E.sd,back:clamp(D*.26,2.4,3.4),front:{name:'lantern shop',floor:SHP.sp(c,['dark','oak','plank'],1),wall:SHP.sp(c,['oxblood','navy','plum','green','slate'],2),light:{kind:'pendant',col:'warm',k:T.open?.55:L?.3:.12,shade:0x2a1a14,n:SHP.lgrid(W,D*.7,3.4)}},
+    wcRoom:{light:{kind:'bulb',col:'soft',k:T.day?1.1:.1,n:[1,1]}},backRoom:{name:'folding room',floor:'plank',wall:'cream',light:{kind:'bulb',col:'warm',k:T.day?1.2:.1}}}),F=P.front,R=c.R(F);
   // the counter across the back, a lantern lit by the till; paper in pigeonholes behind it, fans above
   const counter=SHP.across(c,F,E.sd,{max:2.4,min:1.1,back:1.1,col:0x6a2a22,top:FM.dark,till:true,stuff:false}),cz=counter?counter.z+.3:R.z0+.2;
   if(counter){ const [x,z]=c.at(counter,-(counter.o.w/2-.3),0); c.put('shp_lantern',x,z,0,{y:1.02,stand:true,k:3,col:pal[0],glow:true,lit:true,lk:.25,s:.75}); }

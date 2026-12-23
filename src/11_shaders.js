@@ -279,7 +279,7 @@ const FS_FX = G_HEAD+`in vec2 vT; in vec3 vP; in vec4 vC; uniform vec4 uCol; uni
 void main(){ float a=uCol.a; vec3 c=uCol.rgb;
   if(uMode==0){ float v=vT.y; a*=pow(clamp(1.-v,0.,1.),1.6)*(.55+.45*sin(v*26.-uCam.w*4.)); oC=vec4(c*a,0.); }
   else if(uMode==1){ a*=pow(max(1.-vT.y,0.),2.2); oC=vec4(c*a,0.); }
-  else if(uMode==2){ oC=vec4(c*a*(.75+.25*vC.r),a); }
+  else if(uMode==2){ vec3 n=normalize(cross(dFdx(vP),dFdy(vP))),V=normalize(uCam.xyz-vP); float f=pow(1.-abs(dot(n,V)),4.); a=min(.55,a*(1.+3.5*f)); c*=1.+.4*f; oC=vec4(c*a*(.75+.25*vC.r),a); }
   else { vec2 q=vT*2.-1.; float r=length(q); a*=smoothstep(1.,.2,r); oC=vec4(c*a,uMode==3?a:0.); } }`;
 const VS_SKID = G_HEAD+`layout(location=0) in vec4 aP; out float vA; out vec3 vP; void main(){ vP=aP.xyz; vA=aP.w; gl_Position=uVP*vec4(aP.xyz,1.); gl_Position.z-=6e-5*gl_Position.w; }`;
 const FS_SKID = G_HEAD+`in float vA; in vec3 vP; layout(location=0) out vec4 oC; void main(){ float d=length(uCam.xyz-vP); oC=vec4(vec3(.004),clamp(vA,0.,1.)*.62*smoothstep(150.,60.,d)); }`;
