@@ -260,7 +260,8 @@ class Ctx{
   exits(){ for(const d of this.doors) this.use(d.lx,this.z1-.5,{label:'Go outside',r:1.25,exit:true,act:()=>INT.exit(d)}); }
   // where you can walk to from the ways in (street doors, stairs, lifts): a walk grid and its reach (done for you after the recipe)
   reachAll(){ const g=this.walkGrid(),R=new Uint8Array(g.nx*g.nz),seeds=this.doors.map(d=>[d.lx,this.z1-.85]);
-    for(const u of this.uses) if(u.exit||u.tag==='dn'||u.tag==='up'||u.tag==='lift') seeds.push([u.x,u.z]); if(!seeds.length) seeds.push([this.cx,this.cz]);
+    // (with a street door only from the door: stairs you can't walk to are cut off, whatever could be reached from them)
+    if(!this.doors.length) for(const u of this.uses) if(u.exit||u.tag==='dn'||u.tag==='up'||u.tag==='lift') seeds.push([u.x,u.z]); if(!seeds.length) seeds.push([this.cx,this.cz]);
     for(const s of seeds){ const r=g.reach(s[0],s[1]); if(r) for(let k=0;k<R.length;k++) if(r[k]) R[k]=1; } return {g,R}; }
   // what you should be able to get to but cannot, from a reach (see reachAll): [x,z] of each such use, person or seat
   lost(g,R){ const L=[]; for(const u of this.uses){ if(u.seat){ if(g.dist(R,u.x,u.z,1.9)==null) L.push([u.x,u.z]); continue; } const r=u.exit?.9:max(.5,(u.r||1.25)-.15); if(!g.near(R,u.x,u.z,r)) L.push([u.x,u.z]); }
@@ -304,6 +305,17 @@ class Ctx{
       if(!S) for(let m=2;m<=min(5,near.length)&&n<24;m++){ const r=without(near.slice(0,m)); if(r[1].length<L.length){ S=near.slice(0,m); W=r; break; } }
       if(S&&S.length>2) for(const it of [...S]){ const T=S.filter(x=>x!==it),r=without(T); if(r[1].length<=W[1].length){ S=T; W=r; } }
       if(S){ for(const it of S) this.take(it); q=W[0]; L=W[1]; } else stuck.add(key(P)); }
+    // a good part of the floor still cut off (a tank across the only aisle, a sofa across a narrow room): lift out the piece, or the
+    // two, standing between the floor you can walk and the floor you can't that gives the most back. Never one with somebody on it
+    for(let k=0;k<3&&L.length>=3&&q.R;k++){ const g=q.g,edge=it=>{ let a=0,b=0; for(const A of this.obbs(it)){ const c=abs(cos(A.yaw)),s=abs(sin(A.yaw)),ex=c*A.hx+s*A.hz+.5,ez=s*A.hx+c*A.hz+.5;
+          for(let z=A.z-ez;z<=A.z+ez+.01;z+=.2) for(let x=A.x-ex;x<=A.x+ex+.01;x+=.2){ const i=floor((x-g.X0)/g.S),j=floor((z-g.Z0)/g.S); if(i<0||j<0||i>=g.nx||j>=g.nz) continue; const m=j*g.nx+i; if(q.R[m]) a++; else if(g.ok[m]) b++; } } return a&&b; };
+      const cost=it=>(this.spare(it)?0:2)+this.uses.filter(u=>u.it===it).length+(it.kind==='sofa'||it.kind==='bed'?3:0),
+        C=this.items.filter(it=>!(it.y>.3)&&it.o.opt!==false&&!it.o.nocol&&!(it.taken&&it.taken.size)&&!this.npcs.some(p=>len2(p.x-it.x,p.z-it.z)<.3)&&!this.uses.some(u=>u.it===it&&u.tag)&&edge(it)).sort((a,b)=>cost(a)-cost(b)).slice(0,14);
+      let S=null,W=null,bs=0; const tryS=T=>{ const r=without(T),v=(L.length-r[1].length)-.6*T.reduce((n,it)=>n+cost(it),0); if(L.length-r[1].length>=2&&(!S||v>bs)){ S=T; W=r; bs=v; } };
+      // (a table goes with its chairs)
+      const grp=it=>/table/.test(it.kind)&&it.kind!=='coffeetable'?[it,...this.items.filter(q=>q!==it&&/^(dining|chair|stool)/.test(q.kind)&&len2(q.x-it.x,q.z-it.z)<(it.o.w||it.F.w||1)/2+.75)]:[it],free=T=>!T.some(q=>q.taken&&q.taken.size);
+      for(const it of C){ const T=grp(it); if(free(T)) tryS(T); } if(!S) for(let i=0;i<C.length;i++) for(let j=i+1;j<C.length;j++) if(len2(C[i].x-C[j].x,C[i].z-C[j].z)<3) tryS([C[i],C[j]]);
+      if(!S) break; for(const it of S) this.take(it); q=this.reachAll(); L=this.lost(q.g,q.R); }
     for(const u of [...this.uses]){ if(!u.seat) continue; const d=q.g.dist(q.R,u.x,u.z,1.9); if(d==null){ this.uses.splice(this.uses.indexOf(u),1); this.unseat.push(u); } else if(d>.7) u.r=max(u.r||1.15,d+.42); } this.walk=q; }
   // where to stand and which way to look on arriving near x,z (up the stairs, out of the lift): the spot close by with the
   // longest clear view into the floor and room behind for the camera, so nobody arrives with their nose to a wall
