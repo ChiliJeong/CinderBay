@@ -255,7 +255,7 @@ h1 span{display:block}h1 span+span{margin-left:.62em;color:var(--sulfur)}
 #phone .app em{position:absolute;right:2px;top:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#ff3b30;font:700 13px/22px system-ui,sans-serif;text-align:center;font-style:normal}
 #phone .dock{margin-top:auto;padding:14px 12px;border-radius:30px;background:#ffffff26;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 #phone .dock .grid{gap:0}
-.ic-msg{background:linear-gradient(#5aa2ff,#2a6fe6)}.ic-tel{background:linear-gradient(#5fe07a,#26b24a)}.ic-fern{background:#14a44f}.ic-shoal{background:linear-gradient(135deg,#19b3a6,#3a7bd5 55%,#ff7a59)}
+.ic-msg{background:linear-gradient(#5aa2ff,#2a6fe6)}.ic-tel{background:linear-gradient(#5fe07a,#26b24a)}.ic-greb{background:#14a44f}.ic-shoal{background:linear-gradient(135deg,#19b3a6,#3a7bd5 55%,#ff7a59)}
 .ic-cam{background:linear-gradient(#e9ecef,#aeb5bb)}.ic-fm{background:linear-gradient(#2f6f73,#17343a)}
 
 /* messages */
@@ -332,8 +332,8 @@ h1 span{display:block}h1 span+span{margin-left:.62em;color:var(--sulfur)}
 #phone .newp{padding:6px 16px 16px;display:flex;flex-direction:column;gap:12px}
 #phone .newp .pic{border-radius:14px}
 
-/* Fern */
-#phone .fern{flex:1;min-height:0;display:flex;flex-direction:column;background:#f4f5f2}
+/* Greb */
+#phone .greb{flex:1;min-height:0;display:flex;flex-direction:column;background:#f4f5f2}
 #phone .f-head{flex:none;padding:2px 16px 14px;background:var(--g);color:#fff;margin-top:-44px;padding-top:52px}
 #phone .f-head .logo{display:flex;align-items:center;gap:6px;font:800 24px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.02em}
 #phone .f-head .logo svg{width:28px;height:28px;fill:#fff}
@@ -1864,10 +1864,10 @@ function mySigns(g){
     for(let i=0;i<14;i++){ g.fillStyle=i%2?'#d8241c':'#f2f2f2'; g.beginPath(); g.arc(24+(i*67)%208,22+(i*41)%100,4,0,TAU); g.fill(); } box(8,8,74,20,'rgba(10,20,40,.85)'); txt('2 - 1',`700 16px ${LAT}`,'#fff',45,19); });
   ['茶室','金铺','药材','布庄','酒家','饼家','福','当铺'].forEach((t,i)=>cell('ban'+i,1024+i*64,1280,64,256,(w,h)=>{ box(0,0,w,h,'#b3171a'); frame(4,4,w-8,h-8,'#e8b443',3); const c=[...t]; c.forEach((ch,k)=>txt(ch,`900 ${c.length===1?54:46}px ${CJK}`,'#f6c95c',w/2,h/2+(k-(c.length-1)/2)*60,56)); }));
   cell('kembar',0,1384,512,96,(w,h)=>{ box(0,0,w,h,'#d9dde1'); frame(5,5,w-10,h-10,'#7d858c',3); txt('TWIN TOWERS',`800 52px ${LAT}`,'#2a3038',w/2,50,470); });
-  // Fern's cabs (91_phone.js). The door decal is a mask, white where the lettering goes: the car's shader lays it over the paint.
+  // Greb's cabs (91_phone.js). The door decal is a mask, white where the lettering goes: the car's shader lays it over the paint.
   const rr=(x,y,w,h,r)=>{ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); };
-  cell('fernSide',...FERN.cell.side,(w,h)=>{ box(0,0,w,h,'#000'); g.fillStyle='#fff'; rr(10,14,132,132,30); g.fill(); fernLeaf(g,76,80,112,'#000'); txt('FERN',`800 158px ${LAT}`,'#fff',312,86,300); });
-  cell('fernRoof',...FERN.cell.roof,(w,h)=>{ box(0,0,w,h,FERN.css); frame(2,2,w-4,h-4,'rgba(255,255,255,.55)',2); fernLeaf(g,34,32,54,'#fff'); txt('FERN',`800 56px ${LAT}`,'#fff',150,34,168); });
+  cell('grebSide',...GREB.cell.side,(w,h)=>{ box(0,0,w,h,'#000'); g.fillStyle='#fff'; rr(10,14,132,132,30); g.fill(); fernLeaf(g,76,80,112,'#000'); txt('GREB',`800 158px ${LAT}`,'#fff',312,86,300); });
+  cell('grebRoof',...GREB.cell.roof,(w,h)=>{ box(0,0,w,h,GREB.css); frame(2,2,w-4,h-4,'rgba(255,255,255,.55)',2); fernLeaf(g,34,32,54,'#fff'); txt('GREB',`800 56px ${LAT}`,'#fff',150,34,168); });
   myCivSigns(g,cell,txt,box,frame,LAT);                                          // the police station's and the hospitals' (23l_civic.js)
 }
 
@@ -2773,11 +2773,11 @@ function buildVehicles(){
   defCar('cormorant','Cormorant',{...sed,L:5.15,W:1.94,H:1.46,wr:.36,zf:1.58,zr:-1.52,zwb:.86,zrf:.18,zrr:-1.02,zrb:-1.72,nose:.92,bump:MAT.CHROME,grille:.26,hh:.1,rim:1},{mass:1800,pow:190,top:55,grip:1.02,hp:130,cls:'lux',val:3400});
   defCar('pelican','Pelican',{L:5.2,W:1.98,H:1.82,wr:.4,ww:.27,gc:.36,zf:1.62,zr:-1.5,belt:1.16,hood:[1.04,1.14],deck:[1.08,1.10],zwb:1.02,zrf:.5,zrr:-.42,zrb:-.62,nose:.94,tail:.98,bed:1,panes:[[.1,.84]],doors:[.9,-.5],handles:[-.34],tum:.1,grille:.24,hh:.16,extra:(m,S)=>{ m.box(0,.62,-1.6,.86,.06,.98,PT(MAT.RUBBER,1.4)); for(const s of [1,-1]) m.box(s*.89,.64,-1.6,.04,.47,.98,PT(MAT.PAINT,.9),0,31); m.box(0,.64,-2.55,.88,.47,.04,PT(MAT.PAINT,.9)); m.box(0,.64,-.63,.88,.5,.04,PT(MAT.PAINT,.9)); }},{mass:1900,pow:170,top:45,grip:.98,hp:150,cls:'truck',val:1500});
   defCar('longshore','Longshore',{L:5.1,W:2.0,H:2.2,wr:.35,ww:.22,gc:.25,zf:1.62,zr:-1.5,belt:1.2,hood:[.98,1.18],deck:[1.2,1.2],zwb:1.72,zrf:1.12,zrr:-2.5,zrb:-2.54,nose:.88,tail:.98,tum:.08,gb:.93,van:1,panes:[[.05,.22]],doors:[1.5,.35],handles:[.5],two:0,hh:.17,grille:.2},{mass:1900,pow:118,top:39,grip:.92,hp:140,cls:'van',val:1100});
-  defCar('taxi','Fern Taxi',{...sed,two:1,extra:(m,S)=>{   // Fern's cab: a green roof sign with the name front and back, and the leaf and name on both front doors
+  defCar('taxi','Greb Taxi',{...sed,two:1,extra:(m,S)=>{   // Greb's cab: a green roof sign with the name front and back, and the leaf and name on both front doors
     m.box(0,1.43,-.25,.29,.03,.08,PT(MAT.RUBBER,.5),0,31); m.box(0,1.46,-.25,.32,.16,.09,{c:[.2,.8,.45],m:MAT.LAMP},0,28);
-    const [a,b,c,d]=atlasUV(...FERN.cell.roof),R_={c:WHT,m:MAT.SIGN,p:44}; m.q([-.32,1.46,-.159],[.32,1.46,-.159],[.32,1.62,-.159],[-.32,1.62,-.159],R_,a,b,c,d); m.q([.32,1.46,-.341],[-.32,1.46,-.341],[-.32,1.62,-.341],[.32,1.62,-.341],R_,a,b,c,d);
+    const [a,b,c,d]=atlasUV(...GREB.cell.roof),R_={c:WHT,m:MAT.SIGN,p:44}; m.q([-.32,1.46,-.159],[.32,1.46,-.159],[.32,1.62,-.159],[-.32,1.62,-.159],R_,a,b,c,d); m.q([.32,1.46,-.341],[-.32,1.46,-.341],[-.32,1.62,-.341],[.32,1.62,-.341],R_,a,b,c,d);
     // the door panel leans out from the sill to the waist (carMesh's p0 to p1), so the decal leans with it, 6 mm proud of the paint
-    const hw=S.W/2,ym=lerp(S.gc,S.belt,.62),xs=y=>hw*.95+(y-S.gc)/(ym-S.gc)*hw*.05+.006,y0=.27,y1=.57,zf=.69,zr=-.21,[u0,v0,u1,v1]=atlasUV(...FERN.cell.side),D_={c:[.97,.98,.96],m:MAT.DECAL,p:1};
+    const hw=S.W/2,ym=lerp(S.gc,S.belt,.62),xs=y=>hw*.95+(y-S.gc)/(ym-S.gc)*hw*.05+.006,y0=.27,y1=.57,zf=.69,zr=-.21,[u0,v0,u1,v1]=atlasUV(...GREB.cell.side),D_={c:[.97,.98,.96],m:MAT.DECAL,p:1};
     m.q([xs(y0),y0,zf],[xs(y0),y0,zr],[xs(y1),y1,zr],[xs(y1),y1,zf],D_,u0,v0,u1,v1); m.q([-xs(y0),y0,zr],[-xs(y0),y0,zf],[-xs(y1),y1,zf],[-xs(y1),y1,zr],D_,u0,v0,u1,v1); }},{mass:1380,pow:125,top:47,grip:1,hp:110,cls:'taxi',val:700});
   defCar('warden','Police Cutter',{...sed,H:1.46,wr:.34,two:1,bump:MAT.RUBBER,extra:(m)=>{ beacon(1.47,-.25,.6)(m); m.box(0,.34,2.38,.62,.34,.05,PT(MAT.RUBBER,.6),0,63); }},{mass:1500,pow:205,top:59,grip:1.14,hp:150,cls:'warden',val:0});
   defCar('wardenvan','Police Bulwark',{L:5.5,W:2.15,H:2.5,wr:.44,ww:.3,gc:.38,zf:1.75,zr:-1.6,belt:1.4,hood:[1.2,1.36],deck:[1.4,1.4],zwb:1.6,zrf:1.16,zrr:-2.6,zrb:-2.68,nose:.94,tail:.98,tum:.1,gb:.94,van:1,two:1,panes:[[.06,.2],[.3,.42]],doors:[1.4,.4],handles:[.6],hh:.18,grille:.3,extra:(m)=>{ beacon(2.53,.8,.8)(m); m.box(0,.5,2.86,.95,.5,.08,PT(MAT.RUBBER,.6),0,63); }},{mass:3400,pow:280,top:50,grip:1.06,hp:420,cls:'wardenvan',val:0});
@@ -3263,7 +3263,7 @@ const PL={x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,hp:100,armor:0,cash:120,car:null,wep:
   findCar(){ if(INT.on) return null; let best=null,bd=2.1; for(const c of FLEET){ if(c.dead||c.gone||c.burn||!c.boat&&c.wetT>1) continue; const r=c.boat?3.2:1.9; if(abs(c.x-this.x)>c.hz+r||abs(c.z-this.z)>c.hz+r||this.y>c.gy+c.H+1.4||this.y<c.gy-2.6) continue; if(!circObb(this.x,this.z,r,c.x,c.z,c.hx,c.hz,cos(c.yaw),sin(c.yaw))) continue; const d=r-SAT.d,f=((c.x-this.x)*sin(CAMR.yaw)+(c.z-this.z)*cos(CAMR.yaw))/(len2(c.x-this.x,c.z-this.z)||1),s=d*(c.boat?.6:1)-f*.5; if(s<bd){ bd=s; best=c; } } return best; },
   enter(c){ if(c.fare&&c.fare.board(c)) return; if(c.locked){ UI.toast(c.locked===true?'Locked':c.locked); sfx.clank(c.x,c.y,c.z,.2); return; } if(c.speed>9) return; const had=c.driver; if(had==='npc'||c.ai&&c.traffic){ const p=c.toWorld(c.hx+.7,.1,.1),q=new Ped(p[0],p[2],c.rider||makeLook(),{fade:1,amb:true}); q.yaw=c.yaw+PI/2; if(q.brave>.8){ q.state='fight'; q.t=9; } else q.scare(this.x,this.z,1.5); q.say(pick(c.id==='cormorant'||c.id==='vesper'?BARK.rich:BARK.jack,R)); crime(1,this.x,this.z,'jack',null); STAT.jacked=(STAT.jacked||0)+1; } else if(had==='law'&&c.ai){ for(let i=0;i<(c.ai.crew||1);i++){ const p=c.toWorld((i?-1:1)*(c.hx+.7),.1,.1); footWarden(p[0],p[2],c); } crime(2.5,this.x,this.z,'warden'); } else if(had==='foe'&&c.ai&&c.ai.foe){ for(let i=0;i<(c.ai.crew||1);i++){ const p=c.toWorld((i?-1:1)*(c.hx+.7),.1,.1); c.ai.foe.foe(p[0],p[2],{gun:c.ai.guns||1,mad:true}); } } else if(c.parked&&!c.owned){ crime(.7,this.x,this.z,'steal',null); STAT.jacked=(STAT.jacked||0)+1; }
     if(c.ai){ const i=TR.cars.indexOf(c); if(i>=0) TR.cars.splice(i,1); } c.ai=null; c.traffic=false; c.parked=false; c.rider=null; c.driver='player'; c.assist=true; c.horn=0; if(!c.lawCar) c.siren=false; c.wake(); this.car=c; if(!c.boat) this.ride=c; this.swim=false; this.climb=null; this.aimK=0; this.enterT=.35; c.seen=true; CAMR.free=0; sfx.door(c.x,c.y,c.z); AUD.enterCar(c); UI.vehicle(c); if(c.onEnter) c.onEnter(c); },
-  // in the back of someone else's car (a Fern you booked): you ride, they drive
+  // in the back of someone else's car (a Greb you booked): you ride, they drive
   board(c){ this.car=c; this.pass=true; this.swim=false; this.climb=null; this.aimK=0; this.enterT=.35; this.drift=this.jump=0; c.seen=true; c.wake(); CAMR.free=0; sfx.door(c.x,c.y,c.z); AUD.enterCar(c); UI.vehicle(c); },
   // side: -1 gets out on the right (the kerb side, from the back seat), as a passenger does
   leave(force,side){ const c=this.car; if(!c) return; const v=c.speed,pass=this.pass; this.pass=false; if(!force&&c.boat){ let spot=null; for(let i=0;i<16&&!spot;i++){ const a=i/16*TAU,x=c.x+cos(a)*(c.hz+1),z=c.z+sin(a)*(c.hz+1),g=groundAt(x,z,c.y+2.4); if(g.y>-.2&&g.y<c.y+3.4) spot=[x,g.y,z]; } if(spot){ this.x=spot[0]; this.y=spot[1]; this.z=spot[2]; } else { const p=c.toWorld(c.hx+.8,0,0); this.x=p[0]; this.y=-.9; this.z=p[2]; fx.splash(this.x,this.z,.8); } }
@@ -3406,7 +3406,7 @@ class BoatChaser{ constructor(c){ this.c=c; this.foe=true; this.cd=2; } onHarm()
 // ============================================================ side work
 const TRIALS=[{id:'kettle',name:'Kettle loop',par:84,pay:300,pts:[[150,292],[180,292],[210,292],[240,292],[270,292],[300,292],[330,292],[0,292],[30,292],[60,292],[90,292],[108,292]]},{id:'screw',name:'The Corkscrew',par:56,pay:400,pts:[[27,292],[25,440],[30,515],[30,592],[31,644],[32.4,668]]},{id:'dock',name:'Crane to crown',par:60,pay:350,pts:[[190,592],[200,592],[215,592],[232,592],[240,515],[250,515],[262,440],[275,440]]}];
 const trialJob=T=>({side:true,id:T.id,name:T.name,by:`Beat ${T.par} seconds`,*run(J){ const P=T.pts.map(([d,r])=>snapRoad(d,r)); LAW.on=false; J.obj('Race to each marker'); for(const n of ['3','2','1']){ UI.big(n,'','bone',700); sfx.beep(false); GAME.hold=true; yield* J.wait(.8); } GAME.hold=false; sfx.beep(true); UI.big('Go','','sulfur',800); let t=0; for(let i=1;i<P.length;i++){ const k=J.mark(P[i].x,P[i].z,{r:8}); while(len2(PL.x-P[i].x,PL.z-P[i].z)>13){ t+=J.dt; UI.timer(T.par-t,true); if(t>T.par+25) J.fail('Out of time'); if(!PL.car) J.fail('You left the vehicle'); yield; } J.off(k); sfx.beep(i===P.length-1); } const b=STORY.best[T.id],first=!b||b>T.par; if(!b||t<b) STORY.best[T.id]=t; J.note=`${t.toFixed(1)} s${t<T.par?'':', '+(t-T.par).toFixed(1)+' over'}`; if(t<T.par) J.bonus=first?T.pay:60; }});
-const taxiJob={side:true,id:'taxi',name:'Fern driver',by:'Pick up, drop off, look interested',*run(J){ const car=PL.car; let fares=0,earned=0; while(true){ const L=[]; EG.each(PL.x-260,PL.z-260,PL.x+260,PL.z+260,e=>{ const d=len2(e.mx-PL.x,e.mz-PL.z); if(!e.br&&!e.spur&&e.kind&&e.len>16&&d>60&&d<250) L.push(e); }); const e=pick(L,R),sd=R()<.5?1:-1,q=edgePt(e,e.len/2,sd*(e.hw+1.2)),r0=edgePt(e,e.len/2,sd*(e.hw-1.5)),p=J.npc(q[0],q[1],null,{hp:80}); p.yaw=atan2(r0[0]-q[0],r0[1]-q[1]); const ck=function*(x,z,t,extra){ yield* J.go(x,z,{r:6,stop:true,car,text:t,lost:'The cab is scrap',...extra}); }; yield* ck(r0[0],r0[1],`Pick up a fare${fares?` · ${fares} so far`:''}`); p.state='goto'; p.gx=car.x; p.gz=car.z; p.gr=2; p.gv=3; let w=0; while(p.state==='goto'&&w<4){ w+=J.dt; car.hb=true; yield; } p.gone=true; sfx.door(car.x,car.y,car.z); const D=pick([['plaza','Kettle Square'],['hotel','the Hotel Maremoto'],['church','the Sixth Bell'],['park','Cooper Green'],['market','the Night Market'],['clinic','St. Elmo, quickly'],['noodle','Sunday’s'],['garage2','Spanner & Co.'],['vane','Vane Tower'],['home','the Low Door']].filter(a=>len2(POI[a[0]].x-PL.x,POI[a[0]].z-PL.z)>260),R),P=POI[D[0]],g=snapRoad(degOf(P.x,P.z),len2(P.x,P.z)),path=roadPath(PL.x,PL.z,g.x,g.z),len=path?path.len:600; UI.bark(car,`Take me to ${D[1]}.`); J.time=len/11.5+16; J.late='Your fare got out and walked'; const h0=car.hp; yield* ck(g.x,g.z,`Drive to ${D[1]}`); const n=round((14+len*.075+max(0,J.time)*.9-(h0-car.hp)*.5)/5)*5; J.time=null; UI.timer(null); fares++; earned+=max(10,n); STAT.fares=(STAT.fares||0)+1; PL.pay(max(10,n),'fare'); const a=car.toWorld(-(car.hx+.7),0,-.4),o=new Ped(a[0],a[2],p.look,{amb:true,fade:1}); o.resume(); J.note=`${fares} fares, ${fmtMoney(earned)}`; yield* J.wait(1); } }};
+const taxiJob={side:true,id:'taxi',name:'Greb driver',by:'Pick up, drop off, look interested',*run(J){ const car=PL.car; let fares=0,earned=0; while(true){ const L=[]; EG.each(PL.x-260,PL.z-260,PL.x+260,PL.z+260,e=>{ const d=len2(e.mx-PL.x,e.mz-PL.z); if(!e.br&&!e.spur&&e.kind&&e.len>16&&d>60&&d<250) L.push(e); }); const e=pick(L,R),sd=R()<.5?1:-1,q=edgePt(e,e.len/2,sd*(e.hw+1.2)),r0=edgePt(e,e.len/2,sd*(e.hw-1.5)),p=J.npc(q[0],q[1],null,{hp:80}); p.yaw=atan2(r0[0]-q[0],r0[1]-q[1]); const ck=function*(x,z,t,extra){ yield* J.go(x,z,{r:6,stop:true,car,text:t,lost:'The cab is scrap',...extra}); }; yield* ck(r0[0],r0[1],`Pick up a fare${fares?` · ${fares} so far`:''}`); p.state='goto'; p.gx=car.x; p.gz=car.z; p.gr=2; p.gv=3; let w=0; while(p.state==='goto'&&w<4){ w+=J.dt; car.hb=true; yield; } p.gone=true; sfx.door(car.x,car.y,car.z); const D=pick([['plaza','Kettle Square'],['hotel','the Hotel Maremoto'],['church','the Sixth Bell'],['park','Cooper Green'],['market','the Night Market'],['clinic','St. Elmo, quickly'],['noodle','Sunday’s'],['garage2','Spanner & Co.'],['vane','Vane Tower'],['home','the Low Door']].filter(a=>len2(POI[a[0]].x-PL.x,POI[a[0]].z-PL.z)>260),R),P=POI[D[0]],g=snapRoad(degOf(P.x,P.z),len2(P.x,P.z)),path=roadPath(PL.x,PL.z,g.x,g.z),len=path?path.len:600; UI.bark(car,`Take me to ${D[1]}.`); J.time=len/11.5+16; J.late='Your fare got out and walked'; const h0=car.hp; yield* ck(g.x,g.z,`Drive to ${D[1]}`); const n=round((14+len*.075+max(0,J.time)*.9-(h0-car.hp)*.5)/5)*5; J.time=null; UI.timer(null); fares++; earned+=max(10,n); STAT.fares=(STAT.fares||0)+1; PL.pay(max(10,n),'fare'); const a=car.toWorld(-(car.hx+.7),0,-.4),o=new Ped(a[0],a[2],p.look,{amb:true,fade:1}); o.resume(); J.note=`${fares} fares, ${fmtMoney(earned)}`; yield* J.wait(1); } }};
 const FLOATS=[[100,207],[90,739],[33,712],[18,567],[224,470],[275,383],[342.5,484],[205,571],[176,227],[322,227],[20,227],[58,227],[186,633],[165,647],[157,603],[196,645],[74,637],[108,630],[60,618],[46,652],[233,636],[262,629],[300,640],[340,640],[-1,0]];
 function placeFloats(){ FLOATS.forEach(([d,r],i)=>{ let x,z; if(d<0){ x=ISL.x-23; z=ISL.z+2; } else [x,z]=pol(d,r); const y=max(groundAt(x,z,60).y,-.2)+1; const it=prop('float',x,z,0,1,{y}); it.fi=i; it.gone=!!STORY.got[i]; FL.push(it); }); } const FL=[];
 function updateFloats(){ for(const f of FL){ if(f.gone) continue; const d2=(f.x-PL.x)**2+(f.z-PL.z)**2; f.yaw=GAME.t; if(d2<9&&abs(f.y-PL.y-.8)<3){ f.gone=true; STORY.got[f.fi]=1; const n=Object.keys(STORY.got).length; sfx.clear(); fx.coin(f.x,f.y,f.z,12); fx.ring(f.x,f.y,f.z,.2,1.6,1.4,9); PL.pay(n===25?5000:60,n===25?'all 25 glass floats':`glass float ${n} of 25`); SAVE.write(); } } }
@@ -3431,12 +3431,12 @@ function garageMenu(){ const c=PL.car; if(!c) return {title:'Spanner & Co.',sub:
 function nap(h){ GAME.hold=true; let t=0; GAME.napping=dt=>{ t+=dt; GFX.fade=t<.8?1-t/.8:t<1.5?0:min(1,(t-1.5)/.8); if(t>1.1&&!GAME.napped){ GAME.napped=true; GAME.day+=GAME.hour>h?1:0; GAME.hour=h; PL.hp=100; WX.timer=min(WX.timer,5); SAVE.write(); UI.toast('Saved'); } if(t>2.4){ GFX.fade=1; GAME.hold=false; GAME.napping=null; GAME.napped=false; } }; }
 let SPOT=null;
 function updatePlaces(dt){ if(GAME.spice>0) GAME.spice-=dt; if(GAME.wash>0){ GAME.wash-=dt; const c=PL.car; if(c){ for(let i=0;i<3;i++){ const a=R()*TAU; emit(0,c.x+cos(a)*2,c.gy+rr(.4,2.2,R),c.z+sin(a)*2.6,-cos(a)*2,rr(-.5,1,R),-sin(a)*2,.3,.8,.95,1,1,.5,.6,1,1); } c.dirt=max(0,c.dirt-dt*.6); if(GAME.wash<=0){ GAME.hold=false; c.dirt=0; if(LAW.heat&&!LAW.seen) clearHeat('Clean car, clean slate'); else if(LAW.heat) UI.toast('They watched you wash it'); else UI.toast('Sparkling'); STAT.washes=(STAT.washes||0)+1; } } else { GAME.wash=0; GAME.hold=false; } return; }
-  SPOT=null; let bd=1e9; if(PL.dead||PL.down||GAME.hold||PL.pass) { UI.prompt(null); return; }   // a passenger in a Fern uses nothing on the way
+  SPOT=null; let bd=1e9; if(PL.dead||PL.down||GAME.hold||PL.pass) { UI.prompt(null); return; }   // a passenger in a Greb uses nothing on the way
   if(INT.on){ const u=INT.spot(); UI.prompt(u?u.label:null); if(u&&(HIT('KeyE')||INP.tUse)){ INP.tUse=false; UI.prompt(null); INT.use(u); } return; } for(const k in SHOPS){ const s=SHOPS[k],p=POI[k]; if(!p) continue; const d=len2(p.x-PL.x,p.z-PL.z); s.d=d; if(d<(s.car?5.5:2.6)&&abs(p.y-PL.y)<2.5&&d<bd){ if(s.car!==undefined&&!PL.car||!s.car&&PL.car) continue; if(k==='radio'&&!STORY.open('radio').length) continue; if(STORY.cur&&!s.car&&k!=='clinic'&&!k.startsWith('tackle')) continue; bd=d; SPOT={k,label:s.label,s}; } }
   if(!PL.car&&!PL.swim){ const d=nearDoor(PL.x,PL.z,PL.y,1.7); if(d){ const e=len2(d.x-PL.x,d.z-PL.z); if(!SPOT||e<bd-.4&&!LAW.heat&&!trouble()){ SPOT={label:`Enter ${doorName(d)}`,go(){ INT.enter(d); }}; bd=e; } } }   // (a door never hides a shop's counter while you couldn't go in anyway; not quiet: the standing “Try … again” must not hide every door)
   if(!STORY.cur&&PL.car&&PL.car.speed<3&&!LAW.heat&&len2(POI.yard.x-PL.x,POI.yard.z-PL.z)<11){ const w=WISH.find(q=>q[0]===PL.car.id&&!STORY.wish[q[0]]); if(w&&!PL.car.gift) SPOT={label:`Hand over the ${PL.car.V.name} · ${fmtMoney(w[1])}`,go(){ const c=PL.car; PL.leave(); c.gone=true; STORY.wish[w[0]]=1; const n=WISH.filter(q=>STORY.wish[q[0]]).length; PL.pay(round(w[1]*(.5+.5*c.hp/c.hp0)/5)*5,`wish list ${n} of ${WISH.length}`); fx.coin(c.x,c.y+1,c.z,14); if(n===WISH.length){ PL.pay(6000,'the whole wish list'); UI.big('The whole list','Mags is speechless. Briefly.','sulfur',4000); } SAVE.write(); }}; }
   if(!STORY.cur&&PL.car&&!PL.car.boat) for(const T of TRIALS){ const s=T.st||(T.st=snapRoad(...T.pts[0])); if(len2(s.x-PL.x,s.z-PL.z)<9&&PL.car.speed<6&&!LAW.heat) SPOT={label:`${T.name} · beat ${T.par} s${STORY.best[T.id]?` (best ${STORY.best[T.id].toFixed(1)})`:''}`,go(){ STORY.start(trialJob(T)); }}; }
-  if(!SPOT&&!STORY.cur&&PL.car&&PL.car.id==='taxi'&&STORY.done.ferry&&!LAW.heat&&PL.car.speed<14) SPOT={label:'Work a shift as a Fern driver',go(){ STORY.start(taxiJob); },quiet:true};
+  if(!SPOT&&!STORY.cur&&PL.car&&PL.car.id==='taxi'&&STORY.done.ferry&&!LAW.heat&&PL.car.speed<14) SPOT={label:'Work a shift as a Greb driver',go(){ STORY.start(taxiJob); },quiet:true};
   { const q=myDineSpot(bd); if(q) SPOT=q; }   // a seat: the mamak's chairs, the benches (23m_mamak.js)
   if(!STORY.cur&&!STORY.retry&&!STORY.done.ferry&&!PL.dead) STORY.retry={m:MISSIONS[0],t:1e9}; if(STORY.retry){ STORY.retry.t-=dt; if(STORY.retry.t<0||STORY.cur) STORY.retry=null; else if(!SPOT||SPOT.quiet) SPOT={label:`Try “${STORY.retry.m.name}” again`,go(){ const m=STORY.retry.m; STORY.retry=null; const p=m.at?POI[m.at]:POI.ferry; PL.place(p.x,p.z,(p.yaw||0)+PI,p.y); PL.hp=100; GFX.hurt=0; clearHeat(); for(const c of LAW.units) c.gone=true; LAW.units.length=0; STORY.start(m); }}; }
   UI.prompt(SPOT?SPOT.label:null); if(SPOT&&(HIT('KeyE')||INP.tUse)){ INP.tUse=false; const s=SPOT; UI.prompt(null); if(s.go) s.go(); else if(s.s.act) s.s.act(); else UI.menu(s.s.menu); } }
@@ -15411,7 +15411,7 @@ NITE.deskMenu=(c,porter)=>VL.menu('Hotel Maremoto',()=>pick(porter?NITE.SAY.hote
 NITE.concMenu=c=>VL.menu('The concierge',()=>pick(NITE.SAY.hotel.concSub,R),[
   VL.free('Ask about the island','He knows everything',()=>pick(NITE.SAY.hotel.tips,R)),
   VL.buy('A map of Cinder Bay',3,'Folded the wrong way',()=>'A map of the island, with the hotel drawn three times larger than it is.'),
-  VL.free('Ask for a taxi','A Fern, the green cars',()=>'“I’ll call you a Fern. One will be along. On this island, ‘along’ is a long word, so next time book it on your phone.”'),
+  VL.free('Ask for a taxi','A Greb, the green cars',()=>'“I’ll call you a Greb. One will be along. On this island, ‘along’ is a long word, so next time book it on your phone.”'),
   VL.free('Book a table in the Belvedere','Top floor, from five',()=>'“Seven o’clock, by the window. Ask for Teodor. Don’t mention the piano.”'),
   VL.info('Theatre tickets','“There is no theatre. There is a man with a guitar on Tuesdays.”')]);
 NITE.meal=h=>h>=7&&h<10.5?'breakfast':h>=22.5||h<7?null:'table';
@@ -15843,7 +15843,7 @@ function setMenu(){ const Q=['Low','Medium','High'],on=b=>b?'On':'Off',done=()=>
   {t:'Picture',d:'Lower it if the game stutters',v:GFX.auto?`Auto (${Q[GFX.quality].toLowerCase()})`:Q[GFX.quality],adj(d){ if(GFX.auto){ GFX.auto=false; GFX.scale=1; setQuality(d>0?0:2); } else { const q=GFX.quality+d; if(q<0||q>2) GFX.auto=true; else setQuality(q); } done(); }},
   {t:'Sound',v:round(AUD.vol*10),adj(d){ AUD.vol=stepS(AUD.vol,1,d,10); AUD.setVol(); done(); }},{t:'Radio',v:round(AUD.mus*10),adj(d){ AUD.mus=stepS(AUD.mus,1,d,10); done(); }},
   {t:'Look speed',v:round(INP.sens*10),adj(d){ INP.sens=clamp(round(INP.sens*10+d)/10,.2,3); done(); }},{t:'Invert up and down',v:on(INP.inv<0),adj(){ INP.inv*=-1; done(); }},{t:'Steady camera',d:'Less shake and sway',v:on(GAME.calm),adj(){ GAME.calm=!GAME.calm; done(); }},{t:'Speed in',v:UI.units,adj(){ UI.units=UI.units==='mph'?'km/h':'mph'; done(); }}]}; }
-const KEYS=[['Move, or steer and drive','W A S D'],['Look around','Mouse'],['Get in or out','F'],['Use a place or start a job','E'],['Sprint','Shift'],['Jump, climb, or handbrake','Space'],['Punch or fire','Left mouse'],['Aim','Right mouse'],['Change weapon','Q, wheel, 1 to 4'],['Reload','R'],['Map','M'],['Phone: texts, calls, Shoal, Fern rides','T'],['Radio','Z and X'],['Horn','H'],['Siren, in a police car','G'],['Camera distance, look back','C, V'],['Pause','P or Esc']], PADK=[['Move or steer','Left stick'],['Look','Right stick'],['Drive, brake','Triggers'],['Aim, fire on foot','Triggers'],['Jump or handbrake','A'],['Get in or out','Y'],['Use a place','X'],['Change weapon','Left bumper'],['Map, pause','View, Menu']];
+const KEYS=[['Move, or steer and drive','W A S D'],['Look around','Mouse'],['Get in or out','F'],['Use a place or start a job','E'],['Sprint','Shift'],['Jump, climb, or handbrake','Space'],['Punch or fire','Left mouse'],['Aim','Right mouse'],['Change weapon','Q, wheel, 1 to 4'],['Reload','R'],['Map','M'],['Phone: texts, calls, Shoal, Greb rides','T'],['Radio','Z and X'],['Horn','H'],['Siren, in a police car','G'],['Camera distance, look back','C, V'],['Pause','P or Esc']], PADK=[['Move or steer','Left stick'],['Look','Right stick'],['Drive, brake','Triggers'],['Aim, fire on foot','Triggers'],['Jump or handbrake','A'],['Get in or out','Y'],['Use a place','X'],['Change weapon','Left bumper'],['Map, pause','View, Menu']];
 const TOUK=[['Move or steer','Left thumb'],['Look around','Drag on the right'],['Sprint','Push the stick to its edge'],['Get in or out','Car button'],['Phone','Phone button'],['Use a place or start a job','Tap its name'],['Aim','Tap the sight, tap again to stop']];
 const keyMenu=()=>({title:'Controls',sub:'',html:`<div class="keys">${[...(INP.touch?[['Touch',TOUK]]:[]),['Keyboard and mouse',KEYS],['Controller',PADK]].map(([h,k])=>`<table><caption>${h}</caption>${k.map(r=>`<tr><th scope="row">${r[0]}</th><td>${r[1]}</td></tr>`).join('')}</table>`).join('')}</div>`,items:[]});
 const logMenu=()=>{ const n=k=>Object.keys(STORY[k]).length,r=[['Story jobs',`${MISSIONS.filter(m=>STORY.done[m.id]).length} of ${MISSIONS.length}`],['Glass floats',`${n('got')} of 25`],['Mags’s wish list',`${n('wish')} of ${WISH.length}`],...TRIALS.map(t=>[t.name,STORY.best[t.id]?`${STORY.best[t.id].toFixed(1)} s, par ${t.par}`:'not run yet']),['Longest jump',`${(STAT.air||0).toFixed(1)} s`],['Longest drift',`${(STAT.drift||0).toFixed(1)} s`],['Distance driven',`${((STAT.drove||0)/1000).toFixed(1)} km`],['Cars borrowed',STAT.jacked||0],['Cab fares',STAT.fares||0],['Times the cops lost you',STAT.evaded||0],['Times they didn’t',STAT.busts||0],['Money earned',fmtMoney(STAT.earned||0)]]; return {title:'Logbook',sub:'',html:`<div class="keys one"><table>${r.map(q=>`<tr><th scope="row">${q[0]}</th><td>${q[1]}</td></tr>`).join('')}</table></div>`,items:[]}; };
@@ -15859,11 +15859,11 @@ function touchInit(){ const t=UI.$touch,pad=el('stick'),nub=pad.firstElementChil
 function touchUpdate(){ const t=UI.$touch,c=PL.car; setC(t,'drive',!!c&&!PL.pass); setC(t,'boat',!!c&&!!c.boat); setC(t,'armed',PL.wep>0); setC(t,'near',!!c||!!UI.near); setC(t,'aimed',INP.aim); if(c) INP.aim=false; }
 
 //@@ 91_phone.js
-// ============================================================ the phone: texts, calls, Shoal (photos) and Fern (rides)
+// ============================================================ the phone: texts, calls, Shoal (photos) and Greb (rides)
 // T, or the phone button on a touch screen, takes it out. The island keeps going while you use it, but you stand still.
-// Fern is a made-up ride company: its cars are green with a white fern leaf and the name on the front doors.
+// Greb is a made-up ride company: its cars are green with a white fern leaf and the name on the front doors.
 // Shoal is a made-up photo app. Its pictures of the island are drawn by the game itself, from set spots, the first time you open it.
-const FERN={name:'Fern',green:0x14a44f,css:'#14a44f',
+const GREB={name:'Greb',green:0x14a44f,css:'#14a44f',
   cell:{side:[0,1720,480,160],roof:[512,1720,256,64]}};                        // where its door decal and roof sign are painted in the sign atlas
 const atlasUV=(x,y,w,h)=>{ const e=2/2048; return [x/2048+e,(y+h)/2048-e,(x+w)/2048-e,y/2048+e]; };   // the same corners mySigns' cells use
 
@@ -15878,7 +15878,7 @@ const FERN_D=fernPath(), FERN_U=fernPath(.0145,-.725);
 // paints the leaf on a 2D canvas, centred on (x,y) and s pixels tall
 function fernLeaf(g,x,y,s,col){ const p=fernLeaf.p||(fernLeaf.p=new Path2D(FERN_D)); g.save(); g.translate(x-s/2,y-s/2); g.scale(s/100,s/100); g.fillStyle=col; g.fill(p); g.restore(); }
 // the leaf is also a map symbol (the cab you booked, where it takes you) and a marker colour
-GLYPHS.set('fern',[{d:FERN_U}]); BADGE.fern=['#14a44f','#f4fff7']; HUE.fern=[.12,.78,.38];
+GLYPHS.set('greb',[{d:FERN_U}]); BADGE.greb=['#14a44f','#f4fff7']; HUE.greb=[.12,.78,.38];
 
 // ---- the phone's own sounds
 const psfx={
@@ -15956,11 +15956,11 @@ const CONTACTS=[
    any:['Boss, we don’t take orders by text. Come and sit!','Open all night, boss! Come.']},
   idle:['Tonight special: teh tarik, pulled extra long. Come, boss!'],
   call:()=>['Bright Star, hello!','Take-away? No delivery, boss, sorry. Come and sit, we cook fresh.']},
- {id:'fern',name:'Fern',short:'Fern',sub:'Rides',num:'3376',col:FERN.css,ini:'leaf',bot:true,
-  log:[['in','Welcome to Fern! Book a green car to anywhere on the island in the Fern app.']],
+ {id:'greb',name:'Greb',short:'Greb',sub:'Rides',num:'4732',col:GREB.css,ini:'leaf',bot:true,
+  log:[['in','Welcome to Greb! Book a green car to anywhere on the island in the Greb app.']],
   quick:['Help','Thanks'],
-  re:{any:['This inbox isn’t watched. Book and manage your rides in the Fern app.']},
-  call:()=>['Thank you for calling Fern.','Rides are booked in the Fern app. Have a green day!']}];
+  re:{any:['This inbox isn’t watched. Book and manage your rides in the Greb app.']},
+  call:()=>['Thank you for calling Greb.','Rides are booked in the Greb app. Have a green day!']}];
 const CON=Object.fromEntries(CONTACTS.map(c=>[c.id,c]));
 const TOPICS=[['how',/how (are|r) (you|u)|how’?'?s it going|\byou (ok|okay|good|alright)\b/i],['who',/\bwho (is|are) (this|you)\b/i],['thanks',/\b(thanks?|thank you|thx|ty|cheers|terima kasih)\b/i],['sorry',/\b(sorry|my bad|apologi[sz]e)\b/i],
   ['job',/\b(jobs?|work|gigs?|missions?|anything for me|need (me|help))\b/i],['money',/\b(money|cash|pay|paid|broke|loan|ringgit)\b|\$/i],['cops',/\b(cops?|police|polis|heat|wanted|chased?)\b/i],
@@ -15994,14 +15994,14 @@ const SHOTS={
   sunset(){ const b=POI.beach; if(!b) return null; updateSky(19.15); const S=SKY.sun,l=len2(S[0],S[2])||1,x=b.x-12,z=b.z+8,y=groundAt(x,z).y+2.4; return {cam:[x,y,z],tgt:[x+S[0]/l*100,y+6,z+S[2]/l*100],fov:62,hour:19.15}; },
   vane(){ const p=POI.plaza,v=POI.vane; return p&&v&&{cam:eyeAt(p.x,p.z,1.7),tgt:[v.x,groundAt(v.x,v.z).y+45,v.z],fov:72,hour:10.5}; },
   bridge(){ const E=EDGES.filter(e=>e.br); if(!E.length) return null; const e=E.reduce((a,b)=>b.len>a.len?b:a),p=edgePt(e,6,e.hw+1.2),q=edgePt(e,e.len*.7,0); return {cam:[p[0],edgeY(e,6)+1.7,p[1]],tgt:[q[0],edgeY(e,e.len*.7)+6,q[1]],fov:70,hour:6.6}; } };
-const SH_ACC={daily:['cinderbay.daily','#0f7f76','CB'],dov:['fumarole.fm','#2f6f73','88'],sunday:['auntie.sunday','#c9502f','AS'],lan:['lantern.st.eats','#b8220c','LS'],fern:['fern.rides',FERN.css,'leaf'],
+const SH_ACC={daily:['cinderbay.daily','#0f7f76','CB'],dov:['fumarole.fm','#2f6f73','88'],sunday:['auntie.sunday','#c9502f','AS'],lan:['lantern.st.eats','#b8220c','LS'],greb:['greb.rides',GREB.css,'leaf'],
   bright:['brightstar.mamak','#e2a40f','★'],gull:['gullwatcher','#3f5568','GW'],kid:['kettle.kid','#7b5ea7','KK'],mags:['mags.tows','#d9a62e','MT'],run:['spires.runner','#1c3f42','SR'],me:['newintown','#e2471f','You']};
 const SH_POSTS=()=>[
  {by:'daily',shot:'towers',where:'Twin Towers',cap:'Twin Towers after dark. Never gets old. #cinderbay #twintowers',likes:2431,com:48,ago:'3 hours ago'},
  {by:'dov',shot:'show',where:'Twin Towers lake',cap:'the lake does a light show every night. the music is ours. #889',likes:812,com:19,ago:'5 hours ago'},
  {by:'sunday',shot:'noodle',where:'Sunday Noodles',cap:'Broth on since five this morning. Come before it’s gone. #sundaynoodles',likes:356,com:22,ago:'7 hours ago'},
  {by:'lan',shot:'lantern',where:'Lantern Street',cap:'Lantern Street at nine. Follow the smell of satay. #lanternstreet #nightfood',likes:1204,com:31,ago:'9 hours ago'},
- {by:'fern',ad:true,where:'Sponsored',cap:'Ride green. Book a Fern to anywhere on the island, right from your phone.',likes:3010,com:12,ago:'Sponsored'},
+ {by:'greb',ad:true,where:'Sponsored',cap:'Ride green. Book a Greb to anywhere on the island, right from your phone.',likes:3010,com:12,ago:'Sponsored'},
  {by:'bright',shot:'mamak',where:'Bright Star Mamak',cap:'Roti canai at 2am hits different. Open all night, boss! #mamak #tehtarik',likes:978,com:64,ago:'11 hours ago'},
  {by:'gull',shot:'sunset',where:'The beach',cap:'Sun going down over the bay. The gulls were rude about it.',likes:640,com:9,ago:'13 hours ago'},
  {by:'daily',shot:'fountain',where:'St. Elmo Hospital',cap:'The new fountain outside St. Elmo. Very calming. Please don’t swim in it.',likes:1563,com:41,ago:'1 day ago'},
@@ -16010,12 +16010,12 @@ const SH_POSTS=()=>[
  {by:'run',shot:'bridge',where:'The Long Span',cap:'5k across the Long Span before the traffic wakes up. #morningrun',likes:421,com:8,ago:'2 days ago'},
  {by:'daily',shot:'park',where:'Twin Towers park',cap:'Lunch break in the park under the Twin Towers. Not a cloud in the sky. #twintowers',likes:1877,com:27,ago:'3 days ago'}];
 // the advert is drawn, not photographed
-function fernAd(){ const c=$h('canvas'); c.width=c.height=540; const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,540,540); gr.addColorStop(0,'#1dbb5f'); gr.addColorStop(1,'#0d7a39'); g.fillStyle=gr; g.fillRect(0,0,540,540);
+function grebAd(){ const c=$h('canvas'); c.width=c.height=540; const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,540,540); gr.addColorStop(0,'#1dbb5f'); gr.addColorStop(1,'#0d7a39'); g.fillStyle=gr; g.fillRect(0,0,540,540);
   g.globalAlpha=.12; for(let i=0;i<5;i++) fernLeaf(g,80+i*110,470-i*60,260,'#fff'); g.globalAlpha=1; fernLeaf(g,270,170,190,'#fff');
-  g.fillStyle='#fff'; g.textAlign='center'; g.font=`800 64px ${'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'}`; g.fillText('Ride green.',270,345); g.font='600 28px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'; g.fillText('Book a Fern anywhere on the island',270,392);
+  g.fillStyle='#fff'; g.textAlign='center'; g.font=`800 64px ${'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'}`; g.fillText('Ride green.',270,345); g.font='600 28px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'; g.fillText('Book a Greb anywhere on the island',270,392);
   g.fillStyle='#fff'; const w=220,x=270-w/2,y=430; g.beginPath(); g.roundRect?g.roundRect(x,y,w,58,29):g.rect(x,y,w,58); g.fill(); g.fillStyle='#0f8c44'; g.font='800 26px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'; g.fillText('Book now',270,468); return c; }
 
-// ---- Fern: where it goes, what it costs, and the driver
+// ---- Greb: where it goes, what it costs, and the driver
 const FDEST=[['home','The Low Door','Home'],['twins','Twin Towers',()=>{ const t=MY.twins; return t&&t.length>1&&[(t[0].x+t[1].x)/2,(t[0].z+t[1].z)/2]; }],['lake','Twin Towers lake park',()=>MY.lake&&[MY.lake.x,MY.lake.z]],
   ['lane','Lantern Street',()=>MY.lane&&[MY.lane.mx,MY.lane.mz]],['mamak','Bright Star Mamak'],['plaza','Kettle Square'],['vane','Vane Tower'],['clinic','St. Elmo Hospital'],['clinic2','St. Elmo Hospital'],
   ['wardens','Police Department'],['hotel','Hotel Maremoto'],['church','The Sixth Bell'],['park','Cooper Green'],['market','The Night Market'],['beach','The beach'],['ferry','Ferry terminal'],['noodle','Sunday Noodles'],
@@ -16058,7 +16058,7 @@ const RIDE={st:null,cab:null,to:null,t:0,
       out.push({k,name,sub:f==='Home'?'Home':D,x:xz[0],z:xz[1],save:f==='Home'}); }
     return out.filter(p=>p.k==='pin'||len2(p.x-PL.x,p.z-PL.z)>60).map(p=>this.quote(p)); },
   // can a cab come here at all?
-  why(){ if(PL.dead) return 'Not now.'; if(LAW.heat) return 'No Fern driver will stop for you while the cops are after you.'; if(INT.on) return 'No signal in here. Step outside to book a ride.'; if(PL.swim||PL.car&&PL.car.boat) return 'Fern cars don’t float. Get to dry land first.'; if(PL.car&&!PL.pass) return 'You’re already in a car. Get out first.';
+  why(){ if(PL.dead) return 'Not now.'; if(LAW.heat) return 'No Greb driver will stop for you while the cops are after you.'; if(INT.on) return 'No signal in here. Step outside to book a ride.'; if(PL.swim||PL.car&&PL.car.boat) return 'Greb cars don’t float. Get to dry land first.'; if(PL.car&&!PL.pass) return 'You’re already in a car. Get out first.';
     const e=nearestEdge(PL.x,PL.z,roadOK); if(!e||nearestEdge.d>150) return 'There’s no street near you. Walk to a road first.'; return null; },
   quote(p){ const r=roadPath(PL.x,PL.z,p.x,p.z),m=r?r.len:len2(p.x-PL.x,p.z-PL.z)*1.3,e=nearestEdge(PL.x,PL.z,roadOK),walk=e?nearestEdge.d:0; return {...p,route:r,m,walk,fare:fareFor(m),min:max(1,round(m/9/60*1.15+.4))}; },
   book(q){ const w=this.why(); if(w) return w; if(PL.cash<q.fare) return `This ride is ${fmtMoney(q.fare)}. You have ${fmtMoney(PL.cash)}.`;
@@ -16068,11 +16068,11 @@ const RIDE={st:null,cab:null,to:null,t:0,
       const c=new Car('taxi',p[0],p[1],e.yaw+(dir<0?PI:0)); c.asleep=false; c.fade=0; c.driver='npc'; c.keep=true; const v=VMAX[e.kind]*.6; c.vx=c.fx*v; c.vz=c.fz*v; const d=new Cabbie(c,e,dir,t,0); if(!d.goTo(px,pz)){ c.gone=true; continue; } c.fare=this; return c; } return null; },
   mark(m){ const i=MARKS.indexOf(this.mk); if(i>=0) MARKS.splice(i,1); this.mk=m; if(m) MARKS.push(m); },
   update(dt){ const st=this.st; if(!st||st==='done') return; this.t-=dt; this.age=(this.age||0)+dt; const c=this.cab;
-    if(st==='find'){ if(this.t<=0){ const cab=this.spawn(); if(!cab){ this.end(); PHONE.note(CON.fern,'No drivers are free near you right now. Try again in a minute.'); return; } this.cab=cab; this.st='come'; this.age=0; this.eta=this.to.min; this.mark({ent:cab,x:cab.x,z:cab.z,y:cab.gy,c:'fern',ico:'fern',beam:false,route:false,r:1}); PHONE.note(CON.fern,`${this.who.name} is on the way in a green Fern Taxi, ${this.who.plate}.`); } PHONE.dirty=true; return; }
-    if(!c||c.gone||c.dead||c.burn||c.wetT>1||!c.ai){ const was=st; this.end(); if(PL.pass) PL.leave(true,-1); PHONE.note(CON.fern,was==='ride'?'Your ride was cut short. You haven’t been charged.':'Your driver couldn’t make it. You haven’t been charged.'); return; }
+    if(st==='find'){ if(this.t<=0){ const cab=this.spawn(); if(!cab){ this.end(); PHONE.note(CON.greb,'No drivers are free near you right now. Try again in a minute.'); return; } this.cab=cab; this.st='come'; this.age=0; this.eta=this.to.min; this.mark({ent:cab,x:cab.x,z:cab.z,y:cab.gy,c:'greb',ico:'greb',beam:false,route:false,r:1}); PHONE.note(CON.greb,`${this.who.name} is on the way in a green Greb Taxi, ${this.who.plate}.`); } PHONE.dirty=true; return; }
+    if(!c||c.gone||c.dead||c.burn||c.wetT>1||!c.ai){ const was=st; this.end(); if(PL.pass) PL.leave(true,-1); PHONE.note(CON.greb,was==='ride'?'Your ride was cut short. You haven’t been charged.':'Your driver couldn’t make it. You haven’t been charged.'); return; }
     if(PL.dead){ this.cancel(true); return; }
     const S=c.ai&&c.ai.stop; this.rt=(this.rt||0)-dt; if(this.rt<0&&S){ this.rt=1.4; const r=roadPath(c.x,c.z,S.x,S.z); this.left=r?r.len:len2(S.x-c.x,S.z-c.z); this.path=r; this.eta=max(0,this.left/8.5); PHONE.dirty=true; }
-    if(st==='come'){ if(c.ai&&c.ai.halt){ this.st='wait'; this.age=0; PHONE.note(CON.fern,`${this.who.name}: I’m here, green car with the leaf. Get in when you’re ready.`); PHONE.dirty=true; }
+    if(st==='come'){ if(c.ai&&c.ai.halt){ this.st='wait'; this.age=0; PHONE.note(CON.greb,`${this.who.name}: I’m here, green car with the leaf. Get in when you’re ready.`); PHONE.dirty=true; }
       else if(this.age>100&&S&&!inView(S.x,c.y,S.z,6)&&!inView(c.x,c.y,c.z,6)){ this.put(c,S); } }                                        // stuck somewhere out of sight: just be there
     else if(st==='wait'){ if(this.age>150){ this.cancel(false,`${this.who.name} waited for you and had to go. You haven’t been charged.`); return; } }
     else if(st==='ride'){ if(PL.car!==c){ this.stopHere(true); return; } if(c.ai&&c.ai.halt) this.arrive(); }
@@ -16080,13 +16080,13 @@ const RIDE={st:null,cab:null,to:null,t:0,
     else if(st==='skip'){ this.sk+=dt; GFX.fade=this.sk<.5?1-this.sk/.5:min(1,(this.sk-.75)/.6); if(this.sk>=.5&&!this.moved){ this.moved=true; if(!S){ this.st='ride'; GFX.fade=1; c.ai&&(c.ai.halt=true); return; } const h=GAME.hour+(this.eta||60)*.025; if(h>=24){ GAME.hour=h-24; GAME.day++; } else GAME.hour=h; this.put(c,S); CAMR.snap=true; GAME.warm=true; } if(this.sk>1.4){ GFX.fade=1; this.st='ride'; } } },
   // a cab put straight at a stop, facing along the street, stopped there
   put(c,S){ const y=S.e.yaw+(S.g<0?PI:0); c.x=S.x; c.z=S.z; c.y=groundAt(S.x,S.z).y+c.ch; c.setYaw(y); c.vx=c.vy=c.vz=c.wx=c.wy=c.wz=0; c.wake(); const d=c.ai; d.dest=null; Driver.prototype.replan.call(d); d.stop=S; d.halt=true; d.off=0; },
-  board(c){ if(c!==this.cab) return false; if(this.st!=='wait'&&this.st!=='come') return true; if(c.speed>1.5){ UI.toast('Wait for it to stop'); return true; } if(c.ai){ c.ai.halt=false; } PL.board(c); this.st='ride'; this.age=0; this.rt=0; this.start=[c.x,c.z]; if(!c.ai||!c.ai.goTo(this.to.x,this.to.z)){ this.cancel(false,`Sorry, ${this.who.name} can’t find a way there. You haven’t been charged.`); return true; } this.total=c.ai.len||this.to.m; this.mark({x:this.to.x,z:this.to.z,y:groundAt(this.to.x,this.to.z).y,c:'fern',ico:'fern',beam:true,route:true,r:4}); PHONE.dirty=true; return true; },
+  board(c){ if(c!==this.cab) return false; if(this.st!=='wait'&&this.st!=='come') return true; if(c.speed>1.5){ UI.toast('Wait for it to stop'); return true; } if(c.ai){ c.ai.halt=false; } PL.board(c); this.st='ride'; this.age=0; this.rt=0; this.start=[c.x,c.z]; if(!c.ai||!c.ai.goTo(this.to.x,this.to.z)){ this.cancel(false,`Sorry, ${this.who.name} can’t find a way there. You haven’t been charged.`); return true; } this.total=c.ai.len||this.to.m; this.mark({x:this.to.x,z:this.to.z,y:groundAt(this.to.x,this.to.z).y,c:'greb',ico:'greb',beam:true,route:true,r:4}); PHONE.dirty=true; return true; },
   skip(){ if(this.st!=='ride') return; this.st='skip'; this.sk=0; this.moved=false; PHONE.close(); },
   // you get out before the end: pay for the part you rode
   stopHere(gone){ if(this.st!=='ride') return; const c=this.cab,k=this.total?clamp(1-(this.left??this.total)/this.total,0,1):.5; this.part=max(4,round(this.to.fare*k)); if(gone||!c||!c.ai){ this.pay(this.part,true); return; } c.ai.pullOver(); this.st='stopping'; this.age=0; UI.toast(`${this.who.name} is pulling over`); PHONE.dirty=true; },
   arrive(){ const c=this.cab; PL.leave(true,-1); sfx.door(c.x,c.y,c.z); this.pay(this.to.fare,false); },
-  pay(fare,early){ this.paid=fare; this.early=early; PL.pay(-fare,'Fern ride'); STAT.ferns=(STAT.ferns||0)+1; this.release(); this.st='done'; this.rated=0; PHONE.note(CON.fern,`${early?'You got out early. ':''}You paid ${fmtMoney(fare)}. Thanks for riding with Fern! Rate ${this.who.name} in the app.`); PHONE.dirty=true; },
-  cancel(quiet,msg){ if(!this.busy) return; if(PL.pass) PL.leave(true,-1); this.end(); if(!quiet) PHONE.note(CON.fern,msg||'Your ride is cancelled. You haven’t been charged.'); },
+  pay(fare,early){ this.paid=fare; this.early=early; PL.pay(-fare,'Greb ride'); STAT.rides=(STAT.rides||0)+1; this.release(); this.st='done'; this.rated=0; PHONE.note(CON.greb,`${early?'You got out early. ':''}You paid ${fmtMoney(fare)}. Thanks for riding with Greb! Rate ${this.who.name} in the app.`); PHONE.dirty=true; },
+  cancel(quiet,msg){ if(!this.busy) return; if(PL.pass) PL.leave(true,-1); this.end(); if(!quiet) PHONE.note(CON.greb,msg||'Your ride is cancelled. You haven’t been charged.'); },
   // the cab goes back to being ordinary traffic
   release(){ const c=this.cab; this.mark(null); if(c&&!c.gone){ c.fare=null; c.keep=false; if(c.ai){ c.ai.stop=null; c.ai.dest=null; c.ai.halt=false; c.ai.off=0; c.ai.offT=0; } c.traffic=true; if(!TR.cars.includes(c)) TR.cars.push(c); } this.cab=null; },
   end(){ this.release(); if(this.st==='skip') GFX.fade=1; this.st=null; this.to=null; PHONE.dirty=true; } };
@@ -16109,16 +16109,16 @@ const PHONE={on:false,app:'home',dirty:true,th:{},told:{},clockT:0,tick:0,
     if(!this.on){ this.on=true; this.$.hidden=false; this.fit(); INP.fire=INP.aim=false; INP.k={}; try{ if(document.pointerLockElement) document.exitPointerLock(); }catch(_){ } sfx.click(); }
     let fromNote=false; if(!app&&this.noteT>0&&this.noteGo){ app=this.noteGo; fromNote=true; setC(this.$note,'on',false); this.noteT=0; }
     if(app==='thread'){ if(fromNote&&this.noteTh) this.cur=this.noteTh; if(!this.cur) app='msgs'; }
-    this.go(app||(RIDE.busy||RIDE.st==='done'&&!RIDE.rated?'fern':this.app==='call'&&!this.cl?'home':this.app)); },
+    this.go(app||(RIDE.busy||RIDE.st==='done'&&!RIDE.rated?'greb':this.app==='call'&&!this.cl?'home':this.app)); },
   // put away; from a click or a key the pointer is locked to the game again
   close(){ if(!this.on) return; this.away(); if(GAME.state==='play') INP.grab&&INP.grab(); },
   away(){ if(!this.on) return; this.on=false; this.$.hidden=true; const a=document.activeElement; if(a&&this.$.contains(a)) a.blur(); if(this.cl) this.hang(); },
-  back(){ const a=this.app; if(a==='thread') this.go('msgs'); else if(a==='call') this.hang(); else if(a==='post') this.go('shoal'); else if(a==='fern'&&this.fq&&!RIDE.st){ this.fq=null; this.go('fern'); } else if(a==='home') this.close(); else this.go('home'); },
+  back(){ const a=this.app; if(a==='thread') this.go('msgs'); else if(a==='call') this.hang(); else if(a==='post') this.go('shoal'); else if(a==='greb'&&this.fq&&!RIDE.st){ this.fq=null; this.go('greb'); } else if(a==='home') this.close(); else this.go('home'); },
   go(app){ this.app=app; if(app==='thread'&&this.cur) { this.cur.un=0; this.badge(); } if(app==='shoal') this.feed(); this.render(); },
   // a text or alert arriving: a banner if you are not already looking at it
   note(c,t,go){ const th=this.th[c.id]; if(th){ th.m.push({me:false,t}); th.last=t; } const looking=this.on&&this.app==='thread'&&this.cur===th; if(th&&!looking) th.un++; this.badge(); psfx.ping();
-    if(!looking){ const n=this.$note; n.innerHTML=`${avH(c.col,c.ini)}<div><b>${esc(c.name)}</b><span>${esc(t)}</span></div>`; setC(n,'on',true); this.noteT=4.5; this.noteGo=go||(c.id==='fern'?'fern':'thread'); this.noteTh=th; }
-    if(this.on&&(looking||this.app==='msgs'||this.app==='home'||c.id==='fern'&&this.app==='fern')) this.dirty=true; },
+    if(!looking){ const n=this.$note; n.innerHTML=`${avH(c.col,c.ini)}<div><b>${esc(c.name)}</b><span>${esc(t)}</span></div>`; setC(n,'on',true); this.noteT=4.5; this.noteGo=go||(c.id==='greb'?'greb':'thread'); this.noteTh=th; }
+    if(this.on&&(looking||this.app==='msgs'||this.app==='home'||c.id==='greb'&&this.app==='greb')) this.dirty=true; },
   badge(){ const n=this.unread,r=RIDE.busy; setC(this.$badge,'on',n>0||r); setC(this.$badge,'ride',r); setT(this.$badge.querySelector('b'),n?String(n):''); },
   // ---- once a frame while playing
   update(dt){ if(this.noteT>0&&(this.noteT-=dt)<=0) setC(this.$note,'on',false);
@@ -16127,7 +16127,7 @@ const PHONE={on:false,app:'home',dirty:true,th:{},told:{},clockT:0,tick:0,
     for(const k in this.th){ const t=this.th[k]; if(t.wait!=null){ t.wait-=dt; if(t.wait<=0){ if(!t.typing){ t.typing=true; t.wait=t.say.length*.03+rr(.9,1.8,R); } else { t.typing=false; t.wait=null; this.note(t.c,t.say); } if(this.on&&this.cur===t&&this.app==='thread') this.dirty=true; } } }
     if(this.cl) this.callStep(dt);
     if(!this.on) return; this.clockT-=dt; if(this.clockT<0){ this.clockT=.5; const t=this.time(); setT(this.$clk,t); if(this.app==='home'){ const w=this.$v.querySelector('.wid .tm'); if(w) setT(w,t); const r=RIDE.busy?this.rideLine():''; if(r!==this.rl){ this.rl=r; this.dirty=true; } } }
-    if(this.dirty) this.render(); if(this.app==='fern') this.map(); },
+    if(this.dirty) this.render(); if(this.app==='greb') this.map(); },
   time(){ const h=floor(GAME.hour),m=floor(GAME.hour%1*60); return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`; },
   // the island texting you: jobs as they open, the odd word when you are hurt or wanted, small talk now and then
   life(dt){ if(GAME.state!=='play') return; this.wake+=dt; RIDE.busy!==this.$badge._ride&&(this.$badge._ride=RIDE.busy,this.badge());
@@ -16137,17 +16137,17 @@ const PHONE={on:false,app:'home',dirty:true,th:{},told:{},clockT:0,tick:0,
     if(PL.hp<30&&!PL.dead&&GAME.t>this.hurtT){ this.hurtT=GAME.t+360; this.note(CON.sunday,'Somebody said you were limping. Bright Star does a good dal. Go and eat something.'); return; }
     this.idleT-=dt; if(this.idleT<0&&!STORY.cur&&!LAW.heat){ this.idleT=rr(200,340,R); const c=pick(CONTACTS.filter(q=>q.idle),R); this.note(c,pick(c.idle,R)); } },
   // ---- screens
-  render(){ this.dirty=false; const a=this.app,v=this.$v,h=this['v_'+a]?this['v_'+a]():''; if(h===this.html&&v.firstChild) return; this.html=h; setC(this.$s,'dark',a==='home'||a==='call'||a==='fern'&&!RIDE.st&&!this.fq);
+  render(){ this.dirty=false; const a=this.app,v=this.$v,h=this['v_'+a]?this['v_'+a]():''; if(h===this.html&&v.firstChild) return; this.html=h; setC(this.$s,'dark',a==='home'||a==='call'||a==='greb'&&!RIDE.st&&!this.fq);
     const keep=v.querySelector('.scroll'),top=keep?keep.scrollTop:0,inp=v.querySelector('input'),val=inp?inp.value:'',foc=inp&&document.activeElement===inp;
     v.innerHTML=h; const sc=v.querySelector('.scroll');
     if(sc){ if(a==='thread'&&!this.keepTop) sc.scrollTop=sc.scrollHeight; else if(this.last===a+(this.sub||'')) sc.scrollTop=top; } this.keepTop=false;
     const ni=v.querySelector('input'); if(ni&&this.last===a+(this.sub||'')&&val){ ni.value=val; if(foc) ni.focus({preventScroll:true}); } this.last=a+(this.sub||'');
-    if(a==='shoal') this.pics(); if(a==='fern') this.map(true); },
+    if(a==='shoal') this.pics(); if(a==='greb') this.map(true); },
   v_home(){ const W=SKY.rain>.2?'Rain':WX.fog>.5?'Fog':WX.cloud>.62?'Cloudy':SKY.night>.5?'Clear night':'Sunny',T=round(26+5*max(0,sin((GAME.hour-7)/12*PI))-(SKY.rain>.2?2:0)),n=this.unread;
     const app=(id,name,cls,ico,badge)=>`<button type="button" class="app" data-act="go" data-v="${id}"><i class="${cls}">${ico}</i>${name}${badge?`<em>${badge}</em>`:''}</button>`;
     return `<div class="home"><div class="wid"><div class="tm">${this.rl=RIDE.busy?this.rideLine():'',this.time()}</div><p>Day ${GAME.day} · ${W} · ${T}°</p></div>
-      ${RIDE.st&&RIDE.st!=='done'?`<button type="button" class="wid" data-act="go" data-v="fern" style="text-align:left;display:flex;gap:12px;align-items:center">${avH(FERN.css,'leaf')}<div><b>Fern</b><p style="margin:0">${esc(this.rideLine())}</p></div></button>`:''}
-      <div class="dock" style="margin-top:auto"><div class="grid">${app('msgs','Messages','ic-msg',PIC.bubble,n)}${app('tel','Phone','ic-tel',PIC.tel.replace('<svg','<svg fill="#fff"'))}${app('shoal','Shoal','ic-shoal',PIC.fish)}${app('fern','Fern','ic-fern',PIC.leaf.replace('<svg','<svg fill="#fff"'))}</div></div></div>`; },
+      ${RIDE.st&&RIDE.st!=='done'?`<button type="button" class="wid" data-act="go" data-v="greb" style="text-align:left;display:flex;gap:12px;align-items:center">${avH(GREB.css,'leaf')}<div><b>Greb</b><p style="margin:0">${esc(this.rideLine())}</p></div></button>`:''}
+      <div class="dock" style="margin-top:auto"><div class="grid">${app('msgs','Messages','ic-msg',PIC.bubble,n)}${app('tel','Phone','ic-tel',PIC.tel.replace('<svg','<svg fill="#fff"'))}${app('shoal','Shoal','ic-shoal',PIC.fish)}${app('greb','Greb','ic-greb',PIC.leaf.replace('<svg','<svg fill="#fff"'))}</div></div></div>`; },
   // messages
   v_msgs(){ const rows=Object.values(this.th).sort((a,b)=>(b.un-a.un)||0).map(t=>{ const m=t.m[t.m.length-1]; return `<button type="button" class="rowl" data-act="thread" data-v="${t.c.id}">${avH(t.c.col,t.c.ini)}<div class="tx"><b>${esc(t.c.name)}<small>${t.typing?'typing…':''}</small></b><span>${m?esc((m.me?'You: ':'')+m.t):''}</span></div>${t.un?'<i class="dot"></i>':''}</button>`; }).join('');
     return `<div class="top"><h2>Messages</h2></div><div class="scroll">${rows}</div>`; },
@@ -16183,7 +16183,7 @@ const PHONE={on:false,app:'home',dirty:true,th:{},told:{},clockT:0,tick:0,
       <div class="scroll">${P.map(post).join('')}<div class="end"><b>You’re all caught up</b>You’ve seen all new posts from the last 3 days.</div></div>`; },
   // photos for the feed, one a frame, in the order they appear
   pics(){ const P=[...this.mine,...this.posts]; for(const p of P){ if(p.url||p.asked) continue; p.asked=true; const fin=c=>{ if(!c){ p.asked=false; return; } c.toBlob(b=>{ if(!b) return; p.url=URL.createObjectURL(b); if(this.on&&this.app==='shoal'){ const i=P.indexOf(p),el_=this.$v.querySelectorAll('.pic')[i]; if(el_){ const w=el_.querySelector('.wait'); if(w) w.outerHTML=`<img src="${p.url}" alt="">`; } } },'image/jpeg',.86); };
-      if(p.ad) fin(fernAd()); else SNAP.take(SHOTS[p.shot],fin); } },
+      if(p.ad) fin(grebAd()); else SNAP.take(SHOTS[p.shot],fin); } },
   like(i,dbl){ const P=[...this.mine,...this.posts],p=P[i]; if(!p) return; if(dbl&&p.liked){ this.heart(i); return; } p.liked=dbl?true:!p.liked; if(p.liked){ psfx.pop(); if(dbl) this.heart(i); } const art=this.$v.querySelectorAll('.post')[i]; if(art){ setC(art.querySelector('.lk'),'on',p.liked); const n=p.likes+(p.liked?1:0); art.querySelector('p b').textContent=`${n.toLocaleString('en-US')} like${n===1?'':'s'}`; } },
   heart(i){ const h=this.$v.querySelectorAll('.pic .big')[i]; if(h){ h.classList.remove('on'); void h.getBoundingClientRect(); h.classList.add('on'); } },
   // your own picture: what the game is showing right now, without the phone in front of it
@@ -16197,23 +16197,23 @@ const PHONE={on:false,app:'home',dirty:true,th:{},told:{},clockT:0,tick:0,
     const who=['kettle.kid','auntie.sunday','gullwatcher','lantern.st.eats','spires.runner','mags.tows','brightstar.mamak'];
     let n=0; const tick=()=>{ if(!this.mine.includes(p)||n>=7) return; n++; p.likes+=1+floor(R()*(n<3?3:9)); if(this.on&&this.app==='shoal') this.dirty=true; if(n===2||n===5){ const w=pick(who,R); if(w==='auntie.sunday'&&!p.said){ p.said=1; p.com++; this.note(CON.sunday,'I saw your photo. You look thin.','shoal'); } else this.banner(SH_ACC.me[1],'fish','Shoal',`${w} liked your photo.`,'shoal'); } setTimeout(tick,rr(5000,14000,R)); }; setTimeout(tick,3000); },
   banner(col,ini,name,t,go){ const n=this.$note; n.innerHTML=`${avH(go==='shoal'?'#3a7bd5':col,ini)}<div><b>${esc(name)}</b><span>${esc(t)}</span></div>`; setC(n,'on',true); this.noteT=4; this.noteGo=go; psfx.ping(); },
-  // Fern
+  // Greb
   rideLine(){ const R_=RIDE,w=R_.who; switch(R_.st){ case 'find': return 'Finding you a driver…'; case 'come': return `${w.name} is ${R_.eta<45?'almost here':`${max(1,round(R_.eta/60))} min away`}`; case 'wait': return `${w.name} is here. Get in when you’re ready.`; case 'ride': case 'skip': return `On the way to ${R_.to.name}`; case 'stopping': return 'Pulling over…'; default: return ''; } },
-  v_fern(){ const R_=RIDE,st=R_.st; this.sub=st||(this.fq?'q':'');
-    if(!st&&!this.fq){ return `<div class="fern"><div class="f-head"><div class="logo">${PIC.leaf}Fern</div><h3>Where to?</h3><div class="srch">${PIC.search}<input data-k="q" placeholder="Search places" autocomplete="off" aria-label="Search places" value="${esc(this.q||'')}"></div></div><div class="scroll fl"></div></div>`; }
+  v_greb(){ const R_=RIDE,st=R_.st; this.sub=st||(this.fq?'q':'');
+    if(!st&&!this.fq){ return `<div class="greb"><div class="f-head"><div class="logo">${PIC.leaf}Greb</div><h3>Where to?</h3><div class="srch">${PIC.search}<input data-k="q" placeholder="Search places" autocomplete="off" aria-label="Search places" value="${esc(this.q||'')}"></div></div><div class="scroll fl"></div></div>`; }
     const q=st?R_.to:this.fq,w=R_.who,km=(q.m/1000).toFixed(1); let card='';
     if(!st){ const why=RIDE.why(),poor=PL.cash<q.fare; card=`<div><h3>To ${esc(q.name)}</h3><div class="sub">${esc(q.sub)} · ${km} km · about ${q.min} min</div></div>
-      <div class="opt">${PIC.car}<div class="tx"><b>Fern Taxi</b><small>Green car · 4 seats · ${q.walk>30?`pickup at the street, ${round(q.walk/5)*5} m away`:'pickup in about 2 min'}</small></div><div class="fare">${fmtMoney(q.fare)}</div></div>
-      ${why||poor?`<div class="sub" style="color:#b8220c">${esc(why||`You need ${fmtMoney(q.fare)}. You have ${fmtMoney(PL.cash)}.`)}</div>`:''}<button type="button" class="btn g" data-act="book"${why||poor?' aria-disabled="true"':''}>Book Fern · ${fmtMoney(q.fare)}</button>`; }
+      <div class="opt">${PIC.car}<div class="tx"><b>Greb Taxi</b><small>Green car · 4 seats · ${q.walk>30?`pickup at the street, ${round(q.walk/5)*5} m away`:'pickup in about 2 min'}</small></div><div class="fare">${fmtMoney(q.fare)}</div></div>
+      ${why||poor?`<div class="sub" style="color:#b8220c">${esc(why||`You need ${fmtMoney(q.fare)}. You have ${fmtMoney(PL.cash)}.`)}</div>`:''}<button type="button" class="btn g" data-act="book"${why||poor?' aria-disabled="true"':''}>Book Greb · ${fmtMoney(q.fare)}</button>`; }
     else if(st==='find') card=`<div style="text-align:center"><div class="spin"></div><h3>Finding you a driver…</h3><div class="sub">To ${esc(q.name)} · ${fmtMoney(q.fare)}</div></div><button type="button" class="btn ghost" data-act="cancel">Cancel</button>`;
     else if(st==='done') card=`<div style="text-align:center"><div class="sub">${R_.early?'You got out early':'You’ve arrived'}</div><div class="tot">${fmtMoney(R_.paid)}</div><div class="sub">Paid · ${esc(q.name)}</div></div>
-      <div class="drv">${avH('#4d5b63',w.name.split(' ').map(s=>s[0]).join(''))}<div class="tx"><b>How was ${esc(w.name)}?</b><small>Fern Taxi · ${w.plate}</small></div></div>
+      <div class="drv">${avH('#4d5b63',w.name.split(' ').map(s=>s[0]).join(''))}<div class="tx"><b>How was ${esc(w.name)}?</b><small>Greb Taxi · ${w.plate}</small></div></div>
       <div class="stars">${[1,2,3,4,5].map(i=>`<button type="button" class="${i<=R_.rated?'on':''}" data-act="rate" data-v="${i}" aria-label="${i} star${i>1?'s':''}">${PIC.star}</button>`).join('')}</div><button type="button" class="btn g" data-act="done">Done</button>`;
-    else { const drv=`<div class="drv">${avH('#4d5b63',w.name.split(' ').map(s=>s[0]).join(''))}<div class="tx"><b>${esc(w.name)} · ★ ${w.rate}</b><small>Green Fern Taxi</small><br><span class="plate">${w.plate}</span></div><button type="button" class="callb" data-act="calld" aria-label="Call ${esc(w.name)}">${PIC.tel}</button></div>`;
+    else { const drv=`<div class="drv">${avH('#4d5b63',w.name.split(' ').map(s=>s[0]).join(''))}<div class="tx"><b>${esc(w.name)} · ★ ${w.rate}</b><small>Green Greb Taxi</small><br><span class="plate">${w.plate}</span></div><button type="button" class="callb" data-act="calld" aria-label="Call ${esc(w.name)}">${PIC.tel}</button></div>`;
       if(st==='come'||st==='wait') card=`<div><h3>${esc(this.rideLine())}</h3><div class="sub">${st==='wait'?(INP.touch?'Tap the car button next to it to get in.':'Look for the green car with the leaf. Get in with F.'):`Pick up near you · to ${esc(q.name)} · ${fmtMoney(q.fare)}`}</div></div>${drv}<button type="button" class="btn ghost" data-act="cancel">Cancel ride</button>`;
       else if(st==='stopping') card=`<div><h3>Pulling over…</h3><div class="sub">You’ll pay ${fmtMoney(R_.part||0)} for the part you rode.</div></div>${drv}`;
       else card=`<div><h3>On the way to ${esc(q.name)}</h3><div class="sub">${R_.eta<40?'Almost there':`About ${max(1,round(R_.eta/60))} min`} · ${fmtMoney(q.fare)}</div></div>${drv}<div class="two"><button type="button" class="btn ghost" data-act="stop">Stop here</button><button type="button" class="btn g" data-act="skip">Skip the ride</button></div>`; }
-    return `<div class="fern"><div class="fmap"><canvas></canvas>${!st?`<button type="button" class="back" data-act="back" aria-label="Back">${PIC.back}</button>`:''}</div><div class="card">${card}</div></div>`; },
+    return `<div class="greb"><div class="fmap"><canvas></canvas>${!st?`<button type="button" class="back" data-act="back" aria-label="Back">${PIC.back}</button>`:''}</div><div class="card">${card}</div></div>`; },
   // the list of places, filtered by what you type
   fill(){ const L=this.$v.querySelector('.fl'); if(!L) return; const q=(this.q||'').toLowerCase().trim(),P=this.pl||(this.pl=RIDE.places()),f=P.filter(p=>!q||(p.name+' '+p.sub).toLowerCase().includes(q)),sv=f.filter(p=>p.save),rest=f.filter(p=>!p.save).sort((a,b)=>a.name.localeCompare(b.name)||a.m-b.m);
     const row=p=>`<button type="button" class="plc" data-act="dest" data-v="${P.indexOf(p)}"><i class="pin">${p.k==='home'?PIC.home:PIC.pin}</i><div class="tx"><b>${esc(p.name)}</b><small>${esc(p.sub)} · ${(p.m/1000).toFixed(1)} km</small></div><span class="fare">${fmtMoney(p.fare)}</span></button>`;
@@ -16234,8 +16234,8 @@ const PHONE={on:false,app:'home',dirty:true,th:{},told:{},clockT:0,tick:0,
   // ---- taps
   act(a,v,b,e){ const P=()=>[...this.mine,...(this.posts||[])];
     switch(a){
-      case 'go': sfx.click(); if(v==='fern'){ this.fq=null; this.q=''; this.pl=null; } if(v==='tel') this.sub='con'; this.go(v); if(v==='fern'&&!RIDE.st) this.fill(); break;
-      case 'back': sfx.click(); this.back(); if(this.app==='fern'&&!RIDE.st) this.fill(); break;
+      case 'go': sfx.click(); if(v==='greb'){ this.fq=null; this.q=''; this.pl=null; } if(v==='tel') this.sub='con'; this.go(v); if(v==='greb'&&!RIDE.st) this.fill(); break;
+      case 'back': sfx.click(); this.back(); if(this.app==='greb'&&!RIDE.st) this.fill(); break;
       case 'thread': sfx.click(); this.cur=this.th[v]; this.go('thread'); break;
       case 'say': this.send(v); break;
       case 'send': { const i=this.$v.querySelector('input[data-k=msg]'); this.send(i&&i.value); break; }
@@ -16244,20 +16244,20 @@ const PHONE={on:false,app:'home',dirty:true,th:{},told:{},clockT:0,tick:0,
       case 'tab': sfx.click(); this.sub=v; this.render(); break;
       case 'key': { psfx.key(v==='*'?10:v==='#'?11:+v); this.dial=((this.dial||'')+v).slice(0,12); const n=this.$v.querySelector('.num'); if(n) n.textContent=this.dial; break; }
       case 'dial': if(this.dial){ const n=this.dial; this.dial=''; this.call(n); } break;
-      case 'pic': { const now=performance.now(); if(this.lastPic===v&&now-this.lastT<340){ this.like(+v,true); this.lastPic=null; } else { this.lastPic=v; this.lastT=now; } const p=P()[+v]; if(p&&p.ad&&!(this.lastPic===null)) { this.adT=setTimeout(()=>{ if(this.lastPic===v){ this.lastPic=null; this.act('go','fern'); } },360); } break; }
+      case 'pic': { const now=performance.now(); if(this.lastPic===v&&now-this.lastT<340){ this.like(+v,true); this.lastPic=null; } else { this.lastPic=v; this.lastT=now; } const p=P()[+v]; if(p&&p.ad&&!(this.lastPic===null)) { this.adT=setTimeout(()=>{ if(this.lastPic===v){ this.lastPic=null; this.act('go','greb'); } },360); } break; }
       case 'like': this.like(+v,false); break;
       case 'save': { const p=P()[+v]; if(p){ p.saved=!p.saved; setC(b,'on',p.saved); sfx.click(); } break; }
       case 'snap': this.snap(); break;
       case 'capi': { const i=this.$v.querySelector('input[data-k=cap]'); if(i){ i.value=v; this.cap=v; } break; }
       case 'share': this.share(); break;
-      case 'dest': { sfx.click(); const p=(this.pl||[])[+v]; if(!p) break; this.fq=RIDE.quote(p); this.go('fern'); break; }
-      case 'book': { const w=RIDE.book(this.fq); if(w){ sfx.dry(); UI.toast(w); break; } sfx.pickup(); this.fq=null; this.badge(); this.go('fern'); break; }
-      case 'cancel': RIDE.cancel(true); sfx.click(); this.fq=null; this.badge(); this.go('fern'); this.fill(); break;
-      case 'stop': RIDE.stopHere(false); this.go('fern'); break;
+      case 'dest': { sfx.click(); const p=(this.pl||[])[+v]; if(!p) break; this.fq=RIDE.quote(p); this.go('greb'); break; }
+      case 'book': { const w=RIDE.book(this.fq); if(w){ sfx.dry(); UI.toast(w); break; } sfx.pickup(); this.fq=null; this.badge(); this.go('greb'); break; }
+      case 'cancel': RIDE.cancel(true); sfx.click(); this.fq=null; this.badge(); this.go('greb'); this.fill(); break;
+      case 'stop': RIDE.stopHere(false); this.go('greb'); break;
       case 'skip': RIDE.skip(); break;
       case 'calld': { const w=RIDE.who; this.call({name:w.name,short:w.name,ini:w.name.split(' ').map(s=>s[0]).join(''),col:'#4d5b63',pitch:250,call:()=>RIDE.st==='wait'?['Hello? I’m here already, the green car. Take your time.']:['Hello! Yes, I’m coming, the traffic is moving.','See you soon!']}); break; }
       case 'rate': RIDE.rated=+v; psfx.pop(); this.render(); break;
-      case 'done': sfx.click(); RIDE.st=null; this.fq=null; this.pl=null; this.badge(); this.go('fern'); this.fill(); break;
+      case 'done': sfx.click(); RIDE.st=null; this.fq=null; this.pl=null; this.badge(); this.go('greb'); this.fill(); break;
     } } };
 
 //@@ 99_main.js
@@ -16286,7 +16286,7 @@ function simulate(dt,raw){ const play=GAME.state==='play'; GAME.dt=dt; GAME.t+=d
 function present(dt){ updateParticles(dt); if(GAME.state==='title') attract(dt); else updateCam(dt); updateSky(GAME.hour); INT.frame(dt); drawVehicles(); drawRiders(); for(const p of PEDS) p.draw(); if(GAME.state!=='title'){ PL.draw(dt); myDineDraw(); updatePickups(dt); drawMarks(); } drawSignals(); if(LAW.heli) drawHeli(LAW.heli); drawTracers(dt); drawSpin(dt); if(dt) updateVents(dt); updateWater(dt); for(let i=FLASH.length-1;i>=0;i--){ const f=FLASH[i]; f.t-=dt; if(f.t<=0){ FLASH.splice(i,1); continue; } const k=f.t/f.m; addLight(f.x,f.y,f.z,f.r,f.c[0]*k,f.c[1]*k,f.c[2]*k,0,-1,0,-2,-1.5,4); }
   renderFrame(GAME.t,GAME.state==='title'?{x:CARD.fx,y:CARD.fy,z:CARD.fz}:SNAP.on?SNAP.f:{x:PL.x,y:PL.y,z:PL.z}); fxI=0; dpI=0; mpI=0; }
 function hotkeys(){ if(HIT('KeyP')){ UI.pause(true); return; } if(HIT('KeyM')){ UI.map(); return; } if(PL.dead||GAME.hold) return; if(HIT('KeyT')){ PHONE.toggle(); return; } if(PL.car){ if(HIT('KeyZ')) RADIO.turn(-1); if(HIT('KeyX')) RADIO.turn(1); } if(HIT('KeyC')) CAMR.zoom=CAMR.zoom>1.2?.76:CAMR.zoom<.9?1:1.45; let w=PL.wep,d=HIT('KeyQ')?1:INP.wheel||0; if(d) do{ w=(w+d+4)%4; }while(!PL.own[w]); for(let i=0;i<4;i++) if(HIT('Digit'+(i+1))&&PL.own[i]) w=i; if(w!==PL.wep){ PL.wep=w; PL.reT=0; sfx.move(); } }
-let hintT=0; function nearCar(dt){ hintT-=dt; if(hintT>0) return; hintT=.12; if(PL.pass){ UI.near=null; UI.hint(PHONE.on||RIDE.st!=='ride'?null:'Get out here'); return; } const c=!PL.car&&!PL.dead&&!PL.down&&!PL.climb&&!PL.seat&&!GAME.hold?PL.findCar():null; UI.near=c; UI.hint(c&&c.speed<9?c.fare&&RIDE.cab===c?'Get in your Fern':`${c.ai&&c.traffic||c.driver==='npc'?'Take':'Get in'} the ${c.V.name}`:null); }
+let hintT=0; function nearCar(dt){ hintT-=dt; if(hintT>0) return; hintT=.12; if(PL.pass){ UI.near=null; UI.hint(PHONE.on||RIDE.st!=='ride'?null:'Get out here'); return; } const c=!PL.car&&!PL.dead&&!PL.down&&!PL.climb&&!PL.seat&&!GAME.hold?PL.findCar():null; UI.near=c; UI.hint(c&&c.speed<9?c.fare&&RIDE.cab===c?'Get in your Greb':`${c.ai&&c.traffic||c.driver==='npc'?'Take':'Get in'} the ${c.V.name}`:null); }
 function warm(){ for(let i=0;i<26;i++) spawnTraffic(true); for(let i=0;i<26;i++) spawnPed(true); moorT=0; }
 
 let lastT=0,saveT=0,idleN=0,avgF=16,autoT=0,goodT=0,skipN=0;
