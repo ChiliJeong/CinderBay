@@ -27,7 +27,7 @@ LOB.rot=(a,k)=>a.map((_,i)=>a[(i+(k>>>0))%a.length]);
 // that choice to the space the stairs open into: the room the stairs (or the lift) are reached from, and the rooms open to it.
 // Called at the end of the hall's, the homes' and the work recipes.
 LOB.arrive=c=>{ const v0=Object.getPrototypeOf(c).view; if(typeof v0!=='function'||Object.prototype.hasOwnProperty.call(c,'view')) return;
-  c.view=function(x,z,yaw0=0){ const q=this.walk; let R0=null;
+  c.view=function(x,z,yaw0=0,free){ const q=this.walk; let R0=null;
     try{ const w=this.uses.find(u=>(u.tag==='dn'||u.tag==='up'||u.tag==='lift')&&abs(u.x-x)<.01&&abs(u.z+.15-z)<.01),r=w&&this.roomAt(w.x,w.z),
         // (a use standing right on the line between two rooms, in an opening or a doorway, starts from the rooms either side)
         from=r?[r]:w?[[0,-.25],[0,.25],[-.25,0],[.25,0]].map(([a,b])=>this.roomAt(w.x+a,w.z+b)).filter(Boolean):[];
@@ -35,7 +35,7 @@ LOB.arrive=c=>{ const v0=Object.getPrototypeOf(c).view; if(typeof v0!=='function
         // a cell in no room is the strip through a doorway or an opening; one in another room is through a wall or a door
         const g=q.g,R=new Uint8Array(q.R.length); for(let j=0;j<g.nz;j++) for(let i=0;i<g.nx;i++){ const k=j*g.nx+i; if(!q.R[k]) continue; const m=this.roomAt(g.X0+(i+.5)*g.S,g.Z0+(j+.5)*g.S); if(!m||keep.has(m.id)) R[k]=1; }
         R0=q.R; q.R=R; } }catch(e){}
-    try{ return v0.call(this,x,z,yaw0); } finally{ if(R0) q.R=R0; } }; };
+    try{ return v0.call(this,x,z,yaw0,free); } finally{ if(R0) q.R=R0; } }; };
 // a neighbour in the hall, dressed for the corner shop and not for a party: quiet colours, from the hall's own dice
 LOB.look=c=>makeLook({skin:c.pick([0xf0c9a4,0xd9a06f,0xb27a4e,0x8a5a3a,0x5f3c28,0xe6b58a]),hair:c.pick([0x1d1614,0x3b261b,0x6d4527,0xa8793f,0x8d8d8a]),
   top:c.pick([0x3d4d6a,0x6d7f4a,0x8a3f4a,0x2b2b2d,0xb98a6a,0xe9dcc2,0x5a4a6a,0x9cb8b0,0x7a6a58]),bot:c.pick([0x2e3440,0x4a4136,0x6b5a45,0x1f1f22,0x3f5568]),shoe:c.pick([0x1b1817,0x5a3d28,0x3a3a3c]),

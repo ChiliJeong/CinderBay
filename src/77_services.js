@@ -93,6 +93,8 @@ SRV.at=(c,x,z,o)=>{ const p=SRV.near(c,x,z); if(!p) return null; const y=o.face?
 // the street door, and the side of the unit it is nearer ('left' | 'right'; the middle picks by the seed)
 SRV.door=c=>{ const d=c.doors[0]; return d?{lx:d.lx,w:d.w}:{lx:c.cx,w:1.4}; };
 SRV.dside=(c,salt=1)=>{ const {lx}=SRV.door(c),m=c.cx; return lx<m-.6?'left':lx>m+.6?'right':SRV.sp(c,['left','right'],salt); };
+// what the staff say to somebody who comes in while it is shut: before opening, or after closing
+SRV.shutL=(c,S)=>S.early&&c.hour>=4&&c.hour<12?S.early:S.late;
 // a lamp's strength for the hour: open, the staff in before or after hours, or shut
 SRV.k=(open,staff,k=1.4)=>open?k:staff?k*.6:.1;   // (shut: .1, under the night eye's lift, so it reads as dark)
 // a short stretch of hair, paper, leaves... strewn on the floor (flat, nothing bumps into it)
@@ -319,6 +321,7 @@ SRV.DN={
   bell:['With you in a moment.','Yes? Oh, it’s you. Take a seat.','You don’t need to ring it. I’m right here. I’m always right here.'],
   bellNone:['(The bell dings. Nobody comes. The fish looks up.)','(Ding. Somewhere a kettle answers.)'],
   book:['The appointment book. Every page is full, in three colours of pen. Someone has drawn a tooth with a sad face on Friday.','Mr. Pell, Tuesday, ten o’clock. “AGAIN” is written beside his name and underlined twice.','A note on the cover: “THE BOOK DOES NOT LIE. PATIENTS DO.”'],
+  early:['We open at half past eight. I’m just warming up the drill. It’s had a cold night.','Early, aren’t you? Nobody’s ever early for the dentist. Are you feeling all right?'],
   late:['Last patient’s gone. I’m going to eat one toffee. One. Don’t tell anyone.','Eight hours of other people’s mouths. I’m going to sit here very quietly for a bit.','Somebody bit me today. Gently. Out of nerves. It happens more than you’d think.'],
   shut:['Closed. The fish is the only one on duty, and it isn’t taking bookings.','The surgery’s shut. Teeth will have to look after themselves tonight.'],
   clean:['I mop round the chair every night. Nobody ever drops anything nice.','Surgery’s shut. If it’s an emergency, rinse with salt water and wait for morning like the rest of us.','I do the floors, the sinks, and the fish’s glass. The fish watches me the whole time.'],
@@ -388,7 +391,7 @@ VEN.dentist={name:'Dentist',door:'the dentist’s',ex:.84,hours:VL.open(8.5,17.5
   const bz=desk&&desk.kind==='reception'?{x0:desk.x-desk.o.w/2-.45,x1:desk.x+desk.o.w/2+.45,z0:F.z0-1,z1:desk.z+.1}:null,nb=it=>{ if(it&&bz&&SRV.hits(SRV.aabb(it),bz)){ c.drop(it); return null; } return it; },tcol=SRV.sp(c,[0x2b2b2d,0x6b4630,0xf2efe6],8);
   const tank=SRV.first([[ds,.62],[ds,.75],[oth,.25],[oth,.4],['back',ds==='right'?.12:.88]],([sd,t])=>nb(c.fit('srv_tank',P.F,sd,sd==='left'?1-t:t,{col:tcol,off:!on})))||nb(VL.wall(c,'srv_tank',P.F,[oth,ds,'back','front'],{col:tcol,off:!on},[.5,.3,.7,.2,.8,.1,.9]))||nb(VL.wall(c,'srv_tank',P.F,[oth,ds,'back','front'],{w:.8,low:true,h:1.0,col:tcol,off:!on},[.5,.3,.7,.2,.8,.1,.9]))||(fw>=4.5?SRV.first([1,2,3,4,5,6],()=>{ const it=nb(SRV.free(c,'srv_tank',P.F,{col:tcol,off:!on})); if(it&&SRV.seatNear(c,it.x,it.z,1.4)){ c.drop(it); return null; } return it; }):null); if(tank) VL.lookAt(c,tank,'Look at the fish',S.fish,{d:.45});   // (standing free, never hard by the chairs)
   const toys=fw>=4.0?VL.corners(c,'srv_toys',P.F,{keep:true},['fl','fr','lf','rf']):null;
-  if(toys) VL.lookAt(c,toys,'Look in the toy box',['A wooden boat, a rubber shark and a doll with one very clean tooth.','A plastic set of teeth that chatters when you wind it up. It is the most frightening thing in the building.'],{d:.4});
+  if(toys) VL.lookAt(c,toys,'Look in the toy box',['A wooden boat, a rubber shark and a doll with one very clean tooth.','A plastic set of teeth that chatters when you wind it up. It is the most frightening thing in the building.'],{d:.4,r:.8});
   VL.corners(c,'plant',P.F,{},['fr','fl','br','bl'].filter(k=>!nd.includes(k)));
   SRV.hangLook(c,'noticeboard',P.F,[[oth,.5],[ds,.35],['back',.5],[oth,.3],[ds,.6]],1.35,{w:.9},'Read the notices',S.notice);
   SRV.hangLook(c,'srv_poster',P.F,[[ds,.2],[oth,.8],['back',.35],['back',.65],[oth,.2]],1.3,{kind:'tooth',col:0xe8f2f2,ink:0x2f6f9a},'Read the poster',S.poster);
@@ -398,7 +401,7 @@ VEN.dentist={name:'Dentist',door:'the dentist’s',ex:.84,hours:VL.open(8.5,17.5
     if(kind==='dentist'||kind==='dentist2'||kind==='hyg'){ const hy=kind==='hyg',g=S.surgery(c,id,{who:hy?'hyg':'dentist',n:10+ci*20+i*6,open,menu:S.menu(c,hy?'Hygienist':'Dentist')}); if(g.doc) docs.push(g.doc); }
     else if(kind==='ster') S.ster(c,id,{open,n:40+ci*5+i});
     else if(kind==='staff'){ const R2=c.R(id); SRV.staffKit(c,id,{table:R2.z1-R2.z0>=2.5&&R2.x1-R2.x0>=2.8}); VL.wall(c,'lockers',id,['left','right','back','front'],{n:3,col:0xc9d6dc},[.5,.3,.7]); VL.corners(c,'coatrack',id,{},['bl','br','fl','fr']);
-      if(staff&&c.chance(.6)){ const p=VL.spot(c,id); if(p) c.npc(SRV.p(c,45,'doctor',{role:'Dentist',x:p[0],z:p[1],yaw:c.rr(-PI,PI),lines:S.late,poseFn:SRV.arms})); } } }));
+      if(staff&&c.chance(.6)){ const p=VL.spot(c,id); if(p) c.npc(SRV.p(c,45,'doctor',{role:'Dentist',x:p[0],z:p[1],yaw:c.rr(-PI,PI),lines:SRV.shutL(c,S),poseFn:SRV.arms})); } } }));
   for(const w of P.wcs) SRV.wc(c,w,SRV.wcl('dentist'));
   // people
   if(open){ for(const it of rows) for(let i=0;i<it.seats.length;i++){ if(!c.chance(.2+.55*c.busy)) continue; const k=c.ri(0,9); SRV.sitAs(c,it,i,SRV.p(c,30+rows.indexOf(it)*6+i,k<2?'old':'civvy',{role:'Patient',lines:k<4?S.sore:S.wait}),k<4?SRV.jaw:k<7?SRV.read:SRV.lap); }
@@ -514,7 +517,7 @@ VEN.vet={name:'Vet',door:'the vet’s',ex:.84,hours:VL.open(8,19),busy:h=>h<8||h
   const benches=[],bcol=SRV.sp(c,[FM.oak,FM.pale,FM.teak],5);
   for(const [sd,ts] of [[oth,[.55,.4,.7,.3]],[ds,[.75,.85]],['front',[.22,.78,.3,.7]],['back',ds==='right'?[.2,.3]:[.8,.7]]]){ if(benches.length>=(fw>=6?3:2)) break; let got=null; for(const bw of [1.8,1.4,1.1]){ for(const t of ts){ got=c.fit('bench',P.F,sd,sd==='left'?1-t:t,{w:bw,back:sd!=='front',col:bcol}); if(got&&!c.canWalk(hallX,F.z0+.5,.22)){ c.drop(got); got=null; } if(got) break; } if(got) break; } if(got) benches.push(got); }
   const nd=ds==='left'?['bl','lb']:['br','rb'];
-  const shelf=SRV.first([[oth,.15],[ds,.85],[oth,.85],['back',.5]],([sd,t])=>c.fit('shelf',P.F,sd,sd==='left'?1-t:t,{w:1.0,d:.35,h:1.5,goods:'cans',n:4})); if(shelf) SRV.lkAt(c,shelf,'Look at the pet food',['Tins of food with happy dogs on them. The dogs on the tins have never been to the vet.','Cat food in flavours like “Ocean Feast” and “Gourmet Duck”. You have eaten worse.'],{d:.4,menu:S.shop(c)});
+  const shelf=SRV.first([[oth,.15],[ds,.85],[oth,.85],['back',.5]],([sd,t])=>c.fit('shelf',P.F,sd,sd==='left'?1-t:t,{w:1.0,d:.35,h:1.5,goods:'cans',n:4})); if(shelf) SRV.lkAt(c,shelf,'Look at the pet food',['Tins of food with happy dogs on them. The dogs on the tins have never been to the vet.','Cat food in flavours like “Ocean Feast” and “Gourmet Duck”. You have eaten worse.'],{d:.4,menu:open&&S.shop(c)});
   // nothing of the waiting room's goes behind the desk, where the receptionist stands
   const bz=desk&&desk.kind==='reception'?{x0:desk.x-desk.o.w/2-.45,x1:desk.x+desk.o.w/2+.45,z0:F.z0-1,z1:desk.z+.1}:null,nb=it=>{ if(it&&bz&&SRV.hits(SRV.aabb(it),bz)){ c.drop(it); return null; } return it; };
   const scale=SRV.first([[ds,.62],[ds,.75],[oth,.2],['back',ds==='right'?.15:.85],[oth,.5],['front',ds==='right'?.7:.3]],([sd,t])=>nb(c.fit('srv_scale',P.F,sd,sd==='left'?1-t:t,{})))||nb(VL.wall(c,'srv_scale',P.F,[oth,'front',ds,'back'],{},[.5,.3,.7,.15,.85,.08,.92]))||SRV.first([1,2,3,4],()=>nb(SRV.free(c,'srv_scale',P.F,{}))); if(scale) VL.lookAt(c,scale,'Stand on the dog scale',S.scale,{d:.25,r:1.0});
@@ -598,6 +601,7 @@ SRV.SP={
   board:['MASSAGE · MUD WRAP · SULPHUR SOAK · STEAM. Underneath: “PLEASE WHISPER.”','Somebody has rubbed out “mud wrap” and written “ROLL IN MUD” instead. Nobody has corrected it.'],
   shower:['You rinse off before the pool, as the sign insists. The water arrives warm and leaves smelling faintly of the spring.','A good hot shower. The tiles sweat, the mirror gives up, and for a minute you are nobody in particular.'],
   shut:['The baths are closed. The water isn’t; it never stops steaming.','Closed till morning. The pool steams on in the dark, all by itself.'],
+  early:['We open at nine. I’m counting towels. There are never as many as there were.','The steam’s been up since dawn. It keeps better hours than I do.'],
   night:['Night shift. I skim the leaves, check the temperature, and talk to the steam. It doesn’t talk back. Usually.','The spring never switches off. Somebody has to keep an eye on it. That’s me. I’m the somebody.'],
 };
 SRV.SP.menu=(c,who)=>VL.menu(c.name||'The Baths','Hot springs, warm hands, and a very soft robe.',()=>[
@@ -638,7 +642,7 @@ VEN.spa={name:'Spa',door:'the baths',ex:.8,hours:VL.open(9,21),busy:h=>h<9||h>=2
   // ---- reception: the desk (with room behind it for the receptionist), robes and towels, the products, a bench
   const R0=c.R(F),ds=la<c.cx?'right':'left',oth=ds==='left'?'right':'left',dw=W<5?1.3:1.7;
   const dopt={w:dw,d:.75,col:SRV.sp(c,[FM.teak,FM.oak,FM.walnut],7),top:FM.marble,band:tile},desk=SRV.desk(c,'reception',SRV.deskSpots(c,F,dw,.75,ds),dopt,on)||SRV.desk(c,'reception',SRV.deskSpots(c,F,1.1,.75,ds),{...dopt,w:1.1},false);
-  let rec=null; if(desk&&on) rec=SRV.behind(c,desk,SRV.p(c,1,'spa',{role:'Receptionist',lines:open?S.recep:S.night,menu:open?S.menu(c,'Receptionist'):null,verb:'Talk to'}));
+  let rec=null; if(desk&&on) rec=SRV.behind(c,desk,SRV.p(c,1,'spa',{role:'Receptionist',lines:open?S.recep:h>=7&&h<9?S.early:S.night,menu:open?S.menu(c,'Receptionist'):null,verb:'Talk to'}));
   if(desk&&!rec){ const [bx,bz]=c.at(desk,0,.75/2+.45); VL.look(c,bx,bz,'Ring the bell',['(A soft chime. Somewhere a fountain gurgles in reply.)'],{it:desk,r:1.0,sfx:'click'}); }
   const robes=SRV.first([[oth,.5],[oth,.3],[oth,.7],['back',ds==='left'?.8:.2],['back',.5],[ds,.5],['front',.2],['front',.8]],([sd,t])=>c.fit('srv_robes',F,sd,t,{w:1.4})||c.fit('srv_robes',F,sd,t,{w:1.0})); if(robes) VL.lookAt(c,robes,'Look at the robes',S.robes,{d:.4});
   const prod=SRV.first([[oth,.2],[oth,.8],['back',.5],['back',ds==='left'?.15:.85],[ds,.8],['front',.5]],([sd,t])=>c.fit('shelf',F,sd,t,{w:1.0,d:.35,h:1.5,goods:'jars',n:4,col:FM.teak})||c.fit('shelf',F,sd,t,{w:.7,d:.3,h:1.4,goods:'jars',n:3,col:FM.teak})); if(prod) SRV.lkAt(c,prod,'Look at the bath products',S.goods,{d:.4,menu:open&&VL.menu('Bath products','From the spring, more or less.',VL.goods([['Sulphur soap',4,'It smells exactly how you think'],['Pumice stone',3,'From the beach. Polished. Probably'],['Jar of volcano mud',35,'For mud'],['Bath salts',6,'Pink, for some reason']]))});
@@ -731,6 +735,7 @@ SRV.LD={
   dryOff:['Shut. A dryer ticks as it cools, like a clock with nowhere to be.','The dryer is still faintly warm. Somebody has left one sock stuck to the inside of the drum, spread out like a starfish.'],
   changerOff:['The change machine’s little screen glows green in the dark: CLOSED. It has been waiting all day to say it.'],
   soapOff:['The soap machine is dark. Behind its window the little boxes of powder wait in rows for morning. One is still wedged at a funny angle, as it has been since spring.'],
+  early:['Not open till seven. I’m emptying last night’s lint. It’s nearly a jumper.','First wash goes in at seven. Till then the machines get their beauty sleep.'],
   late:['Last wash went in at nine. Last wash comes out whenever it likes.','I mop the floor and empty the lint. You would not believe how much lint. Whole sheep of it.'],
 };
 SRV.LD.wash=c=>VL.menu('Washing machine','Coins in, door shut, wait.',[VL.buy('Hot wash',4,'Sixty degrees, thirty-six minutes',()=>'You watch your clothes go round. It is the most peaceful half hour of the week'),VL.buy('Tumble dry',2,'You put your jacket on warm · +5 health',()=>{ PL.hp=min(100,PL.hp+5); return 'Warm from the dryer · +5 health'; }),VL.info('Machine 6','Eats socks. Everybody knows.')]);
@@ -774,12 +779,12 @@ VEN.laundry={name:'Launderette',door:'the launderette',ex:.86,hours:VL.open(7,22
   if(P.B!==null){ VL.wall(c,'shelf',P.B,['back','left','right'],{w:1.4,goods:'bottles'},[.5,.3,.7]); VL.corners(c,'trolley',P.B,{kind:'clean'},['bl','br','fl','fr']); VL.wall(c,'washer',P.B,['left','right','back'],{col:0xd8d8d2},[.2,.8]); }
   if(P.wc!==null) SRV.wc(c,P.wc,SRV.wcl('laundry'));
   // people: the attendant, customers waiting, someone folding, someone loading
-  let att=null; if(ctr&&on) att=SRV.behind(c,ctr,SRV.p(c,1,'shop',{role:'Attendant',lines:open?S.att:S.late,menu:open?S.menu(c):null,verb:'Talk to'}));
+  let att=null; if(ctr&&on) att=SRV.behind(c,ctr,SRV.p(c,1,'shop',{role:'Attendant',lines:open?S.att:SRV.shutL(c,S),menu:open?S.menu(c):null,verb:'Talk to'}));
   if(open){ for(const b of seats) for(let i=0;i<b.seats.length;i++){ if(!c.chance(.2+.55*c.busy)) continue; const k=c.ri(0,9); SRV.sitAs(c,b,i,SRV.p(c,20+seats.indexOf(b)*4+i,k<2?'old':k<3?'kid':'civvy',{role:k<3&&k>=2?'Kid':'Customer',lines:k===2?S.kid:S.wait}),k<5?SRV.read:SRV.lap); }
     if(tbl&&c.chance(.45+.4*c.busy)){ const p=SRV.before(c,tbl,.35,[0,.3,-.3],(x,z)=>SRV.clear(c,x,z,.7)); if(p) c.npc(SRV.p(c,30,'civvy',{role:'Customer',x:p[0],z:p[1],yaw:atan2(tbl.x-p[0],tbl.z-p[1]),pose:'work',lines:S.folder})); }
     for(const w of washers.slice(-3)){ if(!c.chance(.25+.4*c.busy)) continue; const p=SRV.before(c,w,.38,[0],(x,z)=>SRV.clear(c,x,z,.7)); if(p){ c.npc(SRV.p(c,40+washers.indexOf(w),'civvy',{role:'Customer',x:p[0],z:p[1],yaw:w.yaw+PI,pose:'work',lines:S.wait})); break; } }
     if(!att&&c.chance(.6)){ const p=VL.spot(c,P.F); if(p&&SRV.clear(c,p[0],p[1])) c.npc(SRV.p(c,1,'shop',{role:'Attendant',x:p[0],z:p[1],yaw:c.rr(-PI,PI),poseFn:SRV.arms,lines:S.att,menu:S.menu(c)})); } }
-  else if(staff&&!att){ const p=VL.spot(c,P.F); if(p&&SRV.clear(c,p[0],p[1])) c.npc(SRV.p(c,2,'shop',{role:'Attendant',x:p[0],z:p[1],yaw:c.rr(-PI,PI),poseFn:SRV.sweep,lines:S.late})); }
+  else if(staff&&!att){ const p=VL.spot(c,P.F); if(p&&SRV.clear(c,p[0],p[1])) c.npc(SRV.p(c,2,'shop',{role:'Attendant',x:p[0],z:p[1],yaw:c.rr(-PI,PI),poseFn:SRV.sweep,lines:SRV.shutL(c,S)})); }
   VL.seats(c,seats,1);
   if(!open&&!washers.length) VL.look(c,(F.x0+F.x1)/2,F.z1-1.0,'Look at the quiet machines',S.shut,{r:1.1});
 }};
@@ -931,7 +936,7 @@ VEN.drycleaner={name:'Dry cleaner',door:'the dry cleaner’s',ex:.84,hours:VL.op
   // what you can press E at
   if(ctr) SRV.over(c,ctr,-g*(cl/2-.3),'Look at the ticket spike',S.spike);
   if(rack) SRV.lkAt(c,rack,'Look through the unclaimed clothes',S.rackShut,{d:.4,menu:open&&S.rack(c)});
-  if(rail){ const e=L?-1:1,[kx,kz]=c.at(rail,e*(rail.o.w/2-.05),.55+.42); VL.look(c,kx,kz,'Press the button for the rail',S.rail,{r:1.0,sfx:'click'}); }
+  if(rail){ const e=L?-1:1,[kx,kz]=c.at(rail,e*(rail.o.w/2-.05),.55+.42); VL.look(c,kx,kz,'Press the button for the rail',open||staff?S.rail:['You press the button. Nothing. The rail is switched off for the night, and the coats hang where they stopped.'],{r:1.0,sfx:'click'}); }
   if(dcm) VL.lookAt(c,dcm,'Look through the porthole',open?S.dcm:S.dcmOff,{d:.4});
   if(boiler) VL.lookAt(c,boiler,'Look at the boiler',open||early?S.boiler:S.boilerOff,{d:.4});   // (early: warming up)
   if(bask) VL.lookAt(c,bask,'Read the labels on the bags',S.basket,{d:.35,r:1.0});
@@ -971,7 +976,7 @@ FURN.srv_teller={w:4.2,d:1.5,h:2.15,col:o=>[[0,0,(o.n||3)*.7,.75,2.15]],seats:o=
     if(!on) m.box(x,1.08,.47,.2,.09,.004,fc(0x8a1f24),0,63);                                                                                  // POSITION CLOSED
     m.box(x+.38,.93,.25,.17,.25,.025,FM.dgrey); m.box(x+.38,.96,.224,.15,.2,.002,{c:[.5,.8,1],m:MAT.SCREEN,s:9,q:1},0,2);                       // a screen, facing the teller
     m.box(x-.3,.93,.2,.1,.01,.14,FM.paper,.2,63); m.box(x-.05,.93,.1,.03,.07,.03,FM.dark); m.box(x+.05,.82,.4,.2,.08,.02,FM.dgrey,0,63);        // papers, the stamp, the cash drawer
-    const sx=x,sz=-.3; m.cyl(sx,0,sz,.18,.2,.03,8,FM.dgrey); m.tube([sx,.03,sz],[sx,.6,sz],.025,6,FM.chrome); m.tube([sx,.25,sz],[sx,.25,sz],.15,10,FM.chrome); m.box(sx,.6,sz,.2,.06,.19,fc(o.seat||0x2f3a4a)); m.box(sx,.66,sz-.18,.18,.3,.03,fc(o.seat||0x2f3a4a)); } }};
+    const sx=x,sz=-.3; m.cyl(sx,0,sz,.18,.2,.03,8,FM.dgrey); m.tube([sx,.03,sz],[sx,.6,sz],.025,6,FM.chrome); m.tube([sx,.24,sz],[sx,.26,sz],.15,10,FM.chrome); m.box(sx,.6,sz,.2,.06,.19,fc(o.seat||0x2f3a4a)); m.box(sx,.66,sz-.18,.18,.3,.03,fc(o.seat||0x2f3a4a)); } }};
 // a rack of leaflets on the wall
 FURN.srv_leaflets={w:.62,d:.08,h:.72,col:false,build(m,o,it,c){ const r=rg(c),w=o.w||.62; m.box(0,0,0,w/2,.72,.02,fc(o.col||0x23304a),0,63);
   for(let j=0;j<3;j++) for(let i=0;i<3;i++){ const x=-w/2+.11+i*(w-.22)/2,y=.04+j*.23; m.box(x,y+.02,.03,.08,.16,.006,fc(GOODS[floor(r()*GOODS.length)]),0,63); m.box(x,y+.12,.037,.06,.012,.001,FM.white,0,1); m.box(x,y,.04,.09,.07,.008,FM.chrome,0,63); } }};
@@ -1015,6 +1020,7 @@ SRV.BK={
   portrait:['A portrait of the founder, Josiah Harbor, in oils: mutton-chop whiskers, one hand on a ledger, the other on his wallet.','Under the portrait a plaque: “NEITHER A BORROWER NOR A LENDER BE. EXCEPT AT 11.9%.”'],
   shut:['Closed. Behind the glass the teller windows are dark, and somewhere the vault’s time lock ticks quietly to itself.','The bank is shut. A single desk lamp burns in the back. Banks never really sleep; they just stop talking to you.'],
   night:['We’re closed. Come back at nine. No, you can’t see the vault. Nobody sees the vault. I haven’t seen the vault.','Night shift. Me, the alarm and the clock. The clock’s the best company.'],
+  early:['We open at nine, love. I’m still counting the float.','Not till nine. The vault’s on a timer, and it’s stricter than the manager.'],
   late:['We’re closed, love. The doors are locked for the public; I’m only here to balance the drawer.','Back tomorrow at nine. The vault’s shut and it’s not opening for anyone, me included.'],
 };
 SRV.BK.bal=()=>`“Your balance is ${PL.cash} dollars.” She turns the screen round so you can see it, then turns it back before you can.`;
@@ -1085,17 +1091,17 @@ VEN.bank={name:'Bank',door:'the bank',ex:.85,hours:VL.open(9,16.5),busy:h=>h<9||
   if(boxes[0]) VL.lookAt(c,boxes[0],'Look at the safe deposit boxes',S.boxes,{d:.45});
   // people: the tellers behind the glass, the queue, a guard by the door, the manager, the back office, the vault guard
   const tellers=[]; if(tel) lit.forEach((l,i)=>{ if(!l) return; const p=SRV.sitAs(c,tel,i,SRV.p(c,1+i,'clerk',{role:'Teller',lines:S.teller,menu:S.menu(c),verb:'Talk to'}),SRV.tell); if(p) tellers.push(i); });
-  if(tel&&!tellers.length&&staff) SRV.sitAs(c,tel,0,SRV.p(c,1,'clerk',{role:'Teller',lines:S.late}),SRV.tell);
+  if(tel&&!tellers.length&&staff) SRV.sitAs(c,tel,0,SRV.p(c,1,'clerk',{role:'Teller',lines:SRV.shutL(c,S)}),SRV.tell);
   if(open){
     // the queue, facing its head; someone at a window that has a teller (not the first, which the player can always get to)
     if(ropes.length){ const lz=two?(zA+zB)/2:zA+.3+.5,k=floor(1+c.busy*3.2); for(let i=0;i<k;i++){ const x=rx+g*(rw/2-.3-i*.68); if(abs(x-rx)>rw/2) break; const p=SRV.near(c,x,lz,.24); if(p&&abs(p[1]-lz)<.3&&SRV.clear(c,p[0],p[1],.6)) c.npc(SRV.p(c,20+i,c.chance(.3)?'old':'civvy',{role:'Customer',x:p[0],z:p[1],yaw:g>0?PI/2:-PI/2,pose:'stand',lines:S.queue})); } }
     for(const i of tellers.slice(1)){ if(!c.chance(.4+.4*c.busy)) continue; const p=SRV.before(c,tel,.42,[(i-(n-1)/2)*1.4],(x,z)=>SRV.clear(c,x,z,.7)); if(p) c.npc(SRV.p(c,30+i,c.chance(.4)?'old':'civvy',{role:'Customer',x:p[0],z:p[1],yaw:PI,pose:'stand',lines:S.window})); }
     if(wait) for(let i=0;i<wait.seats.length;i++) if(c.chance(.3*c.busy)) SRV.sitAs(c,wait,i,SRV.p(c,40+i,'suit',{role:'Customer',lines:['I’m seeing the manager about a loan. I’ve brought my best shoes and my worst news.','Eleven o’clock appointment. It’s twenty past. In a bank, that’s still early.']}),SRV.lap); }
-  let guard=null; if(on){ const gx=lx+(L?-1.1:1.1),p=SRV.near(c,gx,z1-1.0,.26); if(p&&SRV.clear(c,p[0],p[1],.7)) guard=c.npc(SRV.p(c,50,'guard',{role:'Guard',x:p[0],z:p[1],yaw:PI+(L?.4:-.4),poseFn:SRV.arms,lines:open?S.guard:S.late})); }
+  let guard=null; if(on){ const gx=lx+(L?-1.1:1.1),p=SRV.near(c,gx,z1-1.0,.26); if(p&&SRV.clear(c,p[0],p[1],.7)) guard=c.npc(SRV.p(c,50,'guard',{role:'Guard',x:p[0],z:p[1],yaw:PI+(L?.4:-.4),poseFn:SRV.arms,lines:open?S.guard:SRV.shutL(c,S)})); }
   else if(c.chance(.75)){ const p=VL.spot(c,H); if(p&&SRV.clear(c,p[0],p[1],.8)) c.npc(SRV.p(c,51,'guard',{role:'Night guard',x:p[0],z:p[1],yaw:c.rr(-PI,PI),poseFn:SRV.arms,lines:S.night})); }
   if(vault&&on){ const p=SRV.before(c,vault,.35,[g*1.35,-g*1.35,g*1.1],(x,z)=>SRV.clear(c,x,z,.7)); if(p) c.npc(SRV.p(c,52,'guard',{role:'Guard',x:p[0],z:p[1],yaw:vault.yaw+(g>0?-.5:.5),poseFn:SRV.arms,lines:S.vaultguard})); }
   const bossDesk=!hasM&&!adv&&desks.length?desks[desks.length-1]:null,boss=mchair||advChair||(bossDesk&&bossDesk[1]);    // no office and no room for a desk in the hall: the manager works in the back office
-  if(on) desks.forEach(([d,ch],i)=>{ if(bossDesk&&ch===bossDesk[1]&&open) return; if(i&&!c.chance(.6)) return; c.sit(ch,0,SRV.p(c,60+i,'clerk',{role:'Clerk',lines:open?S.clerk:S.late,poseFn:(P,q)=>{ poseSit(P); P.la=P.ra=-.75; P.lf=P.rf=-1.0; P.hx=.25; }})); });
+  if(on) desks.forEach(([d,ch],i)=>{ if(bossDesk&&ch===bossDesk[1]&&open) return; if(i&&!c.chance(.6)) return; c.sit(ch,0,SRV.p(c,60+i,'clerk',{role:'Clerk',lines:open?S.clerk:SRV.shutL(c,S),poseFn:(P,q)=>{ poseSit(P); P.la=P.ra=-.75; P.lf=P.rf=-1.0; P.hx=.25; }})); });
   if(open&&boss) c.sit(boss,0,SRV.p(c,70,'suit',{role:'Manager',lines:S.manager,menu:S.mgr(c),verb:'Talk to'}));
   if(open&&mvis.length&&c.chance(.35)) c.sit(mvis[0],0,SRV.p(c,71,'suit',{role:'Customer',lines:['He said “interesting” four times. In a bank, that’s a no.']}));
   VL.seats(c,mvis,1); if(wait) VL.seats(c,[wait],1);
@@ -1159,7 +1165,7 @@ FURN.srv_lost={w:1.6,d:.45,h:1.95,build(m,o,it,c){ const w=o.w||1.6,hw=w/2,r=rg(
   for(const s of [-1,1]) for(const b of [-1,1]) m.box(s*(hw-.02),0,b*.19,.02,1.95,.02,S,0,63);
   for(const y of [.06,.5,.94,1.38,1.82]) m.box(0,y,0,hw,.025,.22,S,0,63);
   for(const y of [.085,.525,.965,1.405]){ let x=-hw+.08; while(x<hw-.16){ const k=floor(r()*6),M=C(); let dx=.2;
-    if(k===0){ m.tube([x,y+.04,-.08],[x+.46,y+.04,.06],.028,6,M); m.tube([x+.46,y+.04,.06],[x+.5,y+.07,.06],.008,4,FM.dark); dx=.55; }                   // an umbrella
+    if(k===0&&x+.5<=hw){ m.tube([x,y+.04,-.08],[x+.46,y+.04,.06],.028,6,M); m.tube([x+.46,y+.04,.06],[x+.5,y+.07,.06],.008,4,FM.dark); dx=.55; }                   // an umbrella
     else if(k===1){ m.box(x+.05,y,0,.05,.3,.08,fc(0x2f5a3a,'GLOSS',{a:.4})); m.box(x+.05,y,.1,.05,.08,.05,fc(0x2f5a3a,'GLOSS',{a:.4})); dx=.17; }                // one wellington boot
     else if(k===2){ m.cyl(x+.1,y,0,.11,.11,.015,10,M); m.cyl(x+.1,y+.015,0,.07,.065,.09,10,M); dx=.24; }                                                        // a hat
     else if(k===3){ const B=fc(0x9a6a3a,'CARPET'); m.blob(x+.09,y+.08,0,.08,.08,.06,B,3,0,1,.9); m.blob(x+.09,y+.2,0,.06,.06,.05,B,3,0,1,.9); for(const s of [-1,1]) m.blob(x+.09+s*.045,y+.25,0,.02,.02,.015,B,2,0,1,1); dx=.2; }   // a teddy bear
@@ -1200,6 +1206,7 @@ SRV.TK={
   cleaner:['They leave everything behind. Umbrellas, gloves, children. We had a whole grandmother once.','You’d be amazed what you find under the benches. I’m not. Not any more.'],
   kiosk:['Snow globes, postcards, fudge. Everything you need to prove you were here.','The postcards are all of the ferry. People like a picture of what they’re waiting for.','The fudge is local. Well, local-ish. It came over on the ferry.'],
   agent:['Cinder Queen, Cinder Queen, this is Cinder Bay, over. …She never answers first time. She sulks.','I’m the ferry agent. I agree with the boat, then I tell the passengers. Mostly I apologise.','The radio’s crackled since 1968. That’s the sound of the sea, the captain says. It’s the sound of the radio.'],
+  early:['Window opens at six. I’m sorting the change and waiting for the kettle.','First window’s at six, first boat’s at seven. You’re before both of them. Well done.'],
   late:['We’re closed. First boat’s at seven, first window’s at six. Be here at five and you’ll be first, which won’t help.','Window’s shut, love. I’m only cashing up. Ask me again tomorrow and I’ll say the same thing, but nicer.'],
   stranded:['Missed the last ferry. The waiting room stays open all night. It’s the kindest thing anybody’s done for me all day.','I ran the whole length of the harbour. The ferry waved. I waved. Then it left.'],
   board:['DEPARTURES · 14:15 MAINLAND — DELAYED · 15:30 LIGHTHOUSE ROCK — SEE NOTICE · 16:45 MAINLAND — CANCELLED (FOG) · 18:00 MAINLAND — CANCELLED (NO FOG: THEY CHECKED)','The board clacks as it changes. Every flap turns over, the whole board shivers, and it settles on exactly what it said before.','GULL ISLAND DAY TRIPS: SUSPENDED UNTIL THE GULLS APOLOGISE.','ARRIVALS · 13:40 FROM THE MAINLAND — ARRIVED (MOSTLY)'],
@@ -1286,7 +1293,7 @@ VEN.tickets={name:'Ferry office',door:'the ferry office',ex:.85,hours:VL.open(6,
   if(tw&&!on) SRV.over(c,tw,0,'Read the notice on the blinds',S.shut,{d:.5});
   if(kiosk&&!open) VL.lookAt(c,kiosk,'Look at the kiosk',S.kioskShut,{d:.42});
   // people: the clerks behind the glass, the kiosk, the travellers on the benches with their cases, the crew, the porter, the cleaner, the agent
-  if(tw) tw.o.lit.forEach((l,i)=>{ if(l) SRV.sitAs(c,tw,i,SRV.p(c,1+i,'clerk',{role:'Ticket clerk',lines:open?S.clerk:S.late,...(open?{menu:S.menu(c),verb:'Talk to'}:{})}),SRV.tell); });
+  if(tw) tw.o.lit.forEach((l,i)=>{ if(l) SRV.sitAs(c,tw,i,SRV.p(c,1+i,'clerk',{role:'Ticket clerk',lines:open?S.clerk:SRV.shutL(c,S),...(open?{menu:S.menu(c),verb:'Talk to'}:{})}),SRV.tell); });
   const offB=(x,z,r)=>!c.uses.some(u=>u.label==='Read the departures board'&&len2(u.x-x,u.z-z)<r);   // (a person by the board's spot would always win it)
   if(open){ for(let i=1;i<nW;i++){ if(!tw.o.lit[i]||!c.chance(.45+.4*c.busy)) continue; const p=SRV.before(c,tw,.42,[(i-(nW-1)/2)*1.4],(x,z)=>SRV.clear(c,x,z,.7)&&offB(x,z,1.25)); if(p){ c.npc(SRV.p(c,20+i,c.chance(.5)?'tourist':'civvy',{role:'Traveller',x:p[0],z:p[1],yaw:PI,pose:'stand',lines:S.queue})); for(const e of [.42,-.42]) if(c.tryPut('srv_case',p[0]+e,p[1]+.08,PI/2+c.rr(-.3,.3),{keep:true})) break; } }
     if(kiosk) SRV.sitAs(c,kiosk,0,SRV.p(c,9,'shop',{role:'Kiosk attendant',lines:S.kiosk,menu:S.kmenu(c),verb:'Buy from'}),SRV.tell); }
@@ -1299,7 +1306,7 @@ VEN.tickets={name:'Ferry office',door:'the ferry office',ex:.85,hours:VL.open(6,
     if(trolley){ const p2=SRV.round(c,trolley,.42); if(p2) c.npc(SRV.p(c,61,'ferry',{role:'Porter',x:p2[0],z:p2[1],yaw:atan2(trolley.x-p2[0],trolley.z-p2[1]),pose:'stand',lines:S.porter})); }
     if(c.chance(.4)){ const p3=VL.spot(c,H,[x0+.6,tf+.8,x1-.6,z1-.8]); if(p3&&SRV.clear(c,p3[0],p3[1],.8)) c.npc(SRV.p(c,62,'cleaner',{role:'Cleaner',x:p3[0],z:p3[1],yaw:c.rr(-PI,PI),poseFn:SRV.sweep,lines:S.cleaner})); } }
   else if(!on&&c.chance(.5)){ const p3=VL.spot(c,H,[x0+.6,tf+.8,x1-.6,z1-.8]); if(p3&&SRV.clear(c,p3[0],p3[1],.8)) c.npc(SRV.p(c,62,'cleaner',{role:'Cleaner',x:p3[0],z:p3[1],yaw:c.rr(-PI,PI),poseFn:SRV.sweep,lines:S.cleaner})); }
-  if(on&&chair) c.sit(chair,0,SRV.p(c,70,'ferry',{role:'Ferry agent',lines:open?S.agent:S.late,poseFn:(P,q)=>{ poseSit(P); P.la=P.ra=-.75; P.lf=P.rf=-1.0; P.hx=.2; }}));
+  if(on&&chair) c.sit(chair,0,SRV.p(c,70,'ferry',{role:'Ferry agent',lines:open?S.agent:SRV.shutL(c,S),poseFn:(P,q)=>{ poseSit(P); P.la=P.ra=-.75; P.lf=P.rf=-1.0; P.hx=.2; }}));
   VL.seats(c,benches,1); if(chair&&!on) VL.seats(c,[chair],1);
 }};
 
@@ -1521,6 +1528,7 @@ SRV.MU={
   big:['THE GREAT BUTTON. Sixty-one centimetres across, four holes, made of something nobody has identified. Washed up after the eruption of ’51. The coat has never been found.','People ask what sort of coat it came off. The museum’s official position is: a big one.','You stand in front of the Great Button for a while. It doesn’t do anything. Somehow that is the point.'],
   bigNight:['The Great Button, alone in its pool of light. They leave its lamp on all night. Nobody will say why.','In the dark the Great Button looks less like a button and more like it’s waiting to be done up.'],
   attendant:['Welcome to the Button Museum. Admission is free. Leaving is also free, though people seem to find it harder.','Galleries are through there. Mind the Great Button. Not physically, it’s behind a rope. Emotionally.','This desk is the gift shop, the ticket office, the information desk and, on Thursdays, lost property. Mostly buttons.','Somebody asked me once if we had any zips. I asked them to leave. Politely. All four buttons on my cardigan done up.','We get about forty visitors a week. Thirty-eight of them came in out of the rain, and they all stay till it stops.','If you lose a button in here, hand it in. If you find a button in here, also hand it in. We will know.'],
+  early:['Ten till five. I’m giving the glass a wipe before the noses arrive.','Not open till ten. The buttons are still waking up.'],
   late:['We’re closed. The buttons need their rest; they’ve been looked at all day.','Ten till five. Come back tomorrow. The buttons will still be here. That’s rather the point of them.'],
   guide:['This way, please. Keep together, and if you see a button on the floor, it’s probably an exhibit. Don’t tread on it.','People say a button is just a button. Those people are not invited to the Christmas party.','Any questions? Yes, they’re all real. No, you can’t have one. Yes, people ask.','The Great Button washed up after the eruption of ’51. We never found the coat. We like to think it’s still out there, cold.','Nineteen years I’ve worked here. I could name every button in the building. I won’t, but I could.','A button holds two things together and asks for nothing. More of us could be like that. That’s usually where the tour gets a bit quiet.'],
   tourist:['We’re on the tour. It was meant to be twenty minutes. That was an hour ago and we’re on case two.','I came in to get out of the rain. Now I know what a shank is. I didn’t ask.','She’s very good, the guide. She cried at the horn buttons.'],
@@ -1780,7 +1788,8 @@ VEN.museum={name:'Museum',door:'the museum',ex:.8,hours:VL.open(10,17),busy:h=>h
   if(shelf) SRV.lookFree(c,shelf,'Browse the gift shelf',S.gifts,{d:.42,gap:.9});
   cases.forEach(it=>{ const [lab,lines]=S.cases[it.o.theme%8]; SRV.lk(c,...c.at(it,0,.23+.45),lab,lines,{it,r:1.15}); });
   vits.forEach((it,i)=>SRV.lk(c,...c.at(it,0,.35+.42),'Look in the table case',[S.table[(i+th)%S.table.length],S.table[(i+th+2)%S.table.length]],{it,r:1.15}));
-  plac.forEach((it,i)=>SRV.lk(c,...c.at(it,0,.5),'Read the placard',S.plac[(i+th)%S.plac.length],{it,r:1.1}));
+  const wg=c.walkGrid(),wr=c.doors[0]&&wg.reach(c.doors[0].lx,z1-.85);   // (a placard in a corner the cases close off is only for show)
+  plac.forEach((it,i)=>(!wr||wg.near(wr,...c.at(it,0,.5),.95))&&SRV.lk(c,...c.at(it,0,.5),'Read the placard',S.plac[(i+th)%S.plac.length],{it,r:1.1}));
   if(big) VL.lookAt(c,big,'Look at the Great Button',on?S.big:S.bigNight,{d:.45});
   if(suit) VL.lookAt(c,suit,'Look at the pearly suit',S.suit,{d:.45});
   if(press) VL.lookAt(c,press,'Turn the handle of the press',S.press,{d:.42,sfx:'clank'});
@@ -1788,7 +1797,7 @@ VEN.museum={name:'Museum',door:'the museum',ex:.8,hours:VL.open(10,17),busy:h=>h
   if(!on){ const p=SRV.near(c,ax,zf-1.0); if(p&&SRV.clear(c,p[0],p[1],.9)) VL.look(c,p[0],p[1],'Look at the dark gallery',S.dark,{r:1.0}); }
   // people: the attendant at the desk, the guard asleep on the chair, the guide and the tour, visitors at the cases, a school party late morning and mid-afternoon, an art student on the bench, the curator
   const B=c.busy,vis=['civvy','old','tourist','civvy','old'],face=(it,x,z)=>atan2(it.x-x,it.z-z);
-  if(desk&&on) SRV.sitAs(c,desk,0,SRV.p(c,1,'attendant',{role:'Attendant',lines:open?S.attendant:S.late,...(open?{menu:S.menu(c),verb:'Talk to'}:{})}),SRV.knit);
+  if(desk&&on) SRV.sitAs(c,desk,0,SRV.p(c,1,'attendant',{role:'Attendant',lines:open?S.attendant:SRV.shutL(c,S),...(open?{menu:S.menu(c),verb:'Talk to'}:{})}),SRV.knit);
   if(on&&cchair) SRV.sitAs(c,cchair,0,SRV.p(c,2,'curator',{role:'Curator',lines:S.curator}),SRV.loupeP);
   else if(!on&&cchair&&(c.chance(.3),late)) SRV.sitAs(c,cchair,0,SRV.p(c,2,'curator',{role:'Curator',lines:S.curatorLate}),SRV.loupeP);
   if(on&&!cchair){ const ex2=[...cases,...vits].sort((a,b)=>a.z-b.z)[0]; let p=null; if(ex2){ const ew=(ex2.o.w??ex2.F.w??1)/2; p=SRV.first([[ew+.45,.55],[-ew-.45,.55],[ew+.45,.85],[-ew-.45,.85]],([a,b])=>{ const [x,z]=c.at(ex2,a,(ex2.o.d??ex2.F.d??.5)/2+b); return c.roomAt(x,z)&&c.canStand(x,z,.25)&&SRV.clear(c,x,z,.7)?[x,z]:null; }); }

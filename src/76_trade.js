@@ -402,7 +402,7 @@ VEN.umbrellas={name:'Umbrella Hospital',door:'the Umbrella Hospital',ex:.8,hours
   if(th) VL.lookAt(c,th,'Look at the patient on the table',TRD.UH.theatre,{d:.55});
   if(cots.length) VL.lookAt(c,cots[0],'Read the patient’s chart',TRD.UH.chart,{d:.35}); if(cots.length>3) VL.lookAt(c,cots[cots.length-1],'Read the patient’s chart',TRD.UH.chart.slice().reverse(),{d:.35});
   const mid=VL.spot(c,P.F,[F.x0+.6,zf+.4,F.x1-.6,F.z1-1.4]); if(mid) VL.look(c,mid[0],mid[1],'Look up at the umbrellas',TRD.UH.ceiling,{r:1.4});
-  if(racks.length) VL.lookAt(c,racks[0],'Open an umbrella indoors',TRD.UH.open,{d:.5,sfx:'click'}); if(stands.length) VL.lookAt(c,stands[0],'Look at the umbrella stand',TRD.UH.stand,{d:.45});
+  if(racks.length) VL.lookAt(c,racks[0],'Open an umbrella indoors',open&&desk?TRD.UH.open:TRD.UH.open.slice(1),{d:.5,sfx:'click'}); if(stands.length) VL.lookAt(c,stands[0],'Look at the umbrella stand',TRD.UH.stand,{d:.45});
   VL.decor(c,P.F,{n:1,hang:['clock'],plant:false});
   // people
   let atDesk=null;
@@ -479,7 +479,7 @@ TRD.SH={
   measure:['You put your foot on the gauge. Size nine and a half, wide fitting, and the left foot is a little more ambitious than the right.','The slider comes up to your toe with a click. “Lovely,” says nobody, but you feel it.',
     'The gauge says you’ve grown half a size since you last checked. Your feet have been busy.'],
   mirror:['You look at your feet in the low mirror. Your feet look back, slightly embarrassed.','In the mirror your shoes look marvellous. Above the knee, it’s the usual.','The mirror is angled for feet only. Your face is not invited.'],
-  window:['In the window: one tangerine stiletto on a pedestal, lit like a museum piece.','A pair of brogues in the window, angled as if mid-conversation.','A card in the window: “LOUD SHOES. QUIET PRICES. QUITE QUIET.”'],
+  window:['The best shoes in the shop, set out in a row and lit like museum pieces.','A pair of brogues in the window, angled as if mid-conversation.','A card in the window: “LOUD SHOES. QUIET PRICES. QUITE QUIET.”'],
   wall:['Single shoes on sloping shelves: the left ones. The right ones live in the back, in boxes, in the dark.','A pair of boots in electric blue. Somebody ordered them specially, then lost their nerve.','Slippers with faces, priced like a serious decision.'],
   boxes:['Shoe boxes floor to ceiling, ends out, each with a sticker: size, colour and, in pencil, “ASK”.','One box is missing from the middle of the stack. The whole wall holds its breath.','The boxes smell of new leather and cardboard, which is to say of optimism.'],
   sign:['A sign by the till: “PLEASE DO NOT WALK OUT IN THE NEW ONES. WE HAVE SEEN IT ALL.”','“TRY BEFORE YOU BUY. THEN BUY.”','“SHOE HORNS ARE FOR SHOES.”'],
@@ -512,8 +512,9 @@ VEN.shoes={name:'Loud Shoes',door:'the shoe shop',ex:.8,hours:VL.open(9.5,18),bu
   if(!benches.length) for(const s of [os,fs]){ const it=TRD.first([zf+.3,zm,F.z1-1.6],z=>c.fit('trd_fitbench',P.F,s,VL.tOf(c,P.F,s,s==='left'?F.x0:F.x1,z),{w:1.2,col,gauge:true})); if(it){ benches.push(it); break; } }
   const tab=W>=7.2?c.tryPut('trd_shoetable',cx,F.z1-2.1,0,{keep:true}):null; const wins=TRD.window(c,P.F,'trd_shoewin',{w:1.1},2);
   if(!mirrors.length){ for(const b of benches){ const [x,z]=c.at(b,b.o.w/2+.4,.15); const m=c.tryPut('trd_floormirror',x,z,b.yaw,{keep:true}); if(m){ mirrors.push(m); break; } } }
-  const CS={col:TRD.sp(c,[0xf3f1ec,0x1c1c1e],11),on:open||staff},vit=TRD.first([os,fs],s=>TRD.first([.12,.2,.28,.36,.44,.52,.6,.68,.76,.84],t=>{ const z=F.z1-.7-(F.z1-.7-zf-.4)*t; return c.fit('trd_shoecase',P.F,s,VL.tOf(c,P.F,s,s==='left'?F.x0:F.x1,z),{...CS,keep:true}); }))
-    ||(W>=5.4?TRD.first([[cx,F.z1-2.2],[cx-.8,F.z1-2.2],[cx+.8,F.z1-2.2],[cx-1.7,F.z1-2.2],[cx+1.7,F.z1-2.2],[cx,zm+1.3],[cx-1.2,zm+1.3],[cx+1.2,zm+1.3]],([x,z])=>c.tryPut('trd_shoecase',x,z,0,{...CS,keep:true})):null);
+  const CS={col:TRD.sp(c,[0xf3f1ec,0x1c1c1e],11),on:open||staff},offWin=it=>{ if(it&&wins[0]&&hypot(it.x-wins[0].x,it.z-wins[0].z)<1.9){ c.drop(it); return null; } return it; },   /* (not so near the window display that it takes over its prompt) */
+    vit=TRD.first([os,fs],s=>TRD.first([.12,.2,.28,.36,.44,.52,.6,.68,.76,.84],t=>{ const z=F.z1-.7-(F.z1-.7-zf-.4)*t; return offWin(c.fit('trd_shoecase',P.F,s,VL.tOf(c,P.F,s,s==='left'?F.x0:F.x1,z),{...CS,keep:true})); }))
+    ||(W>=5.4?TRD.first([[cx,F.z1-2.2],[cx-.8,F.z1-2.2],[cx+.8,F.z1-2.2],[cx-1.7,F.z1-2.2],[cx+1.7,F.z1-2.2],[cx,zm+1.3],[cx-1.2,zm+1.3],[cx+1.2,zm+1.3]],([x,z])=>offWin(c.tryPut('trd_shoecase',x,z,0,{...CS,keep:true}))):null);
   // the stockroom: walls of boxes, a stepladder, a table for tissue paper
   const RBw=RB.x1-RB.x0; for(const s of ['back','left','right']) behind.push(...c.along('trd_boxwall',P.B,s,{gap:.04,max:5},{w:1.2,h:min(2.4,H-.3)}));
   const lad=VL.wall(c,'trd_ladder',P.B,['front','left','right'],{},[.3,.7,.5]); if(P.wc!==null) VL.wc(c,P.wc);
@@ -590,7 +591,7 @@ TRD.LK={
   case:['Under the glass: padlocks in a row like a choir, door cylinders in pairs, and a lever handle so heavy it has its own price tag.','A padlock the size of a fist, labelled “FOR THE BOATHOUSE. OR THE BOAT. OR THE HOUSE.”',
     'Locks on navy felt, lit like jewellery. The cheapest one, he says, is the one he’d buy.'],
   blanks:['Hundreds of key blanks on hooks: brass, nickel and steel, every head a different shape, like a crowd of tiny faces.','Blanks for doors, cars, padlocks, letterboxes, and one row marked “PIRATE”.','Tags under the rows: “YALE”, “CHUBB”, “UNION”, “ISLAND OLD”, “DO NOT”.'],
-  safes:['A safe, door open, showing off its bolts like a man showing his muscles.','A card on the safe: “ASK ABOUT FINANCE.” On a safe.','The dial clicks under your fingers. Each click sounds expensive.'],
+  safes:['A safe, door shut, keeping its bolts to itself like a man hiding his muscles.','A card on the safe: “ASK ABOUT FINANCE.” On a safe.','The dial clicks under your fingers. Each click sounds expensive.'],
   big:['An old safe nobody has opened since the nineteen forties. He says he could. He says he doesn’t want to spoil it.','Somebody has chalked a tally on its side: attempts, years and cups of tea.'],
   sign:['A notice by the till: “WE DO NOT OPEN DOORS THAT ARE NOT YOURS. WE WILL ASK. WE WILL CHECK.”','“LOST KEYS HANDED IN HERE. NO REWARD, BUT A WARM FEELING.”','“CALL-OUTS DAY AND NIGHT. MOSTLY NIGHT.”'],
   locks:['Padlocks hang in rows, from a tiny brass one for a diary to a steel brute for a boat.','Every padlock on the board is locked. The keys are somewhere. Probably.'],
@@ -631,7 +632,8 @@ VEN.locksmith={name:'Spare Keys',door:'the locksmith’s',ex:.8,hours:VL.open(8.
     TRD.over(c,ctr,abs(ltx-dx)>=.7?ltx:-dx*.2,'Read the notice by the till',TRD.LK.sign); }   // (at the till, the far end from the machine)
   const bs=safes.find(q=>q.up&&q.up.kind==='trd_blanks'); if(glass) TRD.over(c,glass,0,'Look in the glass case',TRD.LK.case); if(bs) VL.lookAt(c,bs,'Look at the key blanks',TRD.LK.blanks,{d:.5});
   if(pd) VL.lookAt(c,pd,'Try the practice lock',TRD.LK.practice,{d:.5,sfx:'click'});
-  for(const sf of safes.filter(q=>q!==bs).slice(0,2)) VL.lookAt(c,sf,sf.up?.kind==='trd_lockboard'?'Look at the padlocks':'Look at the safe',sf.up?.kind==='trd_lockboard'?TRD.LK.locks:TRD.LK.safes,{d:.5});
+  const isLb=q=>q.up?.kind==='trd_lockboard',sfs=safes.filter(q=>q!==bs);   // one of each kind to look at: two alike would only say the same again
+  for(const sf of [sfs.find(isLb),sfs.find(q=>!isLb(q))]) if(sf) VL.lookAt(c,sf,sf.up?.kind==='trd_lockboard'?'Look at the padlocks':'Look at the safe',sf.up?.kind==='trd_lockboard'?TRD.LK.locks:TRD.LK.safes,{d:.5});
   if(spin) VL.lookAt(c,spin,'Spin the key-ring stand',TRD.LK.spin,{d:.45,sfx:'tick'}); if(chests.length&&!bs) VL.lookAt(c,chests[0],'Open a drawer of blanks',TRD.LK.drawer,{d:.45,sfx:'click'}); if(big) VL.lookAt(c,big,'Look at the old safe',TRD.LK.big,{d:.6}); if(bench) VL.lookAt(c,bench,'Look at the bench',TRD.LK.bench,{d:.5});
   VL.decor(c,P.F,{n:1,hang:['clock'],plant:false});
   // people
@@ -755,7 +757,7 @@ VEN.paint={name:'Wet Paint Co.',door:'the paint shop',ex:.8,hours:VL.open(8,17.5
   const mx=(F.x0+F.x1)/2,tst=W>=7?TRD.first([[mx,(zf+F.z1)/2-.6],[mx,zf+1.2],[mx,(zf+F.z1)/2+.6]],([x,z])=>c.tryPut('trd_testers',x,z,0,{keep:true})):null;
   // the stockroom: racks of tins, a sink for the brushes, more dust sheets, a ladder
   const racks=[]; for(const s of ['back','left','right']) racks.push(...c.along('trd_tins',P.B,s,{gap:.05,max:4},{w:1.2,h:min(2.1,H-.4),hue:c.rr(0,1)}));
-  const RB=c.R(P.B),pal=[]; if(RB.z1-RB.z0>=3.1) for(let k=0,n=RB.x1-RB.x0>=7?2:1;k<n;k++){ const it=c.tryPut('trd_tinpallet',RB.x0+(RB.x1-RB.x0)*(k+.5)/n,(RB.z0+RB.z1)/2+.1,c.rr(-.08,.08),{keep:true}); if(it) pal.push(it); }
+  const RB=c.R(P.B),pal=[]; if(RB.z1-RB.z0>=3.1&&RB.x1-RB.x0>=4.9) for(let k=0,n=RB.x1-RB.x0>=7?2:1;k<n;k++){ const it=c.tryPut('trd_tinpallet',RB.x0+(RB.x1-RB.x0)*(k+.5)/n,(RB.z0+RB.z1)/2+.1,c.rr(-.08,.08),{keep:true}); if(it) pal.push(it); }
   racks.push(...c.along('trd_tins',P.B,'front',{gap:.05,max:3},{w:1.2,h:min(2.1,H-.4),hue:c.rr(0,1)}));
   VL.wall(c,'basin',P.B,['right','left','front'],{},[.3,.7,.5]);
   // the dust sheets: a heap in a corner, else one thrown over the tins on the pallet, else wherever a wall has room
@@ -768,7 +770,7 @@ VEN.paint={name:'Wet Paint Co.',door:'the paint shop',ex:.8,hours:VL.open(8,17.5
   if(charts) VL.lookAt(c,charts,'Look at the colour charts',TRD.PT.charts,{d:.5}); if(fresh) VL.lookAt(c,fresh,'Touch the wet paint',TRD.PT.wet,{d:.35,r:1.2});
   if(brush) VL.lookAt(c,brush,'Look at the brushes',TRD.PT.brush,{d:.5}); if(wins.length) VL.lookAt(c,wins[0],'Look at the window',TRD.PT.pyr,{d:.55});
   if(tst) VL.lookAt(c,tst,open?'Try a tester':'Look at the tester pots',TRD.PT.test,{d:.5});
-  if(lad) VL.lookAt(c,lad,'Look at the ladders',TRD.PT.lad,{d:.45}); if(ds||sheets) VL.lookAt(c,ds||sheets,'Look at the dust sheets',TRD.PT.sheets,{d:.45});
+  if(lad) VL.lookAt(c,lad,'Look at the ladders',TRD.PT.lad,{d:.45}); if((ds||sheets)&&!(lad&&hypot((ds||sheets).x-lad.x,(ds||sheets).z-lad.z)<1.2)) VL.lookAt(c,ds||sheets,'Look at the dust sheets',TRD.PT.sheets,{d:.45});
   VL.decor(c,P.F,{n:1,hang:['clock'],plant:false});
   // people
   if(open){ const p=ctr?VL.behind(c,ctr,{role:'Colour consultant',dress:'trd_paintshop',menu:TRD.ptMenu(c,tin),verb:'Talk to',lines:TRD.PT.cons}):null; if(!p&&ctr) VL.on(c,ctr,'Buy paint',{menu:TRD.ptMenu(c,tin)});
@@ -824,7 +826,7 @@ TRD.GR={
     'The melons come in on the four o’clock ferry. Don’t ask me what they do on the crossing.','I once sold a lemon to the mayor at three in the morning. I didn’t ask. He didn’t say.','Lights on, door open, kettle on. That’s the whole business plan.','If it’s round and it’s here, it’s fruit. Mostly.'],
   cust:['I came in for milk. I’m leaving with a pineapple. Every time.','Is that avocado ripe? It’s been “nearly ripe” since Tuesday.','Three lemons, two limes and whatever that knobbly thing is.','My gran swore by the pickled onions here. Swore at them too, now and then.','They’ve put the biscuits by the till again. It’s a trap and I walk into it.',
     'Every week I ask him what the purple one is. Every week he tells me. Every week I forget.','The bag always splits on the hill. I’ve started buying sturdier fruit.','I’m only here for the pickled eggs. Don’t look at me like that. You’re here too.'],
-  night:['Just finished a shift. I want an orange and I want it now.','Taxi’s outside. One banana. Don’t judge me.','I couldn’t sleep. I thought: grapes.','Is it too late for a melon? It feels too late for a melon.'],
+  night:['Just finished a shift. I want an orange and I want it now.','Taxi’s outside. One banana. Don’t judge me.','I couldn’t sleep. I thought: grapes.','Is it too late for a melon? It feels too late for a melon.','My ship sails at six. I’m not getting scurvy, not again.','I’ve been dancing since nine. I need something that grew on a tree.','Baby’s asleep at last. I’m celebrating with a pineapple, if you’ve got one.'],
   boy:['Tins label-out, fruit stalk-up. That’s the whole job. That and the ladder.','If you squeeze it, you buy it. That’s not the rule. It should be.','A coconut fell on a man in here once. He bought it. Fair’s fair.'],
   shut:['We’re shut. The fruit is resting.','Closed. Come back when the bread does.','Counting tins. If you’re not a tin, I can’t help you.'],
   squeeze:['You squeeze an avocado. Not ripe. You squeeze another. Too ripe. There is no middle.','You knock on a melon. Something inside knocks back. Probably the melon.','Apples polished to a shine you could do your hair in.','A pyramid of oranges. You take one from the bottom, in your mind only.'],
@@ -876,7 +878,7 @@ VEN.grocer={name:'Grocer',door:'the grocer’s',ex:.82,hours:(h,c)=>TRD.isMF(c)?
   if(c.R(P.B).z1-c.R(P.B).z0>=3) c.tryPut('pallet',(c.R(P.B).x0+c.R(P.B).x1)/2,(c.R(P.B).z0+c.R(P.B).z1)/2+.15,0,{h:1.1,keep:true}); c.along('shelf',P.B,'front',{gap:.1,max:3},{w:1.2,d:.45,h:min(2,H-.5),n:4,goods:'boxes'}); if(P.wc!==null) VL.wc(c,P.wc);
   // what you can press E at
   const prod=[...wins,...shelves.filter(q=>q.kind==='trd_produce'),...mid.filter(q=>q.kind==='trd_produce')];
-  if(prod[0]) VL.lookAt(c,prod[0],'Squeeze the fruit',G.squeeze,{d:.45}); if(mf&&prod[1]&&open) VL.lookAt(c,prod[1],'Try a grape',null,{d:.45,act:TRD.grape});
+  if(prod[0]) VL.lookAt(c,prod[0],'Squeeze the fruit',G.squeeze,{d:.45}); if(mf&&prod[1]&&open) prod[1].o={...prod[1].o,kinds:['grapes','apple','orange','banana','plum','pear']}, VL.lookAt(c,prod[1],'Try a grape',null,{d:.45,act:TRD.grape});
   if(scale&&ctr) TRD.over(c,ctr,scale?ctr.o.w/2-.32:0,'Weigh something',G.weigh); if(fr[0]) VL.lookAt(c,fr[0],'Look in the chiller',G.chill,{d:.45});
   const jr=shelves.find(q=>q.kind==='trd_jars'); if(jr) VL.lookAt(c,jr,'Look at the jars',G.jars,{d:.5}); if(brl) VL.lookAt(c,brl,open?'Try a pickle':'Look in the pickle barrel',open?null:['The brine is still. The pickles are asleep, or pickled, or both.'],{d:.35,act:open?TRD.pickle:undefined});
   TRD.hangLook(c,'noticeboard',P.F,[[fs,.15],[os,.15],[fs,.85],[os,.85],['front',.12],['front',.88],[fs,.35],[os,.35],[fs,.6],[os,.6]].map(([s,t])=>[s,s==='left'?t:s==='right'?1-t:t]),1.35,{w:.8},'Read the noticeboard',G.cards,{apart:1.6});
@@ -1320,7 +1322,7 @@ VEN.pharmacy={name:'Night Pharmacy',door:'the night pharmacy',ex:.82,hours:()=>t
   if(scale) VL.lookAt(c,scale,'Weigh yourself',[TRD.phScale],{d:.42,sfx:'tick'});
   const ms=side.find(q=>q.kind==='trd_medshelf')||gond[0]; if(ms) VL.lookAt(c,ms,'Read the boxes',L.boxes,{d:.5});
   if(nook){ const [x,z]=c.at(nook,-.05,(nook.o.d||1.5)/2-.6); VL.look(c,x,z,'Check your blood pressure',[TRD.phBP],{it:nook,r:.9,sfx:'beep'}); }
-  if(wins[0]) VL.lookAt(c,wins[0],'Look at the carboys',L.carboys,{d:.5}); if(fr) VL.lookAt(c,fr,'Look in the medicine fridge',L.fridge,{d:.5}); if(sf) VL.lookAt(c,sf,'Try the drugs cabinet',L.safe,{d:.5}); if(dk) VL.lookAt(c,dk,'Look at the desk',L.desk,{d:.75});
+  if(wins[0]) VL.lookAt(c,wins[0],'Look at the carboys',L.carboys,{d:.5,...(wait&&hypot(wait.x-wins[0].x,wait.z-wins[0].z)<2.2?{r:.7}:{})}); if(fr) VL.lookAt(c,fr,'Look in the medicine fridge',L.fridge,{d:.5}); if(sf) VL.lookAt(c,sf,'Try the drugs cabinet',L.safe,{d:.5}); if(dk) VL.lookAt(c,dk,'Look at the desk',L.desk,{d:.75});
   // people: the pharmacist (by night the night pharmacist), the assistant by day, people waiting, people browsing; the cleaner before dawn
   const ph=ctr?VL.behind(c,ctr,{role:night?'Night pharmacist':'Pharmacist',dress:night?'trd_pharmN':'trd_pharm',menu:TRD.phMenu(c),verb:'Talk to',lines:night?L.night:L.boss,dx:qx}):null; if(!ph&&ctr) VL.on(c,ctr,'Buy something',{menu:TRD.phMenu(c)});
   if(h>=8&&h<20){ const sh=side.filter(q=>q.kind==='trd_medshelf'); if(sh.length){ const k0=c.ri(0,sh.length-1); TRD.first([...sh.map((_,k)=>sh[(k+k0)%sh.length]),...gond],it=>TRD.worker(c,it,{role:'Pharmacy assistant',dress:'trd_pharmA',lines:L.asst},.42)); } }   // (a shelf with room to stand at: not the one by the street door)

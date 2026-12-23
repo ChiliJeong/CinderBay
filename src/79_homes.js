@@ -157,8 +157,8 @@ HOM.SAY={
   tea:['You make a cup of tea. It is exactly what you needed, which is rare.','Milk in first. Somewhere, somebody gasps.','You find the good biscuits. They were hidden behind the bad biscuits.','The kettle boils. The world is briefly in order.','A mug from a seaside town that is not this one. It holds tea admirably.'],
   teaWait:['You’ve only just had one. Pace yourself.','The kettle is still sulking from the last time.','Another cup and you’ll be able to hear the colour blue.'],
   photos:F=>[`The ${F.sur}s on a beach, squinting. Everyone is pointing at something out of shot.`,`A wedding: the ${F.sur}s, younger, in front of a church and a great deal of wind.`,
-    F.kids.length?`${F.kids[0].name} in a school uniform two sizes too big. “Room to grow,” someone said.`:`A dog that died in 2009. Still the best-looking one in the family.`,
-    F.gran?`${F.gran.name} on a motorbike in 1971. Nobody will say whose motorbike.`:`A certificate for coming third in a pickle competition. Framed. Lit.`,
+    F.kids.length?`${F.kids[0].first} in a school uniform two sizes too big. “Room to grow,” someone said.`:`A dog that died in 2009. Still the best-looking one in the family.`,
+    F.gran?`${F.gran.first} on a motorbike in 1971. Nobody will say whose motorbike.`:`A certificate for coming third in a pickle competition. Framed. Lit.`,
     `Somebody’s graduation. They are holding the scroll like it might go off.`],
   fridge:['A crayon drawing of the house. The volcano behind it is doing something alarming.','A magnet from the mainland. Nobody remembers going.','A letter from school: “Nits.” Just that, underlined twice.','A shopping list: milk, bread, patience, more milk.',
     'A drawing of a horse. Or a very long dog. It has been given a gold star either way.','A calendar. Every Thursday says “BINS!!”. The exclamation marks increase towards the end of the month.'],
@@ -916,7 +916,7 @@ HOM.villa1=(c,F,S,E)=>{ const night=c.night&&!E.some(e=>e.f===1&&e.act!=='bed'),
   HOM.winLook(c,P.H,'front','Look out over the bay',HOM.VSAY.landing)||HOM.winLook(c,P.H,'left','Look out of the window',HOM.VSAY.landing)||HOM.winLook(c,P.H,'right','Look out of the window',HOM.VSAY.landing); c.hang('picture',P.H,'front',.3,1.5,{w:.9,h:.6,frame:S.frame})||c.hang('picture',P.H,'back',.3,1.5,{w:.9,h:.6,frame:S.frame});
   for(const e of E) if(e.f===1&&e.act!=='bed') HOM.vput(c,R,F,e);
 };
-VEN.villa={name:'Villa',door:'the villa',ex:.84,floorName:(i,c)=>['the ground floor','upstairs'][i]||`floor ${i+1}`,build(c){
+VEN.villa={name:'Villa',door:'the villa',ex:.84,floorName:(i,c)=>['the ground floor','the upper floor'][i]||`floor ${i+1}`,build(c){
   const F=HOM.vfam(c),S=HOM.vstyle(c),E=HOM.vsched(c,F); if(c.floor===0) HOM.villa0(c,F,S,E); else HOM.villa1(c,F,S,E); }};
 
 // ================================================================ the guest house (Blackstrand): a seaside bed and breakfast
