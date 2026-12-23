@@ -216,7 +216,7 @@ const RIDE={st:null,cab:null,to:null,t:0,
   mark(m){ const i=MARKS.indexOf(this.mk); if(i>=0) MARKS.splice(i,1); this.mk=m; if(m) MARKS.push(m); },
   update(dt){ const st=this.st; if(!st||st==='done') return; this.t-=dt; this.age=(this.age||0)+dt; const c=this.cab;
     if(st==='find'){ if(this.t<=0){ const cab=this.spawn(); if(!cab){ this.end(); PHONE.note(CON.greb,'No drivers are free near you right now. Try again in a minute.'); return; } this.cab=cab; this.st='come'; this.age=0; this.eta=this.to.min; this.mark({ent:cab,x:cab.x,z:cab.z,y:cab.gy,c:'greb',ico:'greb',beam:false,route:false,r:1}); PHONE.note(CON.greb,`${this.who.name} is on the way in a green Greb Taxi, ${this.who.plate}.`); } PHONE.dirty=true; return; }
-    if(!c||c.gone||c.dead||c.burn||c.wetT>1||!c.ai){ const was=st; this.end(); if(PL.pass) PL.leave(true,-1); PHONE.note(CON.greb,was==='ride'?'Your ride was cut short. You haven’t been charged.':'Your driver couldn’t make it. You haven’t been charged.'); return; }
+    if(!c||c.gone||c.dead||c.burn||c.wetT>1||!c.ai){ const was=st; this.end(); if(PL.pass&&PL.car===c) PL.leave(true,-1); PHONE.note(CON.greb,was==='ride'?'Your ride was cut short. You haven’t been charged.':'Your driver couldn’t make it. You haven’t been charged.'); return; }
     if(PL.dead){ this.cancel(true); return; }
     const S=c.ai&&c.ai.stop; this.rt=(this.rt||0)-dt; if(this.rt<0&&S){ this.rt=1.4; const r=roadPath(c.x,c.z,S.x,S.z); this.left=r?r.len:len2(S.x-c.x,S.z-c.z); this.path=r; this.eta=max(0,this.left/8.5); PHONE.dirty=true; }
     if(st==='come'){ if(c.ai&&c.ai.halt){ this.st='wait'; this.age=0; PHONE.note(CON.greb,`${this.who.name}: I’m here, green car with the leaf. Get in when you’re ready.`); PHONE.dirty=true; }
@@ -233,7 +233,7 @@ const RIDE={st:null,cab:null,to:null,t:0,
   stopHere(gone){ if(this.st!=='ride') return; const c=this.cab,k=this.total?clamp(1-(this.left??this.total)/this.total,0,1):.5; this.part=max(4,round(this.to.fare*k)); if(gone||!c||!c.ai){ this.pay(this.part,true); return; } c.ai.pullOver(); this.st='stopping'; this.age=0; UI.toast(`${this.who.name} is pulling over`); PHONE.dirty=true; },
   arrive(){ const c=this.cab; PL.leave(true,-1); sfx.door(c.x,c.y,c.z); this.pay(this.to.fare,false); },
   pay(fare,early){ this.paid=fare; this.early=early; PL.pay(-fare,'Greb ride'); STAT.rides=(STAT.rides||0)+1; this.release(); this.st='done'; this.rated=0; PHONE.note(CON.greb,`${early?'You got out early. ':''}You paid ${fmtMoney(fare)}. Thanks for riding with Greb! Rate ${this.who.name} in the app.`); PHONE.dirty=true; },
-  cancel(quiet,msg){ if(!this.busy) return; if(PL.pass) PL.leave(true,-1); this.end(); if(!quiet) PHONE.note(CON.greb,msg||'Your ride is cancelled. You haven’t been charged.'); },
+  cancel(quiet,msg){ if(!this.busy) return; if(PL.pass&&PL.car===this.cab) PL.leave(true,-1); this.end(); if(!quiet) PHONE.note(CON.greb,msg||'Your ride is cancelled. You haven’t been charged.'); },
   // the cab goes back to being ordinary traffic
   release(){ const c=this.cab; this.mark(null); if(c&&!c.gone){ c.fare=null; c.keep=false; if(c.ai){ c.ai.stop=null; c.ai.dest=null; c.ai.halt=false; c.ai.off=0; c.ai.offT=0; } c.traffic=true; if(!TR.cars.includes(c)) TR.cars.push(c); } this.cab=null; },
   end(){ this.release(); if(this.st==='skip') GFX.fade=1; this.st=null; this.to=null; PHONE.dirty=true; } };
