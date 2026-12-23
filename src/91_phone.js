@@ -1,8 +1,8 @@
-// ============================================================ the phone: texts, calls, Shoal (photos) and Fern (rides)
+// ============================================================ the phone: texts, calls, Shoal (photos) and Greb (rides)
 // T, or the phone button on a touch screen, takes it out. The island keeps going while you use it, but you stand still.
-// Fern is a made-up ride company: its cars are green with a white fern leaf and the name on the front doors.
+// Greb is a made-up ride company: its cars are green with a white fern leaf and the name on the front doors.
 // Shoal is a made-up photo app. Its pictures of the island are drawn by the game itself, from set spots, the first time you open it.
-const FERN={name:'Fern',green:0x14a44f,css:'#14a44f',
+const GREB={name:'Greb',green:0x14a44f,css:'#14a44f',
   cell:{side:[0,1720,480,160],roof:[512,1720,256,64]}};                        // where its door decal and roof sign are painted in the sign atlas
 const atlasUV=(x,y,w,h)=>{ const e=2/2048; return [x/2048+e,(y+h)/2048-e,(x+w)/2048-e,y/2048+e]; };   // the same corners mySigns' cells use
 
@@ -17,7 +17,7 @@ const FERN_D=fernPath(), FERN_U=fernPath(.0145,-.725);
 // paints the leaf on a 2D canvas, centred on (x,y) and s pixels tall
 function fernLeaf(g,x,y,s,col){ const p=fernLeaf.p||(fernLeaf.p=new Path2D(FERN_D)); g.save(); g.translate(x-s/2,y-s/2); g.scale(s/100,s/100); g.fillStyle=col; g.fill(p); g.restore(); }
 // the leaf is also a map symbol (the cab you booked, where it takes you) and a marker colour
-GLYPHS.set('fern',[{d:FERN_U}]); BADGE.fern=['#14a44f','#f4fff7']; HUE.fern=[.12,.78,.38];
+GLYPHS.set('greb',[{d:FERN_U}]); BADGE.greb=['#14a44f','#f4fff7']; HUE.greb=[.12,.78,.38];
 
 // ---- the phone's own sounds
 const psfx={
@@ -95,11 +95,11 @@ const CONTACTS=[
    any:['Boss, we don’t take orders by text. Come and sit!','Open all night, boss! Come.']},
   idle:['Tonight special: teh tarik, pulled extra long. Come, boss!'],
   call:()=>['Bright Star, hello!','Take-away? No delivery, boss, sorry. Come and sit, we cook fresh.']},
- {id:'fern',name:'Fern',short:'Fern',sub:'Rides',num:'3376',col:FERN.css,ini:'leaf',bot:true,
-  log:[['in','Welcome to Fern! Book a green car to anywhere on the island in the Fern app.']],
+ {id:'greb',name:'Greb',short:'Greb',sub:'Rides',num:'4732',col:GREB.css,ini:'leaf',bot:true,
+  log:[['in','Welcome to Greb! Book a green car to anywhere on the island in the Greb app.']],
   quick:['Help','Thanks'],
-  re:{any:['This inbox isn’t watched. Book and manage your rides in the Fern app.']},
-  call:()=>['Thank you for calling Fern.','Rides are booked in the Fern app. Have a green day!']}];
+  re:{any:['This inbox isn’t watched. Book and manage your rides in the Greb app.']},
+  call:()=>['Thank you for calling Greb.','Rides are booked in the Greb app. Have a green day!']}];
 const CON=Object.fromEntries(CONTACTS.map(c=>[c.id,c]));
 const TOPICS=[['how',/how (are|r) (you|u)|how’?'?s it going|\byou (ok|okay|good|alright)\b/i],['who',/\bwho (is|are) (this|you)\b/i],['thanks',/\b(thanks?|thank you|thx|ty|cheers|terima kasih)\b/i],['sorry',/\b(sorry|my bad|apologi[sz]e)\b/i],
   ['job',/\b(jobs?|work|gigs?|missions?|anything for me|need (me|help))\b/i],['money',/\b(money|cash|pay|paid|broke|loan|ringgit)\b|\$/i],['cops',/\b(cops?|police|polis|heat|wanted|chased?)\b/i],
@@ -133,14 +133,14 @@ const SHOTS={
   sunset(){ const b=POI.beach; if(!b) return null; updateSky(19.15); const S=SKY.sun,l=len2(S[0],S[2])||1,x=b.x-12,z=b.z+8,y=groundAt(x,z).y+2.4; return {cam:[x,y,z],tgt:[x+S[0]/l*100,y+6,z+S[2]/l*100],fov:62,hour:19.15}; },
   vane(){ const p=POI.plaza,v=POI.vane; return p&&v&&{cam:eyeAt(p.x,p.z,1.7),tgt:[v.x,groundAt(v.x,v.z).y+45,v.z],fov:72,hour:10.5}; },
   bridge(){ const E=EDGES.filter(e=>e.br); if(!E.length) return null; const e=E.reduce((a,b)=>b.len>a.len?b:a),p=edgePt(e,6,e.hw+1.2),q=edgePt(e,e.len*.7,0); return {cam:[p[0],edgeY(e,6)+1.7,p[1]],tgt:[q[0],edgeY(e,e.len*.7)+6,q[1]],fov:70,hour:6.6}; } };
-const SH_ACC={daily:['cinderbay.daily','#0f7f76','CB'],dov:['fumarole.fm','#2f6f73','88'],sunday:['auntie.sunday','#c9502f','AS'],lan:['lantern.st.eats','#b8220c','LS'],fern:['fern.rides',FERN.css,'leaf'],
+const SH_ACC={daily:['cinderbay.daily','#0f7f76','CB'],dov:['fumarole.fm','#2f6f73','88'],sunday:['auntie.sunday','#c9502f','AS'],lan:['lantern.st.eats','#b8220c','LS'],greb:['greb.rides',GREB.css,'leaf'],
   bright:['brightstar.mamak','#e2a40f','★'],gull:['gullwatcher','#3f5568','GW'],kid:['kettle.kid','#7b5ea7','KK'],mags:['mags.tows','#d9a62e','MT'],run:['spires.runner','#1c3f42','SR'],me:['newintown','#e2471f','You']};
 const SH_POSTS=()=>[
  {by:'daily',shot:'towers',where:'Twin Towers',cap:'Twin Towers after dark. Never gets old. #cinderbay #twintowers',likes:2431,com:48,ago:'3 hours ago'},
  {by:'dov',shot:'show',where:'Twin Towers lake',cap:'the lake does a light show every night. the music is ours. #889',likes:812,com:19,ago:'5 hours ago'},
  {by:'sunday',shot:'noodle',where:'Sunday Noodles',cap:'Broth on since five this morning. Come before it’s gone. #sundaynoodles',likes:356,com:22,ago:'7 hours ago'},
  {by:'lan',shot:'lantern',where:'Lantern Street',cap:'Lantern Street at nine. Follow the smell of satay. #lanternstreet #nightfood',likes:1204,com:31,ago:'9 hours ago'},
- {by:'fern',ad:true,where:'Sponsored',cap:'Ride green. Book a Fern to anywhere on the island, right from your phone.',likes:3010,com:12,ago:'Sponsored'},
+ {by:'greb',ad:true,where:'Sponsored',cap:'Ride green. Book a Greb to anywhere on the island, right from your phone.',likes:3010,com:12,ago:'Sponsored'},
  {by:'bright',shot:'mamak',where:'Bright Star Mamak',cap:'Roti canai at 2am hits different. Open all night, boss! #mamak #tehtarik',likes:978,com:64,ago:'11 hours ago'},
  {by:'gull',shot:'sunset',where:'The beach',cap:'Sun going down over the bay. The gulls were rude about it.',likes:640,com:9,ago:'13 hours ago'},
  {by:'daily',shot:'fountain',where:'St. Elmo Hospital',cap:'The new fountain outside St. Elmo. Very calming. Please don’t swim in it.',likes:1563,com:41,ago:'1 day ago'},
@@ -149,12 +149,12 @@ const SH_POSTS=()=>[
  {by:'run',shot:'bridge',where:'The Long Span',cap:'5k across the Long Span before the traffic wakes up. #morningrun',likes:421,com:8,ago:'2 days ago'},
  {by:'daily',shot:'park',where:'Twin Towers park',cap:'Lunch break in the park under the Twin Towers. Not a cloud in the sky. #twintowers',likes:1877,com:27,ago:'3 days ago'}];
 // the advert is drawn, not photographed
-function fernAd(){ const c=$h('canvas'); c.width=c.height=540; const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,540,540); gr.addColorStop(0,'#1dbb5f'); gr.addColorStop(1,'#0d7a39'); g.fillStyle=gr; g.fillRect(0,0,540,540);
+function grebAd(){ const c=$h('canvas'); c.width=c.height=540; const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,540,540); gr.addColorStop(0,'#1dbb5f'); gr.addColorStop(1,'#0d7a39'); g.fillStyle=gr; g.fillRect(0,0,540,540);
   g.globalAlpha=.12; for(let i=0;i<5;i++) fernLeaf(g,80+i*110,470-i*60,260,'#fff'); g.globalAlpha=1; fernLeaf(g,270,170,190,'#fff');
-  g.fillStyle='#fff'; g.textAlign='center'; g.font=`800 64px ${'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'}`; g.fillText('Ride green.',270,345); g.font='600 28px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'; g.fillText('Book a Fern anywhere on the island',270,392);
+  g.fillStyle='#fff'; g.textAlign='center'; g.font=`800 64px ${'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'}`; g.fillText('Ride green.',270,345); g.font='600 28px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'; g.fillText('Book a Greb anywhere on the island',270,392);
   g.fillStyle='#fff'; const w=220,x=270-w/2,y=430; g.beginPath(); g.roundRect?g.roundRect(x,y,w,58,29):g.rect(x,y,w,58); g.fill(); g.fillStyle='#0f8c44'; g.font='800 26px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'; g.fillText('Book now',270,468); return c; }
 
-// ---- Fern: where it goes, what it costs, and the driver
+// ---- Greb: where it goes, what it costs, and the driver
 const FDEST=[['home','The Low Door','Home'],['twins','Twin Towers',()=>{ const t=MY.twins; return t&&t.length>1&&[(t[0].x+t[1].x)/2,(t[0].z+t[1].z)/2]; }],['lake','Twin Towers lake park',()=>MY.lake&&[MY.lake.x,MY.lake.z]],
   ['lane','Lantern Street',()=>MY.lane&&[MY.lane.mx,MY.lane.mz]],['mamak','Bright Star Mamak'],['plaza','Kettle Square'],['vane','Vane Tower'],['clinic','St. Elmo Hospital'],['clinic2','St. Elmo Hospital'],
   ['wardens','Police Department'],['hotel','Hotel Maremoto'],['church','The Sixth Bell'],['park','Cooper Green'],['market','The Night Market'],['beach','The beach'],['ferry','Ferry terminal'],['noodle','Sunday Noodles'],
@@ -197,7 +197,7 @@ const RIDE={st:null,cab:null,to:null,t:0,
       out.push({k,name,sub:f==='Home'?'Home':D,x:xz[0],z:xz[1],save:f==='Home'}); }
     return out.filter(p=>p.k==='pin'||len2(p.x-PL.x,p.z-PL.z)>60).map(p=>this.quote(p)); },
   // can a cab come here at all?
-  why(){ if(PL.dead) return 'Not now.'; if(LAW.heat) return 'No Fern driver will stop for you while the cops are after you.'; if(INT.on) return 'No signal in here. Step outside to book a ride.'; if(PL.swim||PL.car&&PL.car.boat) return 'Fern cars don’t float. Get to dry land first.'; if(PL.car&&!PL.pass) return 'You’re already in a car. Get out first.';
+  why(){ if(PL.dead) return 'Not now.'; if(LAW.heat) return 'No Greb driver will stop for you while the cops are after you.'; if(INT.on) return 'No signal in here. Step outside to book a ride.'; if(PL.swim||PL.car&&PL.car.boat) return 'Greb cars don’t float. Get to dry land first.'; if(PL.car&&!PL.pass) return 'You’re already in a car. Get out first.';
     const e=nearestEdge(PL.x,PL.z,roadOK); if(!e||nearestEdge.d>150) return 'There’s no street near you. Walk to a road first.'; return null; },
   quote(p){ const r=roadPath(PL.x,PL.z,p.x,p.z),m=r?r.len:len2(p.x-PL.x,p.z-PL.z)*1.3,e=nearestEdge(PL.x,PL.z,roadOK),walk=e?nearestEdge.d:0; return {...p,route:r,m,walk,fare:fareFor(m),min:max(1,round(m/9/60*1.15+.4))}; },
   book(q){ const w=this.why(); if(w) return w; if(PL.cash<q.fare) return `This ride is ${fmtMoney(q.fare)}. You have ${fmtMoney(PL.cash)}.`;
@@ -207,11 +207,11 @@ const RIDE={st:null,cab:null,to:null,t:0,
       const c=new Car('taxi',p[0],p[1],e.yaw+(dir<0?PI:0)); c.asleep=false; c.fade=0; c.driver='npc'; c.keep=true; const v=VMAX[e.kind]*.6; c.vx=c.fx*v; c.vz=c.fz*v; const d=new Cabbie(c,e,dir,t,0); if(!d.goTo(px,pz)){ c.gone=true; continue; } c.fare=this; return c; } return null; },
   mark(m){ const i=MARKS.indexOf(this.mk); if(i>=0) MARKS.splice(i,1); this.mk=m; if(m) MARKS.push(m); },
   update(dt){ const st=this.st; if(!st||st==='done') return; this.t-=dt; this.age=(this.age||0)+dt; const c=this.cab;
-    if(st==='find'){ if(this.t<=0){ const cab=this.spawn(); if(!cab){ this.end(); PHONE.note(CON.fern,'No drivers are free near you right now. Try again in a minute.'); return; } this.cab=cab; this.st='come'; this.age=0; this.eta=this.to.min; this.mark({ent:cab,x:cab.x,z:cab.z,y:cab.gy,c:'fern',ico:'fern',beam:false,route:false,r:1}); PHONE.note(CON.fern,`${this.who.name} is on the way in a green Fern Taxi, ${this.who.plate}.`); } PHONE.dirty=true; return; }
-    if(!c||c.gone||c.dead||c.burn||c.wetT>1||!c.ai){ const was=st; this.end(); if(PL.pass) PL.leave(true,-1); PHONE.note(CON.fern,was==='ride'?'Your ride was cut short. You haven’t been charged.':'Your driver couldn’t make it. You haven’t been charged.'); return; }
+    if(st==='find'){ if(this.t<=0){ const cab=this.spawn(); if(!cab){ this.end(); PHONE.note(CON.greb,'No drivers are free near you right now. Try again in a minute.'); return; } this.cab=cab; this.st='come'; this.age=0; this.eta=this.to.min; this.mark({ent:cab,x:cab.x,z:cab.z,y:cab.gy,c:'greb',ico:'greb',beam:false,route:false,r:1}); PHONE.note(CON.greb,`${this.who.name} is on the way in a green Greb Taxi, ${this.who.plate}.`); } PHONE.dirty=true; return; }
+    if(!c||c.gone||c.dead||c.burn||c.wetT>1||!c.ai){ const was=st; this.end(); if(PL.pass) PL.leave(true,-1); PHONE.note(CON.greb,was==='ride'?'Your ride was cut short. You haven’t been charged.':'Your driver couldn’t make it. You haven’t been charged.'); return; }
     if(PL.dead){ this.cancel(true); return; }
     const S=c.ai&&c.ai.stop; this.rt=(this.rt||0)-dt; if(this.rt<0&&S){ this.rt=1.4; const r=roadPath(c.x,c.z,S.x,S.z); this.left=r?r.len:len2(S.x-c.x,S.z-c.z); this.path=r; this.eta=max(0,this.left/8.5); PHONE.dirty=true; }
-    if(st==='come'){ if(c.ai&&c.ai.halt){ this.st='wait'; this.age=0; PHONE.note(CON.fern,`${this.who.name}: I’m here, green car with the leaf. Get in when you’re ready.`); PHONE.dirty=true; }
+    if(st==='come'){ if(c.ai&&c.ai.halt){ this.st='wait'; this.age=0; PHONE.note(CON.greb,`${this.who.name}: I’m here, green car with the leaf. Get in when you’re ready.`); PHONE.dirty=true; }
       else if(this.age>100&&S&&!inView(S.x,c.y,S.z,6)&&!inView(c.x,c.y,c.z,6)){ this.put(c,S); } }                                        // stuck somewhere out of sight: just be there
     else if(st==='wait'){ if(this.age>150){ this.cancel(false,`${this.who.name} waited for you and had to go. You haven’t been charged.`); return; } }
     else if(st==='ride'){ if(PL.car!==c){ this.stopHere(true); return; } if(c.ai&&c.ai.halt) this.arrive(); }
@@ -219,13 +219,13 @@ const RIDE={st:null,cab:null,to:null,t:0,
     else if(st==='skip'){ this.sk+=dt; GFX.fade=this.sk<.5?1-this.sk/.5:min(1,(this.sk-.75)/.6); if(this.sk>=.5&&!this.moved){ this.moved=true; if(!S){ this.st='ride'; GFX.fade=1; c.ai&&(c.ai.halt=true); return; } const h=GAME.hour+(this.eta||60)*.025; if(h>=24){ GAME.hour=h-24; GAME.day++; } else GAME.hour=h; this.put(c,S); CAMR.snap=true; GAME.warm=true; } if(this.sk>1.4){ GFX.fade=1; this.st='ride'; } } },
   // a cab put straight at a stop, facing along the street, stopped there
   put(c,S){ const y=S.e.yaw+(S.g<0?PI:0); c.x=S.x; c.z=S.z; c.y=groundAt(S.x,S.z).y+c.ch; c.setYaw(y); c.vx=c.vy=c.vz=c.wx=c.wy=c.wz=0; c.wake(); const d=c.ai; d.dest=null; Driver.prototype.replan.call(d); d.stop=S; d.halt=true; d.off=0; },
-  board(c){ if(c!==this.cab) return false; if(this.st!=='wait'&&this.st!=='come') return true; if(c.speed>1.5){ UI.toast('Wait for it to stop'); return true; } if(c.ai){ c.ai.halt=false; } PL.board(c); this.st='ride'; this.age=0; this.rt=0; this.start=[c.x,c.z]; if(!c.ai||!c.ai.goTo(this.to.x,this.to.z)){ this.cancel(false,`Sorry, ${this.who.name} can’t find a way there. You haven’t been charged.`); return true; } this.total=c.ai.len||this.to.m; this.mark({x:this.to.x,z:this.to.z,y:groundAt(this.to.x,this.to.z).y,c:'fern',ico:'fern',beam:true,route:true,r:4}); PHONE.dirty=true; return true; },
+  board(c){ if(c!==this.cab) return false; if(this.st!=='wait'&&this.st!=='come') return true; if(c.speed>1.5){ UI.toast('Wait for it to stop'); return true; } if(c.ai){ c.ai.halt=false; } PL.board(c); this.st='ride'; this.age=0; this.rt=0; this.start=[c.x,c.z]; if(!c.ai||!c.ai.goTo(this.to.x,this.to.z)){ this.cancel(false,`Sorry, ${this.who.name} can’t find a way there. You haven’t been charged.`); return true; } this.total=c.ai.len||this.to.m; this.mark({x:this.to.x,z:this.to.z,y:groundAt(this.to.x,this.to.z).y,c:'greb',ico:'greb',beam:true,route:true,r:4}); PHONE.dirty=true; return true; },
   skip(){ if(this.st!=='ride') return; this.st='skip'; this.sk=0; this.moved=false; PHONE.close(); },
   // you get out before the end: pay for the part you rode
   stopHere(gone){ if(this.st!=='ride') return; const c=this.cab,k=this.total?clamp(1-(this.left??this.total)/this.total,0,1):.5; this.part=max(4,round(this.to.fare*k)); if(gone||!c||!c.ai){ this.pay(this.part,true); return; } c.ai.pullOver(); this.st='stopping'; this.age=0; UI.toast(`${this.who.name} is pulling over`); PHONE.dirty=true; },
   arrive(){ const c=this.cab; PL.leave(true,-1); sfx.door(c.x,c.y,c.z); this.pay(this.to.fare,false); },
-  pay(fare,early){ this.paid=fare; this.early=early; PL.pay(-fare,'Fern ride'); STAT.ferns=(STAT.ferns||0)+1; this.release(); this.st='done'; this.rated=0; PHONE.note(CON.fern,`${early?'You got out early. ':''}You paid ${fmtMoney(fare)}. Thanks for riding with Fern! Rate ${this.who.name} in the app.`); PHONE.dirty=true; },
-  cancel(quiet,msg){ if(!this.busy) return; if(PL.pass) PL.leave(true,-1); this.end(); if(!quiet) PHONE.note(CON.fern,msg||'Your ride is cancelled. You haven’t been charged.'); },
+  pay(fare,early){ this.paid=fare; this.early=early; PL.pay(-fare,'Greb ride'); STAT.rides=(STAT.rides||0)+1; this.release(); this.st='done'; this.rated=0; PHONE.note(CON.greb,`${early?'You got out early. ':''}You paid ${fmtMoney(fare)}. Thanks for riding with Greb! Rate ${this.who.name} in the app.`); PHONE.dirty=true; },
+  cancel(quiet,msg){ if(!this.busy) return; if(PL.pass) PL.leave(true,-1); this.end(); if(!quiet) PHONE.note(CON.greb,msg||'Your ride is cancelled. You haven’t been charged.'); },
   // the cab goes back to being ordinary traffic
   release(){ const c=this.cab; this.mark(null); if(c&&!c.gone){ c.fare=null; c.keep=false; if(c.ai){ c.ai.stop=null; c.ai.dest=null; c.ai.halt=false; c.ai.off=0; c.ai.offT=0; } c.traffic=true; if(!TR.cars.includes(c)) TR.cars.push(c); } this.cab=null; },
   end(){ this.release(); if(this.st==='skip') GFX.fade=1; this.st=null; this.to=null; PHONE.dirty=true; } };
@@ -248,16 +248,16 @@ const PHONE={on:false,app:'home',dirty:true,th:{},told:{},clockT:0,tick:0,
     if(!this.on){ this.on=true; this.$.hidden=false; this.fit(); INP.fire=INP.aim=false; INP.k={}; try{ if(document.pointerLockElement) document.exitPointerLock(); }catch(_){ } sfx.click(); }
     let fromNote=false; if(!app&&this.noteT>0&&this.noteGo){ app=this.noteGo; fromNote=true; setC(this.$note,'on',false); this.noteT=0; }
     if(app==='thread'){ if(fromNote&&this.noteTh) this.cur=this.noteTh; if(!this.cur) app='msgs'; }
-    this.go(app||(RIDE.busy||RIDE.st==='done'&&!RIDE.rated?'fern':this.app==='call'&&!this.cl?'home':this.app)); },
+    this.go(app||(RIDE.busy||RIDE.st==='done'&&!RIDE.rated?'greb':this.app==='call'&&!this.cl?'home':this.app)); },
   // put away; from a click or a key the pointer is locked to the game again
   close(){ if(!this.on) return; this.away(); if(GAME.state==='play') INP.grab&&INP.grab(); },
   away(){ if(!this.on) return; this.on=false; this.$.hidden=true; const a=document.activeElement; if(a&&this.$.contains(a)) a.blur(); if(this.cl) this.hang(); },
-  back(){ const a=this.app; if(a==='thread') this.go('msgs'); else if(a==='call') this.hang(); else if(a==='post') this.go('shoal'); else if(a==='fern'&&this.fq&&!RIDE.st){ this.fq=null; this.go('fern'); } else if(a==='home') this.close(); else this.go('home'); },
+  back(){ const a=this.app; if(a==='thread') this.go('msgs'); else if(a==='call') this.hang(); else if(a==='post') this.go('shoal'); else if(a==='greb'&&this.fq&&!RIDE.st){ this.fq=null; this.go('greb'); } else if(a==='home') this.close(); else this.go('home'); },
   go(app){ this.app=app; if(app==='thread'&&this.cur) { this.cur.un=0; this.badge(); } if(app==='shoal') this.feed(); this.render(); },
   // a text or alert arriving: a banner if you are not already looking at it
   note(c,t,go){ const th=this.th[c.id]; if(th){ th.m.push({me:false,t}); th.last=t; } const looking=this.on&&this.app==='thread'&&this.cur===th; if(th&&!looking) th.un++; this.badge(); psfx.ping();
-    if(!looking){ const n=this.$note; n.innerHTML=`${avH(c.col,c.ini)}<div><b>${esc(c.name)}</b><span>${esc(t)}</span></div>`; setC(n,'on',true); this.noteT=4.5; this.noteGo=go||(c.id==='fern'?'fern':'thread'); this.noteTh=th; }
-    if(this.on&&(looking||this.app==='msgs'||this.app==='home'||c.id==='fern'&&this.app==='fern')) this.dirty=true; },
+    if(!looking){ const n=this.$note; n.innerHTML=`${avH(c.col,c.ini)}<div><b>${esc(c.name)}</b><span>${esc(t)}</span></div>`; setC(n,'on',true); this.noteT=4.5; this.noteGo=go||(c.id==='greb'?'greb':'thread'); this.noteTh=th; }
+    if(this.on&&(looking||this.app==='msgs'||this.app==='home'||c.id==='greb'&&this.app==='greb')) this.dirty=true; },
   badge(){ const n=this.unread,r=RIDE.busy; setC(this.$badge,'on',n>0||r); setC(this.$badge,'ride',r); setT(this.$badge.querySelector('b'),n?String(n):''); },
   // ---- once a frame while playing
   update(dt){ if(this.noteT>0&&(this.noteT-=dt)<=0) setC(this.$note,'on',false);
@@ -266,7 +266,7 @@ const PHONE={on:false,app:'home',dirty:true,th:{},told:{},clockT:0,tick:0,
     for(const k in this.th){ const t=this.th[k]; if(t.wait!=null){ t.wait-=dt; if(t.wait<=0){ if(!t.typing){ t.typing=true; t.wait=t.say.length*.03+rr(.9,1.8,R); } else { t.typing=false; t.wait=null; this.note(t.c,t.say); } if(this.on&&this.cur===t&&this.app==='thread') this.dirty=true; } } }
     if(this.cl) this.callStep(dt);
     if(!this.on) return; this.clockT-=dt; if(this.clockT<0){ this.clockT=.5; const t=this.time(); setT(this.$clk,t); if(this.app==='home'){ const w=this.$v.querySelector('.wid .tm'); if(w) setT(w,t); const r=RIDE.busy?this.rideLine():''; if(r!==this.rl){ this.rl=r; this.dirty=true; } } }
-    if(this.dirty) this.render(); if(this.app==='fern') this.map(); },
+    if(this.dirty) this.render(); if(this.app==='greb') this.map(); },
   time(){ const h=floor(GAME.hour),m=floor(GAME.hour%1*60); return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`; },
   // the island texting you: jobs as they open, the odd word when you are hurt or wanted, small talk now and then
   life(dt){ if(GAME.state!=='play') return; this.wake+=dt; RIDE.busy!==this.$badge._ride&&(this.$badge._ride=RIDE.busy,this.badge());
@@ -276,17 +276,17 @@ const PHONE={on:false,app:'home',dirty:true,th:{},told:{},clockT:0,tick:0,
     if(PL.hp<30&&!PL.dead&&GAME.t>this.hurtT){ this.hurtT=GAME.t+360; this.note(CON.sunday,'Somebody said you were limping. Bright Star does a good dal. Go and eat something.'); return; }
     this.idleT-=dt; if(this.idleT<0&&!STORY.cur&&!LAW.heat){ this.idleT=rr(200,340,R); const c=pick(CONTACTS.filter(q=>q.idle),R); this.note(c,pick(c.idle,R)); } },
   // ---- screens
-  render(){ this.dirty=false; const a=this.app,v=this.$v,h=this['v_'+a]?this['v_'+a]():''; if(h===this.html&&v.firstChild) return; this.html=h; setC(this.$s,'dark',a==='home'||a==='call'||a==='fern'&&!RIDE.st&&!this.fq);
+  render(){ this.dirty=false; const a=this.app,v=this.$v,h=this['v_'+a]?this['v_'+a]():''; if(h===this.html&&v.firstChild) return; this.html=h; setC(this.$s,'dark',a==='home'||a==='call'||a==='greb'&&!RIDE.st&&!this.fq);
     const keep=v.querySelector('.scroll'),top=keep?keep.scrollTop:0,inp=v.querySelector('input'),val=inp?inp.value:'',foc=inp&&document.activeElement===inp;
     v.innerHTML=h; const sc=v.querySelector('.scroll');
     if(sc){ if(a==='thread'&&!this.keepTop) sc.scrollTop=sc.scrollHeight; else if(this.last===a+(this.sub||'')) sc.scrollTop=top; } this.keepTop=false;
     const ni=v.querySelector('input'); if(ni&&this.last===a+(this.sub||'')&&val){ ni.value=val; if(foc) ni.focus({preventScroll:true}); } this.last=a+(this.sub||'');
-    if(a==='shoal') this.pics(); if(a==='fern') this.map(true); },
+    if(a==='shoal') this.pics(); if(a==='greb') this.map(true); },
   v_home(){ const W=SKY.rain>.2?'Rain':WX.fog>.5?'Fog':WX.cloud>.62?'Cloudy':SKY.night>.5?'Clear night':'Sunny',T=round(26+5*max(0,sin((GAME.hour-7)/12*PI))-(SKY.rain>.2?2:0)),n=this.unread;
     const app=(id,name,cls,ico,badge)=>`<button type="button" class="app" data-act="go" data-v="${id}"><i class="${cls}">${ico}</i>${name}${badge?`<em>${badge}</em>`:''}</button>`;
     return `<div class="home"><div class="wid"><div class="tm">${this.rl=RIDE.busy?this.rideLine():'',this.time()}</div><p>Day ${GAME.day} · ${W} · ${T}°</p></div>
-      ${RIDE.st&&RIDE.st!=='done'?`<button type="button" class="wid" data-act="go" data-v="fern" style="text-align:left;display:flex;gap:12px;align-items:center">${avH(FERN.css,'leaf')}<div><b>Fern</b><p style="margin:0">${esc(this.rideLine())}</p></div></button>`:''}
-      <div class="dock" style="margin-top:auto"><div class="grid">${app('msgs','Messages','ic-msg',PIC.bubble,n)}${app('tel','Phone','ic-tel',PIC.tel.replace('<svg','<svg fill="#fff"'))}${app('shoal','Shoal','ic-shoal',PIC.fish)}${app('fern','Fern','ic-fern',PIC.leaf.replace('<svg','<svg fill="#fff"'))}</div></div></div>`; },
+      ${RIDE.st&&RIDE.st!=='done'?`<button type="button" class="wid" data-act="go" data-v="greb" style="text-align:left;display:flex;gap:12px;align-items:center">${avH(GREB.css,'leaf')}<div><b>Greb</b><p style="margin:0">${esc(this.rideLine())}</p></div></button>`:''}
+      <div class="dock" style="margin-top:auto"><div class="grid">${app('msgs','Messages','ic-msg',PIC.bubble,n)}${app('tel','Phone','ic-tel',PIC.tel.replace('<svg','<svg fill="#fff"'))}${app('shoal','Shoal','ic-shoal',PIC.fish)}${app('greb','Greb','ic-greb',PIC.leaf.replace('<svg','<svg fill="#fff"'))}</div></div></div>`; },
   // messages
   v_msgs(){ const rows=Object.values(this.th).sort((a,b)=>(b.un-a.un)||0).map(t=>{ const m=t.m[t.m.length-1]; return `<button type="button" class="rowl" data-act="thread" data-v="${t.c.id}">${avH(t.c.col,t.c.ini)}<div class="tx"><b>${esc(t.c.name)}<small>${t.typing?'typing…':''}</small></b><span>${m?esc((m.me?'You: ':'')+m.t):''}</span></div>${t.un?'<i class="dot"></i>':''}</button>`; }).join('');
     return `<div class="top"><h2>Messages</h2></div><div class="scroll">${rows}</div>`; },
@@ -322,7 +322,7 @@ const PHONE={on:false,app:'home',dirty:true,th:{},told:{},clockT:0,tick:0,
       <div class="scroll">${P.map(post).join('')}<div class="end"><b>You’re all caught up</b>You’ve seen all new posts from the last 3 days.</div></div>`; },
   // photos for the feed, one a frame, in the order they appear
   pics(){ const P=[...this.mine,...this.posts]; for(const p of P){ if(p.url||p.asked) continue; p.asked=true; const fin=c=>{ if(!c){ p.asked=false; return; } c.toBlob(b=>{ if(!b) return; p.url=URL.createObjectURL(b); if(this.on&&this.app==='shoal'){ const i=P.indexOf(p),el_=this.$v.querySelectorAll('.pic')[i]; if(el_){ const w=el_.querySelector('.wait'); if(w) w.outerHTML=`<img src="${p.url}" alt="">`; } } },'image/jpeg',.86); };
-      if(p.ad) fin(fernAd()); else SNAP.take(SHOTS[p.shot],fin); } },
+      if(p.ad) fin(grebAd()); else SNAP.take(SHOTS[p.shot],fin); } },
   like(i,dbl){ const P=[...this.mine,...this.posts],p=P[i]; if(!p) return; if(dbl&&p.liked){ this.heart(i); return; } p.liked=dbl?true:!p.liked; if(p.liked){ psfx.pop(); if(dbl) this.heart(i); } const art=this.$v.querySelectorAll('.post')[i]; if(art){ setC(art.querySelector('.lk'),'on',p.liked); const n=p.likes+(p.liked?1:0); art.querySelector('p b').textContent=`${n.toLocaleString('en-US')} like${n===1?'':'s'}`; } },
   heart(i){ const h=this.$v.querySelectorAll('.pic .big')[i]; if(h){ h.classList.remove('on'); void h.getBoundingClientRect(); h.classList.add('on'); } },
   // your own picture: what the game is showing right now, without the phone in front of it
@@ -336,23 +336,23 @@ const PHONE={on:false,app:'home',dirty:true,th:{},told:{},clockT:0,tick:0,
     const who=['kettle.kid','auntie.sunday','gullwatcher','lantern.st.eats','spires.runner','mags.tows','brightstar.mamak'];
     let n=0; const tick=()=>{ if(!this.mine.includes(p)||n>=7) return; n++; p.likes+=1+floor(R()*(n<3?3:9)); if(this.on&&this.app==='shoal') this.dirty=true; if(n===2||n===5){ const w=pick(who,R); if(w==='auntie.sunday'&&!p.said){ p.said=1; p.com++; this.note(CON.sunday,'I saw your photo. You look thin.','shoal'); } else this.banner(SH_ACC.me[1],'fish','Shoal',`${w} liked your photo.`,'shoal'); } setTimeout(tick,rr(5000,14000,R)); }; setTimeout(tick,3000); },
   banner(col,ini,name,t,go){ const n=this.$note; n.innerHTML=`${avH(go==='shoal'?'#3a7bd5':col,ini)}<div><b>${esc(name)}</b><span>${esc(t)}</span></div>`; setC(n,'on',true); this.noteT=4; this.noteGo=go; psfx.ping(); },
-  // Fern
+  // Greb
   rideLine(){ const R_=RIDE,w=R_.who; switch(R_.st){ case 'find': return 'Finding you a driver…'; case 'come': return `${w.name} is ${R_.eta<45?'almost here':`${max(1,round(R_.eta/60))} min away`}`; case 'wait': return `${w.name} is here. Get in when you’re ready.`; case 'ride': case 'skip': return `On the way to ${R_.to.name}`; case 'stopping': return 'Pulling over…'; default: return ''; } },
-  v_fern(){ const R_=RIDE,st=R_.st; this.sub=st||(this.fq?'q':'');
-    if(!st&&!this.fq){ return `<div class="fern"><div class="f-head"><div class="logo">${PIC.leaf}Fern</div><h3>Where to?</h3><div class="srch">${PIC.search}<input data-k="q" placeholder="Search places" autocomplete="off" aria-label="Search places" value="${esc(this.q||'')}"></div></div><div class="scroll fl"></div></div>`; }
+  v_greb(){ const R_=RIDE,st=R_.st; this.sub=st||(this.fq?'q':'');
+    if(!st&&!this.fq){ return `<div class="greb"><div class="f-head"><div class="logo">${PIC.leaf}Greb</div><h3>Where to?</h3><div class="srch">${PIC.search}<input data-k="q" placeholder="Search places" autocomplete="off" aria-label="Search places" value="${esc(this.q||'')}"></div></div><div class="scroll fl"></div></div>`; }
     const q=st?R_.to:this.fq,w=R_.who,km=(q.m/1000).toFixed(1); let card='';
     if(!st){ const why=RIDE.why(),poor=PL.cash<q.fare; card=`<div><h3>To ${esc(q.name)}</h3><div class="sub">${esc(q.sub)} · ${km} km · about ${q.min} min</div></div>
-      <div class="opt">${PIC.car}<div class="tx"><b>Fern Taxi</b><small>Green car · 4 seats · ${q.walk>30?`pickup at the street, ${round(q.walk/5)*5} m away`:'pickup in about 2 min'}</small></div><div class="fare">${fmtMoney(q.fare)}</div></div>
-      ${why||poor?`<div class="sub" style="color:#b8220c">${esc(why||`You need ${fmtMoney(q.fare)}. You have ${fmtMoney(PL.cash)}.`)}</div>`:''}<button type="button" class="btn g" data-act="book"${why||poor?' aria-disabled="true"':''}>Book Fern · ${fmtMoney(q.fare)}</button>`; }
+      <div class="opt">${PIC.car}<div class="tx"><b>Greb Taxi</b><small>Green car · 4 seats · ${q.walk>30?`pickup at the street, ${round(q.walk/5)*5} m away`:'pickup in about 2 min'}</small></div><div class="fare">${fmtMoney(q.fare)}</div></div>
+      ${why||poor?`<div class="sub" style="color:#b8220c">${esc(why||`You need ${fmtMoney(q.fare)}. You have ${fmtMoney(PL.cash)}.`)}</div>`:''}<button type="button" class="btn g" data-act="book"${why||poor?' aria-disabled="true"':''}>Book Greb · ${fmtMoney(q.fare)}</button>`; }
     else if(st==='find') card=`<div style="text-align:center"><div class="spin"></div><h3>Finding you a driver…</h3><div class="sub">To ${esc(q.name)} · ${fmtMoney(q.fare)}</div></div><button type="button" class="btn ghost" data-act="cancel">Cancel</button>`;
     else if(st==='done') card=`<div style="text-align:center"><div class="sub">${R_.early?'You got out early':'You’ve arrived'}</div><div class="tot">${fmtMoney(R_.paid)}</div><div class="sub">Paid · ${esc(q.name)}</div></div>
-      <div class="drv">${avH('#4d5b63',w.name.split(' ').map(s=>s[0]).join(''))}<div class="tx"><b>How was ${esc(w.name)}?</b><small>Fern Taxi · ${w.plate}</small></div></div>
+      <div class="drv">${avH('#4d5b63',w.name.split(' ').map(s=>s[0]).join(''))}<div class="tx"><b>How was ${esc(w.name)}?</b><small>Greb Taxi · ${w.plate}</small></div></div>
       <div class="stars">${[1,2,3,4,5].map(i=>`<button type="button" class="${i<=R_.rated?'on':''}" data-act="rate" data-v="${i}" aria-label="${i} star${i>1?'s':''}">${PIC.star}</button>`).join('')}</div><button type="button" class="btn g" data-act="done">Done</button>`;
-    else { const drv=`<div class="drv">${avH('#4d5b63',w.name.split(' ').map(s=>s[0]).join(''))}<div class="tx"><b>${esc(w.name)} · ★ ${w.rate}</b><small>Green Fern Taxi</small><br><span class="plate">${w.plate}</span></div><button type="button" class="callb" data-act="calld" aria-label="Call ${esc(w.name)}">${PIC.tel}</button></div>`;
+    else { const drv=`<div class="drv">${avH('#4d5b63',w.name.split(' ').map(s=>s[0]).join(''))}<div class="tx"><b>${esc(w.name)} · ★ ${w.rate}</b><small>Green Greb Taxi</small><br><span class="plate">${w.plate}</span></div><button type="button" class="callb" data-act="calld" aria-label="Call ${esc(w.name)}">${PIC.tel}</button></div>`;
       if(st==='come'||st==='wait') card=`<div><h3>${esc(this.rideLine())}</h3><div class="sub">${st==='wait'?(INP.touch?'Tap the car button next to it to get in.':'Look for the green car with the leaf. Get in with F.'):`Pick up near you · to ${esc(q.name)} · ${fmtMoney(q.fare)}`}</div></div>${drv}<button type="button" class="btn ghost" data-act="cancel">Cancel ride</button>`;
       else if(st==='stopping') card=`<div><h3>Pulling over…</h3><div class="sub">You’ll pay ${fmtMoney(R_.part||0)} for the part you rode.</div></div>${drv}`;
       else card=`<div><h3>On the way to ${esc(q.name)}</h3><div class="sub">${R_.eta<40?'Almost there':`About ${max(1,round(R_.eta/60))} min`} · ${fmtMoney(q.fare)}</div></div>${drv}<div class="two"><button type="button" class="btn ghost" data-act="stop">Stop here</button><button type="button" class="btn g" data-act="skip">Skip the ride</button></div>`; }
-    return `<div class="fern"><div class="fmap"><canvas></canvas>${!st?`<button type="button" class="back" data-act="back" aria-label="Back">${PIC.back}</button>`:''}</div><div class="card">${card}</div></div>`; },
+    return `<div class="greb"><div class="fmap"><canvas></canvas>${!st?`<button type="button" class="back" data-act="back" aria-label="Back">${PIC.back}</button>`:''}</div><div class="card">${card}</div></div>`; },
   // the list of places, filtered by what you type
   fill(){ const L=this.$v.querySelector('.fl'); if(!L) return; const q=(this.q||'').toLowerCase().trim(),P=this.pl||(this.pl=RIDE.places()),f=P.filter(p=>!q||(p.name+' '+p.sub).toLowerCase().includes(q)),sv=f.filter(p=>p.save),rest=f.filter(p=>!p.save).sort((a,b)=>a.name.localeCompare(b.name)||a.m-b.m);
     const row=p=>`<button type="button" class="plc" data-act="dest" data-v="${P.indexOf(p)}"><i class="pin">${p.k==='home'?PIC.home:PIC.pin}</i><div class="tx"><b>${esc(p.name)}</b><small>${esc(p.sub)} · ${(p.m/1000).toFixed(1)} km</small></div><span class="fare">${fmtMoney(p.fare)}</span></button>`;
@@ -373,8 +373,8 @@ const PHONE={on:false,app:'home',dirty:true,th:{},told:{},clockT:0,tick:0,
   // ---- taps
   act(a,v,b,e){ const P=()=>[...this.mine,...(this.posts||[])];
     switch(a){
-      case 'go': sfx.click(); if(v==='fern'){ this.fq=null; this.q=''; this.pl=null; } if(v==='tel') this.sub='con'; this.go(v); if(v==='fern'&&!RIDE.st) this.fill(); break;
-      case 'back': sfx.click(); this.back(); if(this.app==='fern'&&!RIDE.st) this.fill(); break;
+      case 'go': sfx.click(); if(v==='greb'){ this.fq=null; this.q=''; this.pl=null; } if(v==='tel') this.sub='con'; this.go(v); if(v==='greb'&&!RIDE.st) this.fill(); break;
+      case 'back': sfx.click(); this.back(); if(this.app==='greb'&&!RIDE.st) this.fill(); break;
       case 'thread': sfx.click(); this.cur=this.th[v]; this.go('thread'); break;
       case 'say': this.send(v); break;
       case 'send': { const i=this.$v.querySelector('input[data-k=msg]'); this.send(i&&i.value); break; }
@@ -383,18 +383,18 @@ const PHONE={on:false,app:'home',dirty:true,th:{},told:{},clockT:0,tick:0,
       case 'tab': sfx.click(); this.sub=v; this.render(); break;
       case 'key': { psfx.key(v==='*'?10:v==='#'?11:+v); this.dial=((this.dial||'')+v).slice(0,12); const n=this.$v.querySelector('.num'); if(n) n.textContent=this.dial; break; }
       case 'dial': if(this.dial){ const n=this.dial; this.dial=''; this.call(n); } break;
-      case 'pic': { const now=performance.now(); if(this.lastPic===v&&now-this.lastT<340){ this.like(+v,true); this.lastPic=null; } else { this.lastPic=v; this.lastT=now; } const p=P()[+v]; if(p&&p.ad&&!(this.lastPic===null)) { this.adT=setTimeout(()=>{ if(this.lastPic===v){ this.lastPic=null; this.act('go','fern'); } },360); } break; }
+      case 'pic': { const now=performance.now(); if(this.lastPic===v&&now-this.lastT<340){ this.like(+v,true); this.lastPic=null; } else { this.lastPic=v; this.lastT=now; } const p=P()[+v]; if(p&&p.ad&&!(this.lastPic===null)) { this.adT=setTimeout(()=>{ if(this.lastPic===v){ this.lastPic=null; this.act('go','greb'); } },360); } break; }
       case 'like': this.like(+v,false); break;
       case 'save': { const p=P()[+v]; if(p){ p.saved=!p.saved; setC(b,'on',p.saved); sfx.click(); } break; }
       case 'snap': this.snap(); break;
       case 'capi': { const i=this.$v.querySelector('input[data-k=cap]'); if(i){ i.value=v; this.cap=v; } break; }
       case 'share': this.share(); break;
-      case 'dest': { sfx.click(); const p=(this.pl||[])[+v]; if(!p) break; this.fq=RIDE.quote(p); this.go('fern'); break; }
-      case 'book': { const w=RIDE.book(this.fq); if(w){ sfx.dry(); UI.toast(w); break; } sfx.pickup(); this.fq=null; this.badge(); this.go('fern'); break; }
-      case 'cancel': RIDE.cancel(true); sfx.click(); this.fq=null; this.badge(); this.go('fern'); this.fill(); break;
-      case 'stop': RIDE.stopHere(false); this.go('fern'); break;
+      case 'dest': { sfx.click(); const p=(this.pl||[])[+v]; if(!p) break; this.fq=RIDE.quote(p); this.go('greb'); break; }
+      case 'book': { const w=RIDE.book(this.fq); if(w){ sfx.dry(); UI.toast(w); break; } sfx.pickup(); this.fq=null; this.badge(); this.go('greb'); break; }
+      case 'cancel': RIDE.cancel(true); sfx.click(); this.fq=null; this.badge(); this.go('greb'); this.fill(); break;
+      case 'stop': RIDE.stopHere(false); this.go('greb'); break;
       case 'skip': RIDE.skip(); break;
       case 'calld': { const w=RIDE.who; this.call({name:w.name,short:w.name,ini:w.name.split(' ').map(s=>s[0]).join(''),col:'#4d5b63',pitch:250,call:()=>RIDE.st==='wait'?['Hello? I’m here already, the green car. Take your time.']:['Hello! Yes, I’m coming, the traffic is moving.','See you soon!']}); break; }
       case 'rate': RIDE.rated=+v; psfx.pop(); this.render(); break;
-      case 'done': sfx.click(); RIDE.st=null; this.fq=null; this.pl=null; this.badge(); this.go('fern'); this.fill(); break;
+      case 'done': sfx.click(); RIDE.st=null; this.fq=null; this.pl=null; this.badge(); this.go('greb'); this.fill(); break;
     } } };
