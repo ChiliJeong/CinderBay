@@ -59,7 +59,7 @@ WRK.spotNear=(c,x,z,r=1.2)=>{ for(let k=0;k<24;k++){ const a=k*2.4,d=.45+r*(k/24
 Object.assign(PEDLOOK,{
   wrk_office:()=>makeLook({top:pick([0xdfe8ee,0xf2efe6,0xe9dcc2,0xc9d6dc,0xd8c4c4,0xb8c8b0,0x9cb0c8],R),bot:pick([0x2e3440,0x3f5568,0x4a4136,0x2b2b2d,0x5a5048],R),shoe:pick([0x1b1817,0x3a2a22],R),wear:[R()<.75?'trouser':'skirt','sleeve',pick(['hairS','bun','hairL','hairS'],R),...(R()<.3?['jacket']:[])]}),
   wrk_hivis:()=>makeLook({top:pick([0x3a3f46,0x2e3440,0x4a4c4d],R),bot:pick([0x2b2e31,0x3a3f46,0x23304a],R),shoe:0x1b1817,acc:pick([0xd9e03a,0xe8a02a],R),wear:['trouser','vest','sleeve',R()<.6?'cap':'hairS']}),
-  wrk_overall:()=>{ const c=pick([0x2f4f7a,0x3a4a3a,0x23304a,0x5a4a3a],R); return makeLook({top:c,bot:c,shoe:0x1b1817,acc:0xd9a62e,wear:['trouser','sleeve',R()<.5?'cap':R()<.5?'beanie':'hairS']}); },
+  wrk_overall:()=>{ const c=pick([0x2f4f7a,0x3a4a3a,0x23304a,0x5a4a3a],R); return makeLook({top:c,bot:c,shoe:0x1b1817,acc:pick([0x23272b,0x2e3440,0x7a2b26,0x3a3f46],R),wear:['trouser','sleeve',R()<.5?'cap':R()<.5?'beanie':'hairS']}); },
   wrk_welder:()=>makeLook({top:0x5a4a3a,bot:0x2b2e31,shoe:0x1b1817,acc:0x3a3633,wear:['trouser','sleeve','whelm']}),
   wrk_white:()=>makeLook({top:0xf2f2ee,bot:0xf2f2ee,shoe:0xf4f4f0,acc:0x2f6f9a,wear:['trouser','sleeve','cap']}),
   wrk_tackle:()=>makeLook({top:pick([0x3f5d3a,0x6b5a3a,0x2f4f5a],R),bot:pick([0x4a4136,0x3a3f46],R),shoe:0x3a2a1e,acc:0x6b6a3a,wear:['trouser','waist','sleeve',R()<.5?'beanie':'hairS']}),
@@ -322,7 +322,7 @@ WRK.openFloor=(c,O,hall,D,S,f)=>{ const K={keep:false},r=c.R(O),T=D.type,ax=[r.x
 };
 // after hours: the cleaner, the one who never goes home, the guard on his round
 WRK.night=(c,O,D,S,f)=>{ if(f.day) return; const r=c.R(O),dark=!c.isOpen; if(!dark&&c.busy>.2) return; const h=c.hour,clean=(c.seed+c.floor)%3!==0;
-  if(clean&&(h>=17||h<7)){ const p=VL.spot(c,O); if(p){ c.tryPut('trolley',p[0]+.8,p[1],0,{kind:'clean'}); const q=c.canStand(p[0],p[1])?p:VL.spot(c,O); if(q) c.npc({x:q[0],z:q[1],yaw:c.rr(-PI,PI),role:'Cleaner',dress:'cleaner',poseFn:WRK.S.mop,lines:WRK.SAY.cleaner}); } }
+  if(clean&&(h>=17||h<7)){ const p=VL.spot(c,O); if(p){ for(const [dx,dz] of [[.8,0],[-.8,0],[0,.8],[0,-.8]]) if(c.tryPut('trolley',p[0]+dx,p[1]+dz,0,{kind:'clean',keep:true})) break;   /* never where it shuts off a doorway or a desk */ const q=c.canStand(p[0],p[1])?p:VL.spot(c,O); if(q) c.npc({x:q[0],z:q[1],yaw:c.rr(-PI,PI),role:'Cleaner',dress:'cleaner',poseFn:WRK.S.mop,lines:WRK.SAY.cleaner}); } }
   const chairs=c.items.filter(it=>it.kind==='officechair'&&!(it.taken&&it.taken.size)&&c.roomAt(it.x,it.z)===r);
   if(chairs.length&&h>=17&&(!clean||(c.seed+c.floor)%2===0)){ const ch=chairs[floor(c.rng()*chairs.length)]; const p=WRK.sitAs(c,ch,0,{role:'Late worker',dress:'wrk_office',lines:WRK.SAY.late},WRK.P.type); if(p){ const [x,z]=c.at(ch,0,.75); c.lamp(x,z,1.05,{k:.45,col:'warm',r:2.6,room:O}); } }
   else if(!clean){ const p=VL.spot(c,O); if(p) c.npc({x:p[0],z:p[1],yaw:c.rr(-PI,PI),role:'Security guard',dress:'guard',pose:'stand',lines:WRK.SAY.guard}); } };

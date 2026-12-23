@@ -53,19 +53,20 @@ function lmkOwnCol(c){ const o=c.o; if(!o||o.col||typeof COL==='undefined') retu
 
 // ---------------------------------------------------------------- the bell house: a whitewashed hall of pews under four tall
 // windows a side, the bell rope let down into the porch, a memorial to the drowned, and a verger who rings the hours
-function lmkGlass(c,x,s,z,y0,y1){ const pal=[[.95,.62,.25],[.78,.22,.18],[.27,.42,.82],[.32,.66,.42],[.96,.86,.42]],rows=4,cols=3,hw=.66,ph=(y1-y0)/rows,pw=2*hw/cols,face=s>0?4:8;
+// (after dark there is no day behind the glass: the panes go dull and the light they let in goes out)
+function lmkGlass(c,x,s,z,y0,y1,night){ const pal=[[.95,.62,.25],[.78,.22,.18],[.27,.42,.82],[.32,.66,.42],[.96,.86,.42]],rows=4,cols=3,hw=.66,ph=(y1-y0)/rows,pw=2*hw/cols,face=s>0?4:8;
   c.build(m=>{ m.box(x+s*.025,y0-.08,z,.025,y1-y0+.16,hw+.1,FM.cream,0,63);
-    for(let i=0;i<rows;i++) for(let j=0;j<cols;j++){ const col=pal[((i*2+j*3+round(z*3))%pal.length+pal.length)%pal.length]; m.box(x+s*.055,y0+i*ph+.025,z-hw+(j+.5)*pw,.006,ph-.05,pw/2-.025,{c:col,m:MAT.GLOW,p:11},0,face); } });
-  c.lamp(x+s*.9,z,y0+.4,{k:.45,col:[1,.78,.55],r:3}); }
+    for(let i=0;i<rows;i++) for(let j=0;j<cols;j++){ const col=pal[((i*2+j*3+round(z*3))%pal.length+pal.length)%pal.length]; m.box(x+s*.055,y0+i*ph+.025,z-hw+(j+.5)*pw,.006,ph-.05,pw/2-.025,night?{c:col.map(v=>v*.3+.04)}:{c:col,m:MAT.GLOW,p:11},0,face); } });
+  if(!night) c.lamp(x+s*.9,z,y0+.4,{k:.45,col:[1,.78,.55],r:3}); }
 VEN.chapel={name:'The Bell House',door:'the bell house',ex:.88,
   busy:h=>h<7||h>21?.05:.25+.6*exp(-((h-11)**2)/5),
   build(c){ lmkOwnCol(c); const {x0,x1,z0,z1,H}=c,TX=-4.4,TZ=6.4,night=c.night;   // the foot of the bell tower fills the front left corner
-    const nave=c.room(x0,z0,x1,TZ,{name:'nave',floor:'stone',wall:'white',light:{kind:'pendant',col:'warm',k:night?.55:.85,n:[2,4],shade:0x2d2a26}});
-    const porch=c.room(TX,TZ,x1,z1,{name:'porch',floor:'stone',wall:'white',light:{kind:'bulb',col:'warm',k:night?.6:.9}});
+    const nave=c.room(x0,z0,x1,TZ,{name:'nave',floor:'stone',wall:'white',light:{kind:'pendant',col:'warm',k:night?.22:.85,n:[2,4],shade:0x2d2a26}});   // turned low after dark: the candles do the rest
+    const porch=c.room(TX,TZ,x1,z1,{name:'porch',floor:'stone',wall:'white',light:{kind:'bulb',col:'warm',k:night?.32:.9}});
     // the foot of the tower (x0..TX, TZ..z1) is solid masonry in 23_props.js, so it is not a room: its door stays locked
     c.open(nave,porch,{pass:1.5,at:0});
     // four tall windows of coloured glass a side, where the outside shows them glowing
-    for(const z of [-9,-4.4,.2,4.8]){ lmkGlass(c,x0,1,z,3.9,min(H-.2,6.3)); lmkGlass(c,x1,-1,z,3.9,min(H-.2,6.3)); }
+    for(const z of [-9,-4.4,.2,4.8]){ lmkGlass(c,x0,1,z,3.9,min(H-.2,6.3),night); lmkGlass(c,x1,-1,z,3.9,min(H-.2,6.3),night); }
     // the altar end: a table under a cloth, candles, flowers, the lectern and the organ
     const altar=c.tryPut('table',0,z0+1.35,0,{w:2.2,d:.85,cloth:0xf1ece0,col:FM.dark});
     if(altar) c.build(m=>{ for(const s of [-1,1]){ m.cyl(s*.75,.79,z0+1.3,.06,.05,.05,8,FM.brass); m.cyl(s*.75,.84,z0+1.3,.022,.022,.34,6,FM.cream); m.blob(s*.75,1.22,z0+1.3,.025,.05,.025,{c:[1,.8,.4],m:MAT.GLOW,p:30},2,0,0); } });

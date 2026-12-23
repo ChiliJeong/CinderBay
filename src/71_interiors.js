@@ -435,7 +435,7 @@ function facWin(c,s,A,B){ const F=c.F,H=c.H,out=[],st=F.st,fh=F.fh,w=WR_[st],fac
     const w0=u1-u0; u0=max(u0,.06); u1=min(u1,Lside-.06); if(u1-u0<.3||u1-u0<w0*.72) continue; out.push({u0,u1,v0,v1,kind,mull:(st===0||st===3||st===6)&&kind==='win',st}); }
   return out; }
 // one side of a room: where its wall face runs (A to B, the room on its left) and the openings in it (u from A, v up from the floor)
-const NO_ROLLER=/canteen|kitchen|office|locker|changing|break|staff|first aid|reception|meeting|server|print|post room|security|quiet|consult|treatment|surgery|ward|bed|living|bath|dining|caf|lounge|class|library|chapel|waiting|^wc$|toilet|ladies|gents|shower|en-suite/i;
+const NO_ROLLER=/canteen|kitchen|office|locker|changing|break|staff|first aid|reception|meeting|server|print|post room|security|quiet|consult|treatment|surgery|ward|bed|living|bath|dining|caf|lounge|class|library|chapel|waiting|^wc$|toilet|ladies|gents|shower|en-suite|kiosk|chemical|valet/i;
 const rollerRoom=r=>!NO_ROLLER.test(r.name||'')&&min(r.x1-r.x0,r.z1-r.z0)>=3;
 function sideGeom(c,r,s){ const T=WALL_T,eps=.02,bnd=onBound(c,r,s),H=c.H; let [ax,az,bx,bz]=sideOf(r,s);
   if(!bnd){ const ins=[0,1,2,3].map(q=>onBound(c,r,q)?0:T/2),ix0=r.x0+ins[3],ix1=r.x1-ins[1],iz0=r.z0+ins[0],iz1=r.z1-ins[2]; if(s===0){ az=bz=iz0; ax=ix0; bx=ix1; } else if(s===1){ ax=bx=ix1; az=iz0; bz=iz1; } else if(s===2){ az=bz=iz1; ax=ix1; bx=ix0; } else { ax=bx=ix0; az=iz1; bz=iz0; } }
@@ -449,7 +449,7 @@ function sideGeom(c,r,s){ const T=WALL_T,eps=.02,bnd=onBound(c,r,s),H=c.H; let [
     let c0,c1; if(k.open){ c0=a0; c1=a1; } else { const at=k.at!==undefined?clamp(k.at,a0+k.w/2+.08,a1-k.w/2-.08):(a0+a1)/2; c0=at-k.w/2; c1=at+k.w/2; }
     const p0=s===0||s===2?toU(c0,az):toU(ax,c0),p1=s===0||s===2?toU(c1,az):toU(ax,c1); holes.push({u0:min(p0,p1),u1:max(p0,p1),v0:0,v1:k.open?H:min(k.h||2.12,H-.1),link:k}); gaps.push([min(p0,p1),max(p0,p1)]); }
   return {ax,az,bx,bz,L,ux,uz,toU,holes,gaps,bnd}; }
-const FROST_ROOM=/^(wc|toilets?|bathroom|shower room|showers|changing rooms?|ladies|gents|en-suite)$/i,FROST_M={c:hex(0xdfe7ea),m:MAT.GLOSS,a:.3};
+const FROST_ROOM=/^(wc|toilets?|bathroom|shower room|showers|changing rooms?|ladies|gents|en-suite|(downstairs )?loo|cloakroom)$/i,FROST_M={c:hex(0xdfe7ea),m:MAT.GLOSS,a:.3};
 function buildRoom(c){
   const o=c.o,F=c.F,mb=new MB(30000),H=c.H,cols=[],eps=.02,T=WALL_T; mb.G=new MB(512);
   mb.M=frame(o.x,F.y,o.z,o.yaw);                    // the shell is built in the building's own frame
@@ -468,7 +468,7 @@ function buildRoom(c){
           reveal(mb,ax,az,bx,bz,h,dep,winMat); winFrame(mb,ax,az,bx,bz,h,dep,frameMat,sillMat); if(frost&&h.kind==='win'){ const k=dep-.06; wallBox(mb,ax,az,bx,bz,h.u0,h.u1,h.v0,h.v1,-k-.03,-k-.024,FROST_M); } }
         colSeg(ax,az,bx,bz,-max(.2,dep),0,[]);
       } else {
-        for(const h of holes){ const k=h.link; if(r.id===k.a&&!k.open){ reveal(mb,ax,az,bx,bz,h,T,{c:mulc(wm.c,.96)}); doorFrame(mb,ax,az,bx,bz,h,T,k); } }
+        for(const h of holes){ const k=h.link; if(r.id===k.a&&!k.open){ reveal(mb,ax,az,bx,bz,h,T,{c:mulc(wm.c,.96)}); doorFrame(mb,ax,az,bx,bz,h,T,k,c); } }
         // the collider sits on the shared line, once per pair; walls facing nothing get theirs too
         const shared=c.rooms.some(q=>q!==r&&q.id<r.id&&abs(sideLine(q,(s+2)%4)-sideLine(r,s))<eps&&(s===0||s===2?min(r.x1,q.x1)-max(r.x0,q.x0):min(r.z1,q.z1)-max(r.z0,q.z0))>.3);
         if(!shared) colSeg(ax,az,bx,bz,-T,0,gaps);
@@ -519,13 +519,20 @@ function doorLeaf(m,ax,az,bx,bz,h,k,seed){ const leaf={c:hex([0x2c4a3e,0x6a2a22,
 function fakeDoor(m,ax,az,bx,bz,h,dep,kind,seed=0){ reveal(m,ax,az,bx,bz,h,dep,{c:hex(0xcfc7b8)}); const k=dep-.05;
   if(kind==='roller'){ wallBox(m,ax,az,bx,bz,h.u0,h.u1,0,h.v1,-k-.05,-k,{c:hex(0x8d918f),m:MAT.BOX}); wallBox(m,ax,az,bx,bz,h.u0,h.u1,h.v1-.3,h.v1,-k,-k+.25,{c:hex(0x5d605f)}); return; }
   doorLeaf(m,ax,az,bx,bz,h,k,seed+1); }
-function doorFrame(m,ax,az,bx,bz,h,T,k){ const fr={c:hex(0xe7e0d2)},w=.06; wallBox(m,ax,az,bx,bz,h.u0-w,h.u0,0,h.v1+w,-T-.02,.02,fr); wallBox(m,ax,az,bx,bz,h.u1,h.u1+w,0,h.v1+w,-T-.02,.02,fr); wallBox(m,ax,az,bx,bz,h.u0-w,h.u1+w,h.v1,h.v1+w,-T-.02,.02,fr);
+function doorFrame(m,ax,az,bx,bz,h,T,k,c){ const fr={c:hex(0xe7e0d2)},w=.06; wallBox(m,ax,az,bx,bz,h.u0-w,h.u0,0,h.v1+w,-T-.02,.02,fr); wallBox(m,ax,az,bx,bz,h.u1,h.u1+w,0,h.v1+w,-T-.02,.02,fr); wallBox(m,ax,az,bx,bz,h.u0-w,h.u1+w,h.v1,h.v1+w,-T-.02,.02,fr);
   // the door stands open into the room against its jamb (a wide doorway gets a pair, which also keeps them inside the space kept clear in
-  // front of it), with four panels and a handle on each face so it reads as a door and not a stray bit of wall
-  if(k.door){ const leaf={c:hex(typeof k.door==='number'?k.door:0xd8cdb8)},pan={c:mulc(leaf.c,.9)},kn={c:hex(0xc9a640),m:MAT.GLOSS,a:.6},L=h.u1-h.u0,two=L>1.25,W=(two?L/2:L)-.04,H=h.v1-.02,d0=-T-.04,d1=d0-W;
-    for(const u of two?[h.u1,h.u0]:[h.u1]){ wallBox(m,ax,az,bx,bz,u-.02,u+.02,0,H,d0,d1,leaf);
-      for(const s of [-1,1]){ const a=u+s*.02; for(const [p,q,v0,v1] of [[.12,.44,.1,.44],[.56,.88,.1,.44],[.12,.44,.54,.9],[.56,.88,.54,.9]]) wallBox(m,ax,az,bx,bz,min(a,a+s*.008),max(a,a+s*.008),H*v0,H*v1,d0-W*p,d0-W*q,pan);
-        wallBox(m,ax,az,bx,bz,min(a,a+s*.05),max(a,a+s*.05),.97,1.03,d1+.05,d1+.14,kn); } } } }
+  // front of it), with four panels and a handle on each face so it reads as a door and not a stray bit of wall.
+  // It swings against whichever jamb, into whichever room, keeps it clear of the furniture, the people standing about and the
+  // things you use (it has no collider, so nothing else keeps them apart); where no way is clear the door is left off its hinges.
+  if(k.door){ const leaf={c:hex(typeof k.door==='number'?k.door:0xd8cdb8)},pan={c:mulc(leaf.c,.9)},kn={c:hex(0xc9a640),m:MAT.GLOSS,a:.6},L=h.u1-h.u0,two=L>1.25,W=(two?L/2:L)-.04,H=h.v1-.02;
+    const WL=len2(bx-ax,bz-az)||1,ux=(bx-ax)/WL,uz=(bz-az)/WL,yw=atan2(-uz,ux),
+      clear=(us,sd)=>!c||us.every(u=>{ const dm=sd<0?-T-.04-W/2:.04+W/2,A={x:ax+ux*u-uz*dm,z:az+uz*u+ux*dm,hx:.05,hz:W/2,yaw:yw},P={...A,hx:.17,hz:W/2+.1};
+        return !c.items.some(it=>c.obbs(it).some(B=>boxHit(A,B,-.02)))&&!c.npcs.some(n=>n.pose!=='wander'&&boxHit(P,{x:n.x,z:n.z,hx:.08,hz:.08,yaw:0},0))&&!c.uses.some(q=>boxHit(P,{x:q.x,z:q.z,hx:.02,hz:.02,yaw:0},0)); }),
+      ways=two?[[[h.u1,h.u0],-1],[[h.u1,h.u0],1]]:[[[h.u1],-1],[[h.u0],-1],[[h.u1],1],[[h.u0],1]],wi=ways.findIndex(([us,sd])=>clear(us,sd));
+    k.swing=wi; if(wi<0) return; const [us,sd]=ways[wi],d0=sd<0?-T-.04:.04,d1=d0+sd*W;
+    for(const u of us){ wallBox(m,ax,az,bx,bz,u-.02,u+.02,0,H,d0,d1,leaf);
+      for(const s of [-1,1]){ const a=u+s*.02; for(const [p,q,v0,v1] of [[.12,.44,.1,.44],[.56,.88,.1,.44],[.12,.44,.54,.9],[.56,.88,.54,.9]]) wallBox(m,ax,az,bx,bz,min(a,a+s*.008),max(a,a+s*.008),H*v0,H*v1,d0+sd*W*p,d0+sd*W*q,pan);
+        wallBox(m,ax,az,bx,bz,min(a,a+s*.05),max(a,a+s*.05),.97,1.03,d1-sd*.05,d1-sd*.14,kn); } } } }
 function lightsFor(c,r,mb){ const L={...c.light,...(r.light||{})}; if(L.kind==='none') return; L.off=(L.k??1.5)<.45; const w=r.x1-r.x0,d=r.z1-r.z0,sp=L.sp||3.1,nx=L.n?L.n[0]:max(1,round(w/sp)),nz=L.n?L.n[1]:max(1,round(d/sp)),H=c.H,col=Array.isArray(L.col)?L.col:LIGHTC[L.col]||LIGHTC.neutral;
   const hole=(x,z)=>c.choles.some(h=>x>h.x0-.4&&x<h.x1+.4&&z>h.z0-.4&&z<h.z1+.4); let n=0,over=null;
   for(let i=0;i<nx;i++) for(let j=0;j<nz;j++){ const x=r.x0+w*(i+.5)/nx,z=r.z0+d*(j+.5)/nz; if(hole(x,z)){ over||(over=[x,z]); continue; } FIX[L.kind]?.(mb,x,z,H,col,L); c.lamps.push({x,z,y:H-(L.kind==='pendant'?.7:.05),k:L.k??1.5,col,r:L.r??3.4,room:r.id}); n++; }

@@ -1143,7 +1143,7 @@ VEN.fishmonger={name:'Fishmonger',door:'the fishmonger’s',ex:.82,hours:VL.open
   const at=fs=>side.flatMap(s=>fs.map(f=>SHP.sf(s,f)));
   let bench=SHP.wallAny(c,'shp_fillet',F,at([.72,.64,.56]));
   const tank=tin?null:SHP.wallAny(c,'shp_lobtank',F,at([.42,.32,.52]));
-  const smoked=SHP.wallAny(c,'display',F,at([.3,.45,.2,.55]),{goods:'fish',col:FM.white,w:1.2});
+  const smoked=SHP.wallAny(c,'display',F,at([.3,.45,.2,.55]),{goods:'fish',col:FM.white,w:1.2,empty:!T.open,off:!T.open});   // (cleared into the cold room for the night, like the counter)
   for(const s of ss) walls.push(...SHP.alongZ(c,'shelf',F,s,z0,zf,{gap:.1,max:tin?4:2},nb(s)?{w:1.1,h:1.8,d:.4,goods:'cans',col:tin?FM.white:FM.steel}:{w:1.1,h:.95,d:.4,n:2,goods:'cans',col:FM.white}));
   // a wide shop: an iced display out in the floor between the door and the counter (two in a very wide one)
   const ices=[]; if(W>=6.0){ const k=W>=8.6?2:1; for(let i=0;i<k;i++){ const it=VL.mid(c,'shp_icetable',F,0,{w:min(1.8,W*.22),dx:k>1?(i-.5)*W*.38:0,dz:.5,empty:!T.open}); if(it) ices.push(it); } }

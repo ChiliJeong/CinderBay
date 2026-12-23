@@ -448,9 +448,9 @@ FOOD.bottleCandle=(c,t)=>{ if(!t) return; const h=t.kind==='roundtable'?.75:t.ki
 FURN.food_bottles={w:1.6,d:.22,h:.9,col:false,build(m,o,it,c){ const w=o.w||1.6,W=fc(o.col||FM.walnut); m.box(0,0,-.1,w/2,.9,.01,FM.mirror,0,1);
   for(const y of [0,.45]){ m.box(0,y,0,w/2,.025,.11,W,0,63); bottles(m,-w/2+.1,w/2-.1,y+.025,0,c); } for(const s of [-1,1]) m.box(s*(w/2-.015),0,-.02,.015,.85,.09,W); }};
 // a jukebox wall-box: the pub's jukebox where there is no floor for a whole one (hang it about 1.2 up)
-FURN.food_wallbox={w:.46,d:.2,h:.56,col:false,light:o=>[[0,.3,.18,.1,[1,.75,.45],.9]],build(m,o){ const C=fc(o.col||0x8a2a28,'GLOSS',{a:.35});
+FURN.food_wallbox={w:.46,d:.2,h:.56,col:false,light:o=>o.off?[]:[[0,.3,.18,.1,[1,.75,.45],.9]],build(m,o){ const C=fc(o.col||0x8a2a28,'GLOSS',{a:.35});   // (o.off: switched off at the wall)
   m.box(0,0,-.02,.22,.5,.08,C); m.box(0,.5,-.02,.23,.03,.085,FM.chrome,0,63); m.box(0,0,-.02,.23,.025,.085,FM.chrome,0,63); for(const s of [-1,1]) m.box(s*.22,0,-.02,.012,.5,.085,FM.chrome,0,1|2|4|8);
-  m.box(0,.2,.062,.17,.24,.002,{c:[1,.86,.6],m:MAT.GLOW,p:45},0,1); for(let i=0;i<5;i++) for(const s of [-1,1]) m.box(s*.085,.23+i*.04,.065,.07,.012,.001,FM.paper,0,1);
+  m.box(0,.2,.062,.17,.24,.002,o.off?{c:[.5,.46,.38]}:{c:[1,.86,.6],m:MAT.GLOW,p:45},0,1); for(let i=0;i<5;i++) for(const s of [-1,1]) m.box(s*.085,.23+i*.04,.065,.07,.012,.001,FM.paper,0,1);
   for(let i=0;i<10;i++) m.box(-.16+i*.035,.1,.064,.012,.016,.008,FM.chrome); m.box(.16,.46,.062,.018,.025,.002,FM.dark,0,1); }};
 // a ship's bell on a bracket (hang it)
 FURN.food_bell={w:.4,d:.35,h:.55,col:false,build(m){ m.box(0,.05,-.165,.09,.5,.01,FM.dark); m.box(0,.46,-.08,.025,.025,.1,FM.iron,0,63); m.cyl(0,.1,0,.14,.075,.26,12,FM.brass,false); m.cyl(0,.36,0,.075,.04,.05,10,FM.brass);
@@ -520,8 +520,8 @@ VEN.bar={name:'Bar',ex:.78,hours:VL.open(12,2),busy:VL.busy.night,build(c){
   // the jukebox: on the far or back wall, else by the street end of the bar (a cellar behind lets the staff out that way),
   // else a little wall-box over the seats where there is no floor for a whole one
   const jt=[.15,.85,.5,.3,.7,.4,.6],jo={off:!open},jb=VL.wall(c,'jukebox',main,[other,'back'],jo,jt)||VL.wall(c,'jukebox',main,[sb],jo,bend([0,.5,1],.4))||VL.wall(c,'jukebox',main,['front'],jo,[.08,.92,.2,.8])
-    ||FOOD.hangAt(c,main,[other,'back','front'],[.5,.3,.7,.15,.85,.4,.6],1.2,'food_wallbox')||FOOD.hangAt(c,main,[sb],bend([0,.5,1],.25),1.2,'food_wallbox');
-  if(jb){ if(open||jb.kind!=='jukebox') VL.on(c,jb,'Choose a song',{menu:FOOD.jukebox,d:.5,r:1.45}); else VL.lookAt(c,jb,'Look at the jukebox',FOOD.SAY.jukeOff,{d:.5,r:1.45}); }
+    ||FOOD.hangAt(c,main,[other,'back','front'],[.5,.3,.7,.15,.85,.4,.6],1.2,'food_wallbox',{off:!open})||FOOD.hangAt(c,main,[sb],bend([0,.5,1],.25),1.2,'food_wallbox',{off:!open});
+  if(jb){ if(open) VL.on(c,jb,'Choose a song',{menu:FOOD.jukebox,d:.5,r:1.45}); else VL.lookAt(c,jb,'Look at the jukebox',jb.kind==='jukebox'?FOOD.SAY.jukeOff:FOOD.SAY.boxOff,{d:.5,r:1.45}); }
   FOOD.board(c,main,[other,'back',sb],[.5,.3,.7,.85,.15],1.35,{w:.8,h:.6,kind:'black'},'Read the price list',FOOD.SAY.prices);
   if(!dart||FOOD.sp(c,[0,1,1],11)) FOOD.board(c,main,[other,'back','front'],[.5,.3,.7,.15,.85],min(1.9,c.H-.75),{piece:'tvwall',w:.8,tint:open?[.55,.8,.5]:[.035,.04,.045],s:7,off:!open},open?'Watch the telly':'Look at the telly',open?FOOD.SAY.racing:FOOD.SAY.tvOff);          // (switched off at the wall when shut)
   // the middle: what is left between the seats along the far wall and the way along the stools
@@ -830,8 +830,8 @@ VEN.diner={name:'Diner',ex:.8,hours:VL.open(6,24),busy:h=>h<6?.08:.25+.75*max(ex
   if(mx1-mx0>=1.0) sets.push(...FOOD.zone(c,mx0-.2,mx1+.2,M.z0+.6,z1-1.9,{two:{w:.7,d:.7,n:2,col:FM.chrome,chair:'cafechair',chairCol:T.booth},four:null}));
   // the jukebox by the door, else against the back wall, else a wall-box (the kind with the song cards behind glass)
   const jb=VL.wall(c,'jukebox',main,[sb,'front',other],{keep:false,off:!open},[.12,.18,.88,.25])||VL.wall(c,'jukebox',main,['back'],{keep:false,off:!open},[.5,.4,.6,.3,.7])
-    ||FOOD.hangAt(c,main,['front',other,'back',sb],[.15,.85,.3,.7,.5,.4,.6],1.2,'food_wallbox',{col:T.booth});
-  if(jb){ if(open||jb.kind!=='jukebox') VL.on(c,jb,'Choose a song',{menu:FOOD.dinerJuke,d:.5,r:1.45}); else VL.lookAt(c,jb,'Look at the jukebox',FOOD.SAY.jukeOff,{d:.5,r:1.45}); }
+    ||FOOD.hangAt(c,main,['front',other,'back',sb],[.15,.85,.3,.7,.5,.4,.6],1.2,'food_wallbox',{col:T.booth,off:!open});
+  if(jb){ if(open) VL.on(c,jb,'Choose a song',{menu:FOOD.dinerJuke,d:.5,r:1.45}); else VL.lookAt(c,jb,'Look at the jukebox',jb.kind==='jukebox'?FOOD.SAY.jukeOff:FOOD.SAY.boxOff,{d:.5,r:1.45}); }
   FOOD.decor(c,main,{n:c.ri(1,3),hang:['picture','clock','mirror'],plantP:.2});
   if(kit!==null) FOOD.kitchen(c,kit,{front:.9,cooks:open||prep?1:0,role:'Kitchen porter',lines:FOOD.SAY.dinerPorter,units:true});
   // people
@@ -861,6 +861,7 @@ FURN.food_photos={w:1.0,d:.04,h:.5,col:false,build(m,o){ const F=fc(0x2a2018),S=
   m.box(.2,.2,0,.14,.3,.018,F,0,63); m.box(.2,.225,.019,.115,.25,.001,S2,0,1); m.box(.2,.225,.02,.11,.07,.001,D,0,1); for(const x of [.15,.25]) m.box(x,.29,.021,.006,.17,.001,D,0,1); m.box(.2,.4,.021,.07,.004,.001,D,0,1);
   m.box(.42,.02,0,.075,.22,.018,F,0,63); m.box(.42,.04,.019,.058,.18,.001,S,0,1); m.box(.42,.04,.02,.05,.07,.001,D,0,1); m.box(.42,.12,.021,.025,.05,.001,E,0,1); m.box(.42,.125,.022,.02,.006,.001,D,0,1); }};
 Object.assign(FOOD.SAY,{
+  boxOff:['Switched off at the wall for the night. A card in the glass says “NOT B7. NEVER AGAIN B7.”','Dark behind the glass. The song cards are the same ones as last year, and the year before, in the same order.','Somebody has stuck a beer mat over the coin slot. Closing time means closing time.'],
   jukeOff:['Unplugged for the night. A note is taped to the glass: “NOT B7. NEVER AGAIN B7.”','Dark and quiet, which it never is when the place is open. The coins inside rattle when you lean on it.','The plug is out and the lead is wound round its foot, so nobody can feed it a coin and play the one song again.'],
   cafeCakesShut:['Empty. The cakes have gone into the fridge for the night, leaving crumbs, a cake slice and a price card for a “Volcano Bun”.','Nothing under the glass but a doily and a smear of icing. The lemon drizzle will be back at seven, a day older and no wiser.'],
   cafeCakes:['A lemon drizzle with the texture of a cloud and the weight of a brick.','A carrot cake. Technically a vegetable. Technically.','One slice of chocolate cake has a label: “Reserved. Gerald.”'],
