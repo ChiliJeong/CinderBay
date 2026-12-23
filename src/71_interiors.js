@@ -525,10 +525,14 @@ function doorFrame(m,ax,az,bx,bz,h,T,k,c){ const fr={c:hex(0xe7e0d2)},w=.06; wal
   // It swings against whichever jamb, into whichever room, keeps it clear of the furniture, the people standing about and the
   // things you use (it has no collider, so nothing else keeps them apart); where no way is clear the door is left off its hinges.
   if(k.door){ const leaf={c:hex(typeof k.door==='number'?k.door:0xd8cdb8)},pan={c:mulc(leaf.c,.9)},kn={c:hex(0xc9a640),m:MAT.GLOSS,a:.6},L=h.u1-h.u0,two=L>1.25,W=(two?L/2:L)-.04,H=h.v1-.02;
-    const WL=len2(bx-ax,bz-az)||1,ux=(bx-ax)/WL,uz=(bz-az)/WL,yw=atan2(-uz,ux),
-      clear=(us,sd)=>!c||us.every(u=>{ const dm=sd<0?-T-.04-W/2:.04+W/2,A={x:ax+ux*u-uz*dm,z:az+uz*u+ux*dm,hx:.05,hz:W/2,yaw:yw},P={...A,hx:.17,hz:W/2+.1};
-        return !c.items.some(it=>c.obbs(it).some(B=>boxHit(A,B,-.02)))&&!c.npcs.some(n=>n.pose!=='wander'&&boxHit(P,{x:n.x,z:n.z,hx:.08,hz:.08,yaw:0},0))&&!c.uses.some(q=>boxHit(P,{x:q.x,z:q.z,hx:.02,hz:.02,yaw:0},0)); }),
-      ways=two?[[[h.u1,h.u0],-1],[[h.u1,h.u0],1]]:[[[h.u1],-1],[[h.u0],-1],[[h.u1],1],[[h.u0],1]],wi=ways.findIndex(([us,sd])=>clear(us,sd));
+    // first choice: also clear of every other way in or out and of the whole drawn size of the pieces; failing that, of what they stand on.
+    // It never reaches the far wall, and only swings into the room it is drawn from (often a corridor) where that leaves room to walk past.
+    const WL=len2(bx-ax,bz-az)||1,ux=(bx-ax)/WL,uz=(bz-az)/WL,yw=atan2(-uz,ux),deep=q=>q?(abs(ux)>.5?q.z1-q.z0:q.x1-q.x0):9,
+      others=c?[...c.doorways().filter(d=>d.k!==k),...c.passages()].map(d=>({...d,hx:min(d.hx,d.hor===false?.6:9),hz:min(d.hz,d.hor?.6:9)})):[],
+      whole=it=>(it.y||0)<H&&!it.F.flat&&!/rug|strew/.test(it.kind)?[{x:it.x,z:it.z,hx:(it.o.w??it.F.w??.5)/2,hz:(it.o.d??it.F.d??.5)/2,yaw:it.yaw}]:[],
+      clear=(us,sd,t)=>!c||deep(c.rooms[sd<0?k.b:k.a])>W+(sd<0?.2:1)&&us.every(u=>{ const dm=sd<0?-T-.04-W/2:.04+W/2,A={x:ax+ux*u-uz*dm,z:az+uz*u+ux*dm,hx:.05,hz:W/2,yaw:yw},P={...A,hx:.17,hz:W/2+.1};
+        return !c.items.some(it=>[...c.obbs(it),...(t?[]:whole(it))].some(B=>boxHit(A,B,-.02)))&&!c.npcs.some(n=>n.pose!=='wander'&&boxHit(P,{x:n.x,z:n.z,hx:.08,hz:.08,yaw:0},0))&&!c.uses.some(q=>boxHit(P,{x:q.x,z:q.z,hx:.02,hz:.02,yaw:0},0))&&(t||!others.some(d=>boxHit(A,d,-.02))); }),
+      ways=two?[[[h.u1,h.u0],-1],[[h.u1,h.u0],1]]:[[[h.u1],-1],[[h.u0],-1],[[h.u1],1],[[h.u0],1]]; let wi=-1; for(const t of [0,1]) if(wi<0) wi=ways.findIndex(([us,sd])=>clear(us,sd,t));
     k.swing=wi; if(wi<0) return; const [us,sd]=ways[wi],d0=sd<0?-T-.04:.04,d1=d0+sd*W;
     for(const u of us){ wallBox(m,ax,az,bx,bz,u-.02,u+.02,0,H,d0,d1,leaf);
       for(const s of [-1,1]){ const a=u+s*.02; for(const [p,q,v0,v1] of [[.12,.44,.1,.44],[.56,.88,.1,.44],[.12,.44,.54,.9],[.56,.88,.54,.9]]) wallBox(m,ax,az,bx,bz,min(a,a+s*.008),max(a,a+s*.008),H*v0,H*v1,d0+sd*W*p,d0+sd*W*q,pan);
@@ -625,7 +629,7 @@ function dropInt(){ if(!INT.on) return; const i=CHUNKS.indexOf(INT.ch); if(i>=0)
 // ---------------------------------------------------------------- walking in and out
 // you can step inside during a job, but not to hide from a fight or the wardens
 function trouble(){ return PEDS.some(p=>p.foe&&!p.down&&!p.gone&&p.hp>0&&len2(p.x-PL.x,p.z-PL.z)<4900); }
-function canEnter(d){ if(LAW.heat){ UI.toast('Not with the wardens on your tail'); sfx.dry(); return false; } if(trouble()){ UI.toast('Not with trouble this close'); sfx.dry(); return false; } return true; }
+function canEnter(d){ if(LAW.heat){ UI.toast('Not with the cops on your tail'); sfx.dry(); return false; } if(trouble()){ UI.toast('Not with trouble this close'); sfx.dry(); return false; } return true; }
 INT.enter=d=>{ if(INT.fade||!canEnter(d)) return; GAME.hold=true; INT.fade={t:0,go(){ mkInt(d,0); const c=INT.ctx,q=c.walk,g=q&&q.g,deep=z=>{ if(!g) return false; const i=floor((d.lx-g.X0)/g.S),j=floor((z-g.Z0)/g.S); return i>=0&&j>=0&&i<g.nx&&j<g.nz&&!!g.ok[j*g.nx+i]; };
     placeIn(c,d.lx,deep(c.z1-1.35)?c.z1-1.35:c.z1-.85,PI); }}; };   // a step inside the door, so the camera has room behind you
 INT.exit=(d,then)=>{ if(INT.fade) return; d=d||INT.door; GAME.hold=true; INT.fade={t:0,then,go(){ dropInt(); const o=d.b,[x,z]=LW(o,d.lx,(o.fz??o.hz)+1.45); PL.x=x; PL.z=z; PL.y=groundAt(x,z,o.yg+1.5).y; PL.vx=PL.vz=PL.vy=0; PL.yaw=o.yaw; CAMR.yaw=o.yaw; CAMR.pitch=.12; CAMR.snap=true; INT.k=0; }}; };

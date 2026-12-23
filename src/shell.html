@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Cinder Bay</title>
-<meta name="claude:search" content="Cinder Bay is an original open-world driving and crime game set on a volcanic harbor island, played in 3D in the browser. You walk, drive and sail around the whole city, take nine story jobs from a tow-yard boss, a noodle cook and a pirate-radio DJ, and dodge the harbor wardens. There are time trials, cab shifts, shops, hidden glass floats, five made-up radio stations, weather and a day and night cycle.">
+<meta name="claude:search" content="Cinder Bay is an original open-world driving and crime game set on a volcanic harbor island, played in 3D in the browser. You walk, drive and sail around the whole city, take nine story jobs from a tow-yard boss, a noodle cook and a pirate-radio DJ, and dodge the harbor cops. There are time trials, cab shifts, shops, hidden glass floats, five made-up radio stations, weather and a day and night cycle.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -22,7 +22,7 @@
   </div>
   <div id="job"><h3 id="jobn"></h3><p id="jobt"></p><div id="clock"></div><div id="meter"><i></i><span></span></div></div>
   <div id="tip"></div>
-  <div id="flags" role="img" aria-label="How badly the wardens want you">
+  <div id="flags" role="img" aria-label="How badly the cops want you">
     <div class="row5">
       <svg viewBox="0 0 30 34"><path class="pole" d="M4 2v31"/><path class="cloth" d="M5 3l22 8-22 8z"/></svg>
       <svg viewBox="0 0 30 34"><path class="pole" d="M4 2v31"/><path class="cloth" d="M5 3l22 8-22 8z"/></svg>
@@ -48,11 +48,14 @@
     <div id="asks"><button type="button" id="ask" tabindex="-1"><kbd>E</kbd><span></span></button><button type="button" id="ask2" tabindex="-1"><kbd>F</kbd><span></span></button></div>
   </div>
   <div id="barks" aria-hidden="true"></div>
+  <div id="pbadge" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.4"/><path d="M10.5 18.5h3"/></svg><b></b><kbd>T</kbd></div>
+  <div id="pnote" aria-live="polite"></div>
 </div>
 
 <div id="touch">
   <div id="stick"><i></i></div>
   <button type="button" data-t="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  <button type="button" data-t="phone" aria-label="Phone"><svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.4"/><path d="M10.5 18.5h3"/></svg></button>
   <button type="button" data-t="map" aria-label="Map"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg></button>
   <button type="button" data-t="car" aria-label="Get in or out"><svg viewBox="0 0 24 24"><path d="M3 16v-4l3-5h10l3 5 2 1v3M3 16h18M6 12h12"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg></button>
   <button type="button" data-t="fire" aria-label="Punch or fire"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></svg></button>
@@ -74,6 +77,15 @@
 </main>
 
 <div id="panel" role="dialog" aria-label="Menu" hidden></div>
+
+<div id="phone" hidden>
+  <div class="scrim"></div>
+  <div class="dev" role="dialog" aria-label="Phone"><div class="scr">
+    <div class="sbar"><b class="clk">12:00</b><span class="sig"><svg viewBox="0 0 24 12"><path d="M1 11h3v-2H1zM6 11h3V7H6zM11 11h3V4h-3zM16 11h3V1h-3z"/></svg><svg viewBox="0 0 26 12"><rect x="1" y="1.5" width="20" height="9" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect class="bat" x="3" y="3.5" width="14" height="5" rx="1"/><path d="M23 4.5v3"/></svg></span></div>
+    <div class="view"></div>
+    <div class="hbar"><button type="button" class="hb" aria-label="Home"></button></div>
+  </div></div>
+</div>
 
 <div id="map" role="dialog" aria-label="Map of the island" hidden>
   <canvas id="mapc"></canvas>

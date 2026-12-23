@@ -15,10 +15,10 @@ const LMK={
   ladder:['Padlocked. A card pinned to the door: “BELLS. RINGERS ONLY. YOU ARE NOT A RINGER.”','Through the keyhole: a ladder going up into the dark, and the smell of two hundred years of pigeons.'],
   // Vane Holdings
   reception:['Welcome to Vane Holdings. Do you have an appointment? You don’t. I can tell from the shoes.','Mr Vane is in a meeting. He is always in a meeting. Some of the meetings are with himself.','Please don’t lean on the desk. It’s Carrara marble. It came from a quarry Mr Vane also owns.','The lifts are for staff and guests. You are… a third thing.'],
-  receptionAfter:['We’re under new management. The wardens. They keep asking where the shredder went.','Mr Vane is “assisting with enquiries”. Very assistive man, Mr Vane. Always was.','You can go up. Everybody can go up now. That’s rather the problem.'],
+  receptionAfter:['We’re under new management. The cops. They keep asking where the shredder went.','Mr Vane is “assisting with enquiries”. Very assistive man, Mr Vane. Always was.','You can go up. Everybody can go up now. That’s rather the problem.'],
   staffer:['Twelve minutes for lunch. Mr Vane timed it once himself, with a stopwatch, eating one grape.','I work on twenty-six. I have never seen the top floor. People who go up there come back talking about the carpet.','The lifts play the company song. There’s a key change at floor twenty. Every single time.','Don’t stand on the V. Security will ask you, very calmly, to stand somewhere else.','I’m not late. I’m arriving at the start of my next meeting, which is a different thing.'],
   guard:['Lifts are for appointments. Stairs are for fire drills. You are for the door.','I’ve been told to watch you. I am watching you. It’s mostly very boring.','Mr Vane doesn’t like visitors. Or weather. Or the sea, much.'],
-  wardenLobby:['Evidence is being boxed. Please do not stand on the evidence.','Forty floors of filing. I joined the wardens to chase people, not paper.','If you see a framed photograph of Mr Vane, it’s evidence. All of them. There are many.'],
+  wardenLobby:['Evidence is being boxed. Please do not stand on the evidence.','Forty floors of filing. I joined the police to chase people, not paper.','If you see a framed photograph of Mr Vane, it’s evidence. All of them. There are many.'],
   model:['Every building in Saltmarket wears a tiny gold flag. A little card on the table reads: “PHASE TWO”.','The model bay has no fishing boats, no market, and no Saltmarket. In their place: “LUXURY WATERFRONT LIVING (COMING SOON)”.','Somebody has added a tiny plastic seagull to the model and drawn a tiny moustache on it.'],
   portrait:['Conrad Vane, in oils, looking at something just out of frame that he intends to buy.','The painter has made him a little taller. And a little kinder. Mostly taller.','A brass plate: “OUR FOUNDER. OUR VISION. OUR VIEW.”'],
   portraitAfter:['The portrait has been turned to face the wall. Somebody has stuck a note on the back: “EXHIBIT 114”.'],
@@ -30,7 +30,7 @@ const LMK={
   globe:['You spin the globe. It stops on Cinder Bay. It always stops on Cinder Bay; there’s a magnet.','Every country on the globe has a little gold flag in it. Several have two.'],
   view:['The whole bay lies below you like something on a plate. Somebody in this room once thought it was his plate.','From up here the harbour is very small and the gulls are very far away. You can see why a man might get ideas.','You can see the Low Door from here. It looks like a crumb.'],
   safe:['The safe is locked. Of course it is. You give it a respectful knock.','You try 1-2-3-4. Then the year on the brass plate outside. Then you leave it alone.'],
-  safeAfter:['The safe stands open and empty but for a single rubber band. The wardens are very thorough.'],
+  safeAfter:['The safe stands open and empty but for a single rubber band. The cops are very thorough.'],
   // Tolliver Towing
   mechanic:['Mind the pit. There isn’t a pit. Mind it anyway; it keeps you sharp.','Every car in this shed came here against its will. Mags says that’s the business.','If it’s rattling, it’s fine. If it’s stopped rattling, run.','Tea’s in the office. Strong enough to tow a lorry. Not literally. Once, literally.'],
   keys:['Forty sets of keys on hooks, each tagged with a name and a date. Most of the dates have “HA” written after them.','One tag just says “VANE — DO NOT RETURN”.','A spare key labelled “MAGS’ VAN”, under a sign reading “NOT THAT ONE”.'],
@@ -128,11 +128,11 @@ const lmkGlassLobby=c=>{ const {x0,x1,z0,z1}=c,bd=z0+5,after=vaneDown();
     for(const s of [-1,1]) m.box(dx+s*.26,.008,vz,.06,.006,.66,FM.brass,-s*.4,16); }); }
   if(!c.night&&!after){ const A=[x0+2.5,bd+4.8,x1-2.5,z1-2.6],n=c.ri(3,5); for(let i=0;i<n;i++){ const p=VL.spot(c,lobby,A); if(p) c.npc({x:p[0],z:p[1],yaw:c.rr(-PI,PI),role:'Office worker',dress:i%2?'suit':'clerk',pose:'wander',spd:.9,area:A,lines:LMK.staffer}); } }
   // security: the monitors and a man watching them; the post room
-  const mon=c.hang('screenwall',sec,'right',.5,1.0,{w:3.2,h:1.2,tint:[.6,.8,.9]}); const sd=c.deskSet(x0+4.5,z0+2.4,PI,{w:2.0,d:.7,phone:true,papers:true}); if(sd&&sd.desk) VL.sitAt(c,sd,{role:after?'Warden':'Security guard',dress:after?'warden':undefined,look:after?undefined:LMK_GUARD,lines:after?LMK.wardenLobby:LMK.guard});
+  const mon=c.hang('screenwall',sec,'right',.5,1.0,{w:3.2,h:1.2,tint:[.6,.8,.9]}); const sd=c.deskSet(x0+4.5,z0+2.4,PI,{w:2.0,d:.7,phone:true,papers:true}); if(sd&&sd.desk) VL.sitAt(c,sd,{role:after?'Police officer':'Security guard',dress:after?'warden':undefined,look:after?undefined:LMK_GUARD,lines:after?LMK.wardenLobby:LMK.guard});
   if(mon) VL.lookAt(c,mon,'Watch the monitors',LMK.monitors); c.fit('lockers',sec,'front',.2,{n:3}); c.fit('watercooler',sec,'front',.85);
   c.along('shelf',post,'back',{max:3},{w:1.6,goods:'folded',label:1}); c.fit('trolley',post,'front',.3,{kind:'post'}); const pc=VL.spot(c,post); if(pc&&!c.night) c.npc({x:pc[0],z:pc[1],yaw:PI,role:'Post clerk',dress:'clerk',pose:'work',lines:['Every letter in this building is either a threat or a cheque. Sometimes both.','Mr Vane gets more post than the rest of Cinder Bay put together. Most of it is about Mr Vane.']});
   // a guard by the lifts, or a warden after the fall
-  const gp=VL.spot(c,hall,[x1-7.5,z0+2.5,x1-3,bd-.3]); if(gp) c.npc({x:gp[0],z:gp[1],yaw:PI/2,role:after?'Warden':'Lobby guard',dress:after?'warden':undefined,look:after?undefined:LMK_GUARD,lines:after?LMK.wardenLobby:LMK.guard});
+  const gp=VL.spot(c,hall,[x1-7.5,z0+2.5,x1-3,bd-.3]); if(gp) c.npc({x:gp[0],z:gp[1],yaw:PI/2,role:after?'Police officer':'Lobby guard',dress:after?'warden':undefined,look:after?undefined:LMK_GUARD,lines:after?LMK.wardenLobby:LMK.guard});
   if(!c.night){ const vs=VL.spot(c,lobby,[x0+2,bd+5,x1-2,z1-2]); if(vs) c.npc({x:vs[0],z:vs[1],yaw:c.rr(-PI,PI),role:'Visitor',lines:['I have an appointment at four. It is now six. The receptionist says this is “normal for Mr Vane”.','They took my umbrella at the door. For security. It was a small umbrella.']}); }
 };
 const lmkPenthouse=c=>{ const {x0,x1,z0,z1}=c,after=vaneDown();
@@ -141,7 +141,7 @@ const lmkPenthouse=c=>{ const {x0,x1,z0,z1}=c,after=vaneDown();
   VL.rug(c,r,{w:5,d:3.6,col:0x5e3247});
   const set=c.deskSet(c.cx-1,c.cz-1.2,0,{w:2.4,d:1.0,col:FM.walnut,chair:'armchair',chairCol:FM.leather,phone:true,lamp:true,papers:true});
   const v1=c.tryPut('chair',c.cx-1.6,c.cz+.3,PI,{col:FM.leather}),v2=c.tryPut('chair',c.cx-.4,c.cz+.3,PI,{col:FM.leather});
-  if(set&&set.desk){ if(after){ c.npc({x:c.cx+1.2,z:c.cz-1.2,yaw:-PI/2,role:'Warden inspector',dress:'warden',pose:'work',lines:LMK.inspector}); VL.seats(c,[set.chair],1,'Sit in Vane’s chair'); }
+  if(set&&set.desk){ if(after){ c.npc({x:c.cx+1.2,z:c.cz-1.2,yaw:-PI/2,role:'Police inspector',dress:'warden',pose:'work',lines:LMK.inspector}); VL.seats(c,[set.chair],1,'Sit in Vane’s chair'); }
     else VL.sitAt(c,set,{role:'Conrad Vane',dress:'suit',lines:LMK.vane,label:'Talk to Conrad Vane'}); }
   VL.seats(c,[v1,v2].filter(Boolean),1);
   const bar=c.tryPut('backbar',x0+.5+.21,c.cz,PI/2,{w:2.4,col:FM.walnut}); if(bar) VL.on(c,bar,'Pour a drink',{act:()=>{ const h=VL.freeHeal(5); sfx.click&&sfx.click(); UI.say('','You pour a finger of something older than you are. It tastes of money'+(h?` and leaves you +${h} health.`:'.')); }});

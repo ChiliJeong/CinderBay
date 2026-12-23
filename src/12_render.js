@@ -5,7 +5,7 @@ const P_ = {};                                   // programs
 function buildPrograms(){
   P_.st=prog(VS_STATIC,FS_STATIC); P_.in=prog(VS_STATIC,FS_STATIC,'#define INST'); P_.stD=prog(VS_STATIC,FS_VOID); P_.inD=prog(VS_STATIC,FS_VOID,'#define INST');
   P_.dy=prog(VS_DYN,FS_DYN); P_.dyD=prog(VS_DYN,FS_VOID); P_.sky=prog(VS_FULL,FS_SKY,'#define Z 1.'); P_.water=prog(VS_WATER,FS_WATER);
-  P_.part=prog(VS_PART,FS_PART); P_.rain=prog(VS_RAIN,FS_RAIN); P_.fx=prog(VS_FX,FS_FX); P_.skid=prog(VS_SKID,FS_SKID);
+  P_.pond=prog(VS_POND,FS_POND); P_.flow=prog(VS_FLOW,FS_FLOW); P_.part=prog(VS_PART,FS_PART); P_.rain=prog(VS_RAIN,FS_RAIN); P_.fx=prog(VS_FX,FS_FX); P_.skid=prog(VS_SKID,FS_SKID);
   P_.down=prog(VS_FULL,FS_DOWN,'#define Z 0.'); P_.up=prog(VS_FULL,FS_UP,'#define Z 0.'); P_.fin=prog(VS_FULL,FS_FINAL,'#define Z 0.'); P_.fxaa=prog(VS_FULL,FS_FXAA,'#define Z 0.');
 }
 
@@ -155,10 +155,11 @@ function renderFrame(time,focus){
   // --- copy for the water to look at, then water
   const copy=bits=>{ gl.bindFramebuffer(gl.READ_FRAMEBUFFER,RT.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,RT.res); gl.blitFramebuffer(0,0,w,h,0,0,w,h,bits,gl.NEAREST); };
   copy(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); gl.bindFramebuffer(gl.FRAMEBUFFER,RT.ms); gl.depthMask(true);
-  bindTex(6,RT.col); bindTex(7,RT.dep); gl.useProgram(P_.water.p); gl.uniform1i(P_.water.u.uSteps,GFX.waterSteps); gl.bindVertexArray(waterVAO); gl.drawArrays(gl.TRIANGLES,0,waterVAO.n);
+  bindTex(6,RT.col); bindTex(7,RT.dep); gl.useProgram(P_.water.p); gl.uniform1i(P_.water.u.uSteps,GFX.waterSteps); gl.bindVertexArray(waterVAO); gl.drawArrays(gl.TRIANGLES,0,waterVAO.n); drawPonds();
   // --- blended effects
   gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   if(FXL.length){ const p=P_.fx; gl.useProgram(p.p); for(const f of FXL){ gl.uniformMatrix4fv(p.u.uM,false,f.m); gl.uniform4f(p.u.uCol,f.col[0],f.col[1],f.col[2],f.col[3]); gl.uniform1i(p.u.uMode,f.mode); gl.bindVertexArray(f.mesh.vao); gl.drawElements(gl.TRIANGLES,f.mesh.n,gl.UNSIGNED_INT,0); GFX.draws++; } }
+  drawFlows();
   if(partN){ gl.bindBuffer(gl.ARRAY_BUFFER,partVB); gl.bufferSubData(gl.ARRAY_BUFFER,0,partBuf,0,partN*12); const p=P_.part; gl.useProgram(p.p); gl.uniform3f(p.u.uCR,CAM.rx,CAM.ry,CAM.rz); gl.uniform3f(p.u.uCU,CAM.ux,CAM.uy,CAM.uz); gl.bindVertexArray(partVAO); gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,partN); }
   if(S.rain>.02){ gl.useProgram(P_.rain.p); gl.uniform3f(P_.rain.u.uCR,CAM.rx,CAM.ry,CAM.rz); gl.bindVertexArray(emptyVAO); gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,round(2600*min(1,S.rain)*(GFX.quality*.35+.3))); }
   // --- resolve + bloom + final

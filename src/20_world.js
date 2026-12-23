@@ -41,9 +41,9 @@ function buildGraph(){
   const map={}, N=(i,h)=>{ h=(h+72)%72; const k=i+'_'+h; if(map[k]) return map[k]; const deg=h*5,[x,z]=pol(deg,RINGS[i]+rwob(i,deg)); return map[k]=mkNode(x,z,elev(deg,RINGS[i])); };
   const old=j=>j>=31&&j<=35, js=[]; for(let j=15;j<47;j++) js.push(j%36);                                  // 150 deg round to 110 deg
   const noRing=[[],[1,2,3],[],[8,9,21,22],[]];
-  for(let i=0;i<5;i++) for(const j of js){ if(j===11) continue; if(noRing[i].includes(j)) continue; const k=i===2?2:(i===1||i===3)&&old(j)&&j<35?0:1; mkEdge(N(i,j*2),N(i,j*2+1),k,{ring:i,deg:j*10+2.5}); mkEdge(N(i,j*2+1),N(i,j*2+2),k,{ring:i,deg:j*10+7.5}); }
+  for(let i=0;i<5;i++) for(const j of js){ if(j===11) continue; if(noRing[i].includes(j)) continue; const k=i===2?2:(i===1||i===3)&&old(j)&&j<35?0:1; if(!myNoRing(i,j*2)) mkEdge(N(i,j*2),N(i,j*2+1),k,{ring:i,deg:j*10+2.5}); if(!myNoRing(i,j*2+1)) mkEdge(N(i,j*2+1),N(i,j*2+2),k,{ring:i,deg:j*10+7.5}); }
   const noRad=[[2,3,8,16,18,19,24],[2,3,7,16,18],[2,9,16,17,19,22],[2,9,16,18,22]];
-  for(let i=0;i<4;i++) for(const j of js){ if(noRad[i].includes(j)) continue; const main=(j===27)||(j===10&&i<2)||(j===20&&i<2); mkEdge(N(i,j*2),N(i+1,j*2),main?2:old(j)&&j>31?0:1,{rad:i,deg:j*10}); }
+  for(let i=0;i<4;i++) for(const j of js){ if(noRad[i].includes(j)||myNoRad(i,j)) continue; const main=(j===27)||(j===10&&i<2)||(j===20&&i<2); mkEdge(N(i,j*2),N(i+1,j*2),main?2:old(j)&&j>31?0:1,{rad:i,deg:j*10}); }
   for(const h of [63,65,67,69]) for(const i of [1,2]) mkEdge(N(i,h),N(i+1,h),0,{rad:i,deg:h*5});           // saltmarket alleys
   // the Corkscrew: serpentine up the Shelf
   { const A=N(0,5),B=N(2,5),pts=[]; let acc=0,last=null; for(let t=0;t<=1.0001;t+=.0025){ const p=pol(25+4.1*sin(t*TAU*1.5),RINGS[0]+(RINGS[2]+rwob(2,25)-RINGS[0])*t); if(last) acc+=len2(p[0]-last[0],p[1]-last[1]); pts.push([p[0],p[1],t,acc]); last=p; }
@@ -53,6 +53,7 @@ function buildGraph(){
     const [cx,cz]=pol(33,694),a0=atan2(p.z-cz,p.x-cx),L=[]; LIGHTHOUSE.x=cx; LIGHTHOUSE.z=cz; const n0=mkNode(cx+cos(a0)*16,cz+sin(a0)*16,LY); mkEdge(p,n0,0,{spur:1,deg:30}); L.push(n0); for(let i=1;i<10;i++){ const a=a0+i/10*TAU; L.push(mkNode(cx+cos(a)*16,cz+sin(a)*16,LY)); } for(let i=0;i<10;i++) mkEdge(L[i],L[(i+1)%10],0,{spur:1,deg:30}); LIGHTHOUSE.y=LY; }
   // the Long Span across the gap
   { const A=N(2,22),B=N(2,30),n=10; let p=A; for(let i=1;i<=n;i++){ const t=i/n,q=i===n?B:mkNode(lerp(A.x,B.x,t),lerp(A.z,B.z,t),lerp(A.y,B.y,t)+10.5*sin(t*PI)); const e=mkEdge(p,q,3,{deg:130,seg:i-1}); BRIDGE.e.push(e); p=q; } BRIDGE.a=A; BRIDGE.b=B; }
+  myGraph(N);                                                                     // the downtown changes around the twin towers (23k_malaysia.js)
   for(const n of NODES){ n.e.sort((p,q)=>outA(p,n)-outA(q,n)); n.deg=n.e.length; if(n.deg>=3&&n.e.some(e=>e.kind===2||e.kind===3)&&n.e.some(e=>e.kind>=1)) n.sig=1; }
   for(const n of NODES) corners(n);
   for(const e of EDGES){ const A=e.A,B=e.B; e.sa=max(0,A.sR,A.sL); e.sb=min(e.len,e.len-B.sR,e.len-B.sL); e.ma=e.a.deg===2?slopeAt(e.a,e):0; e.mb=e.b.deg===2?-slopeAt(e.b,e):0;
@@ -93,6 +94,7 @@ function buildTerrain(){
     if(best<.3) h=by-.35; else if(best<20){ const dg=degOf(x,z),sl=SLABS.some(q=>r>q.r0-1&&r<q.r1&&inDeg(dg,q.d0,q.d1)); if(!sl) h=lerp(by+.08,h,smooth(.3,19,best)); else h=min(h,by-.5); }
     HM[j*HN+i]=h;
   }
+  myTerrain();                                                                    // level the twin towers' site and dig their lake
 }
 const TN=[0,1,0];
 function hmAt(x,z){ const fx=clamp((x+HALF)/HC,0,HN-1.001),fz=clamp((z+HALF)/HC,0,HN-1.001),i=floor(fx),j=floor(fz),u=fx-i,v=fz-j,k=j*HN+i; const a=HM[k],b=HM[k+1],c=HM[k+HN],d=HM[k+HN+1]; let gx,gz,y; if(u+v<1){ gx=b-a; gz=c-a; y=a+gx*u+gz*v; } else { gx=d-c; gz=d-b; y=d-gx*(1-u)-gz*(1-v); } const l=1/sqrt(gx*gx+gz*gz+HC*HC); TN[0]=-gx*l; TN[1]=HC*l; TN[2]=-gz*l; return y; }

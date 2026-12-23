@@ -177,7 +177,7 @@ h1 span{display:block}h1 span+span{margin-left:.62em;color:var(--sulfur)}
 #stick{position:absolute;left:-62px;top:-62px;width:124px;height:124px;border-radius:50%;border:2px solid #f6efe080;background:#10262a4d;opacity:0}
 #stick.on{opacity:1}#stick i{position:absolute;left:35px;top:35px;width:54px;height:54px;border-radius:50%;background:#f6efe0cc}
 [data-t=pause]{right:10px;top:92px}[data-t=map]{right:10px;top:158px}
-#touch [data-t=pause],#touch [data-t=map]{width:48px;height:48px}#touch [data-t=map]{top:148px}
+#touch [data-t=pause],#touch [data-t=map],#touch [data-t=phone]{width:48px;height:48px}#touch [data-t=map]{top:148px}[data-t=phone]{right:10px;top:204px}
 [data-t=fire]{right:22px;bottom:112px}#touch [data-t=fire]{width:72px;height:72px}
 [data-t=aim]{right:104px;bottom:136px}[data-t=jump]{right:30px;bottom:38px}[data-t=wep]{right:104px;bottom:66px}[data-t=car]{right:30px;bottom:198px}
 [data-t=gas]{right:20px;bottom:104px}#touch [data-t=gas]{width:78px;height:78px}[data-t=brake]{right:108px;bottom:72px}#touch [data-t=brake]{width:66px;height:66px}
@@ -190,6 +190,169 @@ h1 span{display:block}h1 span+span{margin-left:.62em;color:var(--sulfur)}
 .touch #dash{bottom:auto;top:calc(var(--pad) + 4em);right:68px}.touch .dial b{font-size:2.3em}.touch #tune{display:none}
 .touch #feed{top:210px}.touch #low{bottom:calc(var(--pad) + 6em);width:min(30em,94vw)}.touch #asks kbd{display:none}.touch #asks button{padding:.6em 1em;min-height:44px}.touch #ask2{display:none!important}
 .touch #flags{font-size:.86em}
+
+/* ---------- the phone (91_phone.js): drawn at 360 by 740 and scaled to the window by --pk */
+#pbadge{position:absolute;left:calc(var(--pad) + clamp(124px,23vmin,214px) - 1.1em);bottom:calc(var(--pad) + clamp(124px,23vmin,214px) - 1.5em);display:none;align-items:center;gap:.3em;padding:.25em .5em .25em .35em;background:#10262ad9;border-radius:1em;font-weight:700}
+#pbadge.on{display:flex}#pbadge svg{width:1.25em;height:1.25em;fill:none;stroke:var(--bone);stroke-width:2;stroke-linecap:round}
+#pbadge b{min-width:1.3em;height:1.3em;border-radius:.65em;background:var(--ember);display:grid;place-items:center;font-size:.8em}#pbadge b:empty{display:none}
+#pbadge kbd{font-size:.72em;box-shadow:none;padding:.15em .35em}.touch #pbadge kbd{display:none}
+#pbadge.ride{background:#14a44fe6}
+.touch #pbadge{left:calc(var(--pad) + 86px);bottom:auto;top:calc(var(--pad) + var(--vit) - .2em)}
+#pnote{position:absolute;left:50%;top:var(--pad);width:min(24em,86vw);transform:translate(-50%,-160%);transition:transform .4s cubic-bezier(.2,.9,.25,1);display:flex;gap:.6em;align-items:center;padding:.55em .8em .6em .6em;background:#f4f5f2f2;color:#1d2327;border-radius:1.1em;box-shadow:0 8px 24px #0007;font:500 .86em/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-shadow:none}
+#pnote.on{transform:translate(-50%,0)}#pnote .av{width:2.4em;height:2.4em;font-size:1em}#pnote b{display:block;font-weight:700}#pnote span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+#phone{position:fixed;inset:0;font:500 15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:#1d2327;--g:#14a44f;--blue:#2f7cf6}
+#phone .scrim{position:absolute;inset:0;background:#0a1618;opacity:.38;cursor:pointer}
+#phone .dev{position:absolute;right:max(5vw,24px);top:50%;width:360px;height:740px;margin-top:-370px;transform:scale(var(--pk,1));transform-origin:100% 50%;border-radius:54px;background:#111416;padding:11px;box-shadow:0 0 0 2px #454c52,0 0 0 4px #15191b,0 30px 70px #000b;animation:pup .3s cubic-bezier(.2,.9,.25,1) both}
+#phone.full .dev{inset:0;margin:0 auto;width:min(440px,100vw);height:100%;transform:none;border-radius:0;padding:0;box-shadow:none;animation:none}
+@keyframes pup{from{transform:translateY(70%) scale(var(--pk,1))}}
+#phone .scr{position:relative;width:100%;height:100%;border-radius:44px;overflow:hidden;background:#f4f5f2;display:flex;flex-direction:column;isolation:isolate}
+#phone.full .scr{border-radius:0}
+#phone .scr::before{content:"";position:absolute;top:10px;left:50%;width:100px;height:28px;margin-left:-50px;border-radius:15px;background:#111416;z-index:9}
+#phone.full .scr::before{display:none}
+#phone .sbar{height:44px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 28px 0 34px;font-weight:700;font-size:15px;position:relative;z-index:8}
+#phone .sig{display:flex;gap:5px;align-items:center}#phone .sig svg{height:12px;width:auto;fill:currentColor}#phone .sig svg+svg{height:13px}
+#phone .scr.dark .sbar,#phone .scr.dark .hb{color:#fff}
+#phone .view{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+#phone .hbar{height:28px;flex:none;display:grid;place-items:center;position:relative;z-index:8}
+#phone .hb{width:132px;height:5px;border-radius:3px;background:currentColor;opacity:.75}
+#phone .scr.dark .hbar{color:#fff}
+#phone button{cursor:pointer}#phone button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#phone input{font:inherit;color:inherit;border:0;outline:0;background:none;-webkit-user-select:text;user-select:text;min-width:0}
+#phone .scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}#phone .scroll::-webkit-scrollbar{display:none}
+.av{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px;letter-spacing:.02em;background:var(--c,#777);overflow:hidden}
+.av svg{width:62%;height:62%;fill:#fff}
+#phone .top{flex:none;display:flex;align-items:center;gap:10px;padding:4px 14px 10px;min-height:52px}
+#phone .top h2{font:800 28px/1.1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.02em;flex:1}
+#phone .top .nm{flex:1;min-width:0}#phone .top .nm b{display:block;font-size:16px;line-height:1.2}#phone .top .nm small{color:#6b747a;font-size:12.5px}
+#phone .back{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;color:var(--blue);flex:none}
+#phone .back svg,#phone .ico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#phone .ico{width:38px;height:38px;display:grid;place-items:center;border-radius:50%;color:var(--blue);flex:none}
+#phone .btn{display:block;width:100%;padding:13px 16px;border-radius:14px;background:var(--blue);color:#fff;font-weight:700;font-size:16px;text-align:center}
+#phone .btn.g{background:var(--g)}#phone .btn.ghost{background:#e4e7e4;color:#1d2327}#phone .btn.red{background:#e5483b}
+#phone .btn[aria-disabled=true]{opacity:.45;cursor:default}
+
+/* home screen */
+#phone .home{position:absolute;inset:-44px 0 -28px;padding:58px 20px 44px;background:radial-gradient(120% 70% at 50% 108%,#ff8a4c 0,#e2471f 22%,#6d2c4f 46%,#1c3f42 72%,#10262a 100%);display:flex;flex-direction:column;gap:22px;color:#fff}
+#phone .wid{padding:16px 18px;border-radius:24px;background:#ffffff26;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#phone .wid .tm{font:800 58px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.03em}
+#phone .wid p{font-weight:600;opacity:.9;margin-top:4px}
+#phone .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 8px}
+#phone .app{display:grid;justify-items:center;gap:6px;font-size:12.5px;font-weight:500;color:#fff;position:relative}
+#phone .app i{width:62px;height:62px;border-radius:16px;display:grid;place-items:center;box-shadow:0 3px 10px #0004}
+#phone .app i svg{width:36px;height:36px}
+#phone .app em{position:absolute;right:2px;top:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#ff3b30;font:700 13px/22px system-ui,sans-serif;text-align:center;font-style:normal}
+#phone .dock{margin-top:auto;padding:14px 12px;border-radius:30px;background:#ffffff26;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#phone .dock .grid{gap:0}
+.ic-msg{background:linear-gradient(#5aa2ff,#2a6fe6)}.ic-tel{background:linear-gradient(#5fe07a,#26b24a)}.ic-greb{background:#14a44f}.ic-shoal{background:linear-gradient(135deg,#19b3a6,#3a7bd5 55%,#ff7a59)}
+.ic-cam{background:linear-gradient(#e9ecef,#aeb5bb)}.ic-fm{background:linear-gradient(#2f6f73,#17343a)}
+
+/* messages */
+#phone .rowl{display:flex;align-items:center;gap:12px;padding:10px 16px;width:100%;text-align:left}
+#phone .rowl:active,#phone .rowl:hover{background:#0000000a}
+#phone .rowl .tx{flex:1;min-width:0;border-bottom:1px solid #0000;}
+#phone .rowl .tx b{display:flex;justify-content:space-between;gap:8px;font-size:16px}#phone .rowl .tx b small{font-weight:500;color:#8a9298;font-size:13px}
+#phone .rowl .tx span{display:block;color:#6b747a;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#phone .rowl .dot{width:10px;height:10px;border-radius:50%;background:var(--blue);flex:none}
+#phone .msgs{padding:8px 12px 10px;display:flex;flex-direction:column;gap:4px}
+#phone .tb{max-width:76%;padding:8px 13px 9px;border-radius:19px;font-size:15.5px;line-height:1.3;background:#e6e8ea;align-self:flex-start;overflow-wrap:anywhere;animation:bub .25s both}
+#phone .tb.me{align-self:flex-end;background:var(--blue);color:#fff}
+#phone .tb+.tb.me,#phone .tb.me+.tb:not(.me){margin-top:6px}
+@keyframes bub{from{opacity:0;transform:translateY(8px) scale(.96)}}
+#phone .day{align-self:center;color:#8a9298;font-size:12px;font-weight:600;margin:8px 0 4px}
+#phone .typing{display:flex;gap:4px;padding:12px 14px}#phone .typing i{width:8px;height:8px;border-radius:50%;background:#9aa1a6;animation:typ 1s infinite}
+#phone .typing i:nth-child(2){animation-delay:.15s}#phone .typing i:nth-child(3){animation-delay:.3s}
+@keyframes typ{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-4px);opacity:1}}
+#phone .chips{flex:none;display:flex;gap:8px;padding:6px 12px;overflow-x:auto;scrollbar-width:none}#phone .chips::-webkit-scrollbar{display:none}
+#phone .chips button{flex:none;padding:7px 13px;border-radius:17px;border:1.5px solid var(--blue);color:var(--blue);font-weight:600;font-size:14px;background:#fff}
+#phone .inp{flex:none;display:flex;align-items:center;gap:8px;margin:4px 10px 6px;padding:5px 5px 5px 16px;border-radius:22px;background:#fff;box-shadow:inset 0 0 0 1px #0000001f}
+#phone .inp input{flex:1;height:32px;font-size:16px}
+#phone .send{width:32px;height:32px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;flex:none}
+#phone .send svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#phone .send[aria-disabled=true]{background:#b9c0c5}
+
+/* calls */
+#phone .tabs{flex:none;display:flex;border-top:1px solid #0000001a;background:#f8f9f7}
+#phone .tabs button{flex:1;padding:8px 0 6px;display:grid;justify-items:center;gap:2px;font-size:11.5px;font-weight:600;color:#8a9298}
+#phone .tabs button.on{color:var(--blue)}#phone .tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+#phone .pad{display:grid;grid-template-columns:repeat(3,76px);gap:16px 26px;justify-content:center;margin-top:8px}
+#phone .pad button{width:76px;height:76px;border-radius:50%;background:#e4e7e4;display:grid;place-items:center;align-content:center;font-size:32px;font-weight:400;line-height:1}
+#phone .pad button small{font-size:10px;font-weight:700;letter-spacing:.14em;color:#4d555b;height:11px}
+#phone .pad button:active{background:#c9cec9}
+#phone .num{height:64px;display:grid;place-items:center;font-size:34px;font-weight:400;letter-spacing:.04em}
+#phone .dial{width:76px;height:76px;border-radius:50%;background:#34c759;color:#fff;display:grid;place-items:center;margin:14px auto 0}
+#phone .dial svg,#phone .hang svg,#phone .callb svg{width:34px;height:34px;fill:currentColor}
+#phone .callb{width:38px;height:38px;border-radius:50%;background:#34c759;color:#fff;display:grid;place-items:center;flex:none}#phone .callb svg{width:20px;height:20px}
+#phone .call{position:absolute;inset:-44px 0 -28px;padding:110px 24px 70px;background:linear-gradient(#2c3a40,#10262a);color:#fff;display:flex;flex-direction:column;align-items:center;text-align:center}
+#phone .call .av{width:110px;height:110px;font-size:38px;margin-bottom:18px}
+#phone .call h3{font:600 30px/1.15 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#phone .call p{opacity:.75;margin-top:6px;font-size:17px;font-variant-numeric:tabular-nums}
+#phone .call .say{margin-top:26px;font-size:16px;line-height:1.4;opacity:.95;min-height:4.2em;text-wrap:balance}
+#phone .hang{width:76px;height:76px;border-radius:50%;background:#ff3b30;color:#fff;display:grid;place-items:center;margin-top:auto}
+#phone .hang svg{transform:rotate(135deg)}
+
+/* Shoal, the photo feed */
+#phone .sh-top{flex:none;display:flex;align-items:center;gap:8px;padding:0 12px 8px 16px;border-bottom:1px solid #0000001a}
+#phone .sh-top .logo{display:flex;align-items:center;gap:7px;flex:1;font:italic 800 27px/1 Georgia,"Times New Roman",serif;letter-spacing:-.01em}
+#phone .sh-top .logo i{width:30px;height:30px;border-radius:9px;display:grid;place-items:center}#phone .sh-top .logo i svg{width:22px;height:22px}
+#phone .post{padding-bottom:14px}
+#phone .post header{display:flex;align-items:center;gap:9px;padding:9px 12px}
+#phone .post header .av{width:34px;height:34px;font-size:12px;box-shadow:0 0 0 2px #fff,0 0 0 4px var(--c)}
+#phone .post header b{display:block;font-size:14px;line-height:1.2}#phone .post header small{font-size:12px;color:#6b747a}
+#phone .pic{position:relative;aspect-ratio:1;background:#cfd6d4;overflow:hidden}
+#phone .pic img{width:100%;height:100%;object-fit:cover;display:block}
+#phone .pic .wait{position:absolute;inset:0;background:linear-gradient(110deg,#d4dad8 30%,#e8ecea 50%,#d4dad8 70%) 0 0/300% 100%;animation:shim 1.3s linear infinite}
+@keyframes shim{to{background-position:-150% 0}}
+#phone .pic .big{position:absolute;left:50%;top:50%;width:100px;height:100px;margin:-50px;fill:#fff;filter:drop-shadow(0 4px 12px #0006);opacity:0;pointer-events:none}
+#phone .pic .big.on{animation:heart .9s both}
+@keyframes heart{0%{opacity:0;transform:scale(.3)}15%{opacity:1;transform:scale(1.15)}30%{transform:scale(.95)}45%,70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1)}}
+#phone .acts{display:flex;align-items:center;gap:14px;padding:8px 12px 4px}
+#phone .acts button{width:28px;height:28px;display:grid;place-items:center}
+#phone .acts svg{width:26px;height:26px;fill:none;stroke:#1d2327;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
+#phone .acts .lk.on svg{fill:#ff3040;stroke:#ff3040;animation:pop .3s}
+@keyframes pop{50%{transform:scale(1.25)}}
+#phone .acts .sv{margin-left:auto}#phone .acts .sv.on svg{fill:#1d2327}
+#phone .post p{padding:0 12px;font-size:14px;line-height:1.35}#phone .post p+p{margin-top:3px}
+#phone .post .meta{color:#8a9298;font-size:12px;margin-top:4px}
+#phone .post .tag{color:#1f5bb8}
+#phone .end{padding:26px 20px 34px;text-align:center;color:#6b747a}#phone .end b{display:block;color:#1d2327;font-size:16px}
+#phone .shot{position:absolute;inset:-44px 0 -28px;background:#fff;opacity:0;pointer-events:none;z-index:7}#phone .shot.on{animation:flash .5s both}
+@keyframes flash{0%{opacity:0}10%{opacity:1}100%{opacity:0}}
+#phone .newp{padding:6px 16px 16px;display:flex;flex-direction:column;gap:12px}
+#phone .newp .pic{border-radius:14px}
+
+/* Greb */
+#phone .greb{flex:1;min-height:0;display:flex;flex-direction:column;background:#f4f5f2}
+#phone .f-head{flex:none;padding:2px 16px 14px;background:var(--g);color:#fff;margin-top:-44px;padding-top:52px}
+#phone .f-head .logo{display:flex;align-items:center;gap:6px;font:800 24px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.02em}
+#phone .f-head .logo svg{width:28px;height:28px;fill:#fff}
+#phone .f-head h3{font-size:22px;font-weight:800;margin:12px 0 10px}
+#phone .f-head .srch{display:flex;align-items:center;gap:8px;background:#fff;color:#1d2327;border-radius:12px;padding:9px 12px}
+#phone .f-head .srch svg{width:18px;height:18px;fill:none;stroke:#6b747a;stroke-width:2.2;stroke-linecap:round}
+#phone .f-head .srch input{flex:1;font-size:16px}
+#phone .plc{display:flex;align-items:center;gap:12px;padding:11px 16px;width:100%;text-align:left;border-bottom:1px solid #0000000f}
+#phone .plc:hover{background:#0000000a}
+#phone .plc .pin{width:36px;height:36px;border-radius:50%;background:#e2efe6;display:grid;place-items:center;flex:none}
+#phone .plc .pin svg{width:18px;height:18px;fill:var(--g)}
+#phone .plc .tx{flex:1;min-width:0}#phone .plc .tx b{display:block;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#phone .plc .tx small{color:#6b747a;font-size:13px}
+#phone .plc .fare{font-weight:700;font-size:15px}
+#phone .sec{padding:12px 16px 4px;font-size:12.5px;font-weight:700;color:#6b747a;letter-spacing:.06em;text-transform:uppercase}
+#phone .fmap{flex:1;min-height:150px;position:relative;margin-top:-44px;background:#9fc9c1}
+#phone .fmap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#phone .fmap .back{position:absolute;left:12px;top:52px;background:#fff;box-shadow:0 2px 8px #0003;z-index:2}
+#phone .card{flex:none;background:#fff;border-radius:22px 22px 0 0;margin-top:-22px;position:relative;padding:16px 16px 10px;box-shadow:0 -4px 18px #0002;display:flex;flex-direction:column;gap:12px}
+#phone .card h3{font-size:19px;font-weight:800;line-height:1.2}#phone .card .sub{color:#6b747a;font-size:14px;margin-top:2px}
+#phone .opt{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;box-shadow:inset 0 0 0 2px var(--g);background:#f1f9f3}
+#phone .opt svg{width:46px;height:30px;flex:none}#phone .opt .tx{flex:1}#phone .opt b{display:block}#phone .opt small{color:#6b747a}
+#phone .opt .fare{font-weight:800;font-size:18px}
+#phone .drv{display:flex;align-items:center;gap:12px}#phone .drv .tx{flex:1;min-width:0}#phone .drv b{display:block;font-size:16px}#phone .drv small{color:#6b747a}
+#phone .plate{display:inline-block;padding:2px 7px;border-radius:5px;background:#1d2327;color:#fff;font:700 13px/1.3 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;margin-top:3px}
+#phone .two{display:flex;gap:10px}#phone .two .btn{flex:1}
+#phone .spin{width:46px;height:46px;border-radius:50%;border:5px solid #d6e9dc;border-top-color:var(--g);animation:spin .9s linear infinite;margin:6px auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+#phone .stars{display:flex;gap:8px;justify-content:center}#phone .stars button{width:38px;height:38px}#phone .stars svg{width:36px;height:36px;fill:#d5dadd}#phone .stars button.on svg{fill:#f5b417}
+#phone .rcpt{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:15px}#phone .rcpt b{font-weight:800}
+#phone .tot{font-size:30px;font-weight:800;text-align:center}
 
 @media (max-width:640px){
   #map{grid-template-columns:1fr;grid-template-rows:1fr minmax(150px,36%)}
@@ -205,7 +368,7 @@ h1 span{display:block}h1 span+span{margin-left:.62em;color:var(--sulfur)}
   h1{font-size:3.4rem;line-height:.9}h1 span{display:inline}h1 span+span{margin-left:.16em}#title p{margin:.35em 0 .6em}#title{padding:14px 18px}
   #tmenu{display:grid;grid-template-columns:1fr 1fr;width:min(34rem,90vw)}#tmenu .row .t{font-size:1.4rem}
   .chit{padding-top:20px}.chit header{padding-bottom:8px}.chit h2{font-size:1.9rem}
-  #touch [data-t=car]{bottom:100px;right:184px}#touch [data-t=pause]{top:62px}#touch [data-t=map]{top:116px}
+  #touch [data-t=car]{bottom:100px;right:184px}#touch [data-t=pause]{top:62px}#touch [data-t=map]{top:116px}#touch [data-t=phone]{top:170px}
   .touch #low{bottom:var(--pad);width:min(26em,44vw)}.touch #feed{right:auto;left:var(--pad);top:calc(var(--pad) + var(--vit) + 150px);align-items:flex-start}
   .touch #tip{left:calc(var(--pad) + 118px);top:calc(var(--pad) + var(--vit) + 6em);max-width:min(24em,50vw)}
 }
