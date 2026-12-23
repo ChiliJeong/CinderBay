@@ -150,7 +150,7 @@ CRF.snd=(c,x,z,k,...a)=>{ const [X,Y,Z]=c.wp(x,z,1); if(sfx[k]) sfx[k](X,Y,Z,...
 CRF.note=(c,x,z,f,d,v,g,t)=>{ const [X,Y,Z]=c.wp(x,z,1); herNote(f,d,v,g,{x:X,y:Y,z:Z,t:t||0}); };
 // somebody of the room's: the Ped that c.npc(n) became
 CRF.ped=(c,n)=>INT.ctx===c&&n?INT.peds[c.npcs.indexOf(n)]||null:null;
-CRF.says=(c,n,s)=>{ const p=CRF.ped(c,n); if(p&&!p.gone&&p.state!=='cower') UI.bark(p,s); };
+CRF.says=(c,n,s)=>{ const p=CRF.ped(c,n); if(p&&!p.gone&&!p.down&&p.state!=='cower') UI.bark(p,s); };
 // a thank-you once a day: k its name in the day book
 CRF.thanks=(k,n,s)=>herOnce(k,()=>{ PL.pay(n,''); UI.toast(s); SAVE.write(); });
 

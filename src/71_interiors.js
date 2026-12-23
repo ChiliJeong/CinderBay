@@ -212,7 +212,7 @@ class Ctx{
   // Takes pieces, or what tableSet / deskSet / tables return; seats already taken are skipped
   fill(items,share=.5,o={}){ const L=[]; for(const q of [].concat(items)){ if(!q) continue; for(const it of q.chairs||(q.chair?[q.chair]:[q])) if(it&&it.seats) it.seats.forEach((s,i)=>{ if(!(it.taken&&it.taken.has(i))) L.push([it,i]); }); } const n=min(L.length,round(L.length*share*this.busy)),r=this.rng; for(let i=L.length-1;i>0;i--){ const j=floor(r()*(i+1)); [L[i],L[j]]=[L[j],L[i]]; }
     const out=[]; for(const [it,i] of L.slice(0,n)) out.push(this.sit(it,i,{role:o.role||'Customer',lines:o.lines,dress:o.dress,look:o.look?o.look():undefined,...(o.extra||{})})); return out; }
-  // ---- doing things.  o: {label, act(), menu:()=>({title,sub,items}), r}
+  // ---- doing things.  o: {label, act(), menu:()=>({title,sub,items}), r, by: the role of the person it cannot be done without}
   use(x,z,o){ const u={x,z,r:1.25,...o}; this.ver++; this.uses.push(u); return u; }
   // the player can sit (or lie) here: a seat of a piece
   seatUse(it,i=0,label){ const s=it&&it.seats[i]; if(!s) return; const [x,z]=this.at(it,s[0],s[1]),yaw=it.yaw+s[2],h=s[3]??.46,lie=it.lie; return this.use(x,z,{label:label||(lie?'Lie down':'Sit down'),r:1.15,it,seat:{x,z,yaw,h,lie}}); }
@@ -688,12 +688,15 @@ function standUp(){ const s=PL.seat; if(!s) return; const u=INT.uses.find(q=>q.s
 // talk to anyone at the table with you: within SEAT_TALK, in front of you or beside you (not the next booth behind your back)
 // (what you face squarely, within about 15 degrees, gets a head start: walk at the fish and you get the fish, even with a customer at your elbow)
 const SEAT_LAG=.35,USED_LAG=.9,USED_T=6,SEAT_TALK=1.25,AIM_COS=.966,AIM_BONUS=.3,pickScore=(d,dx,dz,fx,fz,seat)=>{ const k=(dx*fx+dz*fz)/(d||1); return d-.45*k-(k>AIM_COS?AIM_BONUS:0)+(seat?SEAT_LAG:0); };
+// who in this room goes by that name ('Farid' is also 'Farid, the guide'): false if they are out cold or gone; nobody of that name here at all is fine.
+// UI.say keeps quiet for them, and a use with by:'Name' (a stall, an opponent) is not offered until they are up, or have stopped hiding
+INT.up=(who,calm)=>{ let n=0; for(const p of INT.peds) if(p.role===who||p.role&&p.role.startsWith(who+',')){ if(!p.gone&&!p.down&&!(calm&&p.state==='cower')) return true; n++; } return !n; };
 INT.spot=()=>{ if(!INT.on) return null; let best=null,bs=1e9; const fx=sin(PL.yaw),fz=cos(PL.yaw),t=GAME.t,fresh=u=>u.usedT!==undefined&&t>=u.usedT&&t-u.usedT<USED_T;
   // sitting down: E talks to whoever is at the table with you (once each, then it offers to get up; any step gets you up anyway)
   if(PL.seat){ for(const u of INT.uses){ const p=u.ped; if(!p||p.gone||p.down||p.state==='cower'||fresh(u)) continue; const dx=p.x-PL.x,dz=p.z-PL.z,d=len2(dx,dz); if(d>SEAT_TALK||dx*fx+dz*fz<-.1*d||abs(u.y-PL.y)>1.6) continue;
       const s=pickScore(d,dx,dz,fx,fz); if(s<bs){ bs=s; best=u; } } return best||{label:'Stand up',act:standUp}; }
   const calm=GAME.t>=CRF.endT&&GAME.t<CRF.endT+.6;   // the last press of an activity must not start it, and charge for it, a second time
-  for(const u of INT.uses){ if(calm&&!u.ped&&!u.exit||(u.sits?NET.sat(u):u.seat&&NET.sat(u.seat))) continue; let x=u.x,z=u.z; if(u.ped){ if(u.ped.gone||u.ped.down||u.ped.state==='cower') continue; x=u.ped.x; z=u.ped.z; } const dx=x-PL.x,dz=z-PL.z,d=len2(dx,dz); if(d>u.r||abs(u.y-PL.y)>1.6) continue;
+  for(const u of INT.uses){ if(calm&&!u.ped&&!u.exit||u.by&&!INT.up(u.by,true)||(u.sits?NET.sat(u):u.seat&&NET.sat(u.seat))) continue; let x=u.x,z=u.z; if(u.ped){ if(u.ped.gone||u.ped.down||u.ped.state==='cower') continue; x=u.ped.x; z=u.ped.z; } const dx=x-PL.x,dz=z-PL.z,d=len2(dx,dz); if(d>u.r||abs(u.y-PL.y)>1.6) continue;
     const s=pickScore(d,dx,dz,fx,fz,u.seat)+(fresh(u)?USED_LAG:0); if(s<bs){ bs=s; best=u; } } return best; };
 // (a recipe's action that throws must not take the rest of the game with it)
 const useAct=u=>{ try{ u.act(); }catch(e){ console.error('use',u.label,e); } };

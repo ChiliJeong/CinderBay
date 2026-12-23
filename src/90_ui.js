@@ -61,7 +61,7 @@ const UI={modal:false,stack:[],barks:[],lines:[],feed:[],cashV:120,ic:[],icT:0,u
   // words on screen
   toast(t,ms=3200){ if(this.feed.length&&this.feed[this.feed.length-1].s===t&&this.feed[this.feed.length-1].t>.5) return; const d=$h('div','toast',t); this.$feed.append(d); this.feed.push({d,s:t,t:ms/1000}); if(this.feed.length>4){ this.feed.shift().d.remove(); } },
   big(t,s='',c='bone',ms=2600){ this.$bigt.textContent=t; this.$bigs.textContent=s; this.$big.className='on '+c; this.$big.style.animation='none'; void this.$big.offsetWidth; this.$big.style.animation=''; this.bigT=ms/1000; },
-  say(w,t,ms=3600,quiet=false){ if(t==null){ t=w; w=''; } t=String(t); if(quiet){ if(this.lines.length) return; } else this.lines=this.lines.filter(l=>!l.quiet); this.lines.push({w,t,d:max(ms/1000,1.2+t.length*.048),quiet}); }, talking(){ return this.lines.some(l=>!l.quiet); }, hush(){ this.lines.length=0; },
+  say(w,t,ms=3600,quiet=false){ if(t==null){ t=w; w=''; } t=String(t); if(w&&INT.on&&!INT.up(w)) return; if(quiet){ if(this.lines.length) return; } else this.lines=this.lines.filter(l=>!l.quiet); this.lines.push({w,t,d:max(ms/1000,1.2+t.length*.048),quiet}); }, talking(){ return this.lines.some(l=>!l.quiet); }, hush(){ this.lines.length=0; },
   tip(h,t){ if(INP.touch) h=t||h.replace(/<kbd>(.*?)<\/kbd>/g,(m,k)=>keyWord[k]||k).replace('the wheel','tap it twice'); this.$tip.innerHTML=h; setC(this.$tip,'on',true); this.tipT=11; this.tipAt(); },
   // the tip keeps clear of the job box, however tall that has grown (a clock, a bar, two lines of what to do)
   tipAt(){ const j=this.$job,k=j.classList,b=k.contains('on')||k.contains('bar')?j.offsetTop+j.offsetHeight+8:0; this.$tip.style.top=''; if(b>this.$tip.offsetTop) this.$tip.style.top=b+'px'; },
