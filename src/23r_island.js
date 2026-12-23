@@ -253,6 +253,9 @@ function pulDeck(o,D,mb,zp,z0,y){ const lw=o.lot.hx,pl={c:hex(0xa07f58),m:MAT.PL
 const pulTint=(x,z)=>{ if(z>PULZ||pulD(x,z)<8) return null; const w=smooth(-180,-225,x)*smooth(-1262,-1330,z),t=smooth(-250,-185,x)*smooth(-1126,-1200,z)*smooth(370,285,x); return w>t?[[150,178,128],.62*w]:t>.02?[[196,208,142],.5*t]:null; };
 function pulChart(g){ g.fillStyle='#b9cf94'; g.beginPath(); for(const f of pulFields()){ g.save(); g.translate(f.x,f.z); g.rotate(-f.yaw); g.rect(-f.hx,-f.hz,f.hx*2,f.hz*2); g.restore(); } g.fill(); g.fillStyle='#d8b98a'; g.beginPath(); for(const s of PUL.sites){ if(!s.pier) continue; const D=PUL_DEF[s.key],n=D.neck||0; g.save(); g.translate(s.x,s.z); g.rotate(-s.yaw); g.rect(-s.hx,-s.hz,s.hx*2,s.hz*2-n); if(n) g.rect(-1.8,s.hz-n,3.6,n); g.restore(); } g.fill(); }
 
+// how many cars the roads near the player can carry: one to 50 m, so that a country lane is not as full as a high street
+let pulCarN=20,pulCarT=-9; function pulCars(){ if(abs(GAME.t-pulCarT)>2){ pulCarT=GAME.t; let l=0; EG.each(PL.x-190,PL.z-190,PL.x+190,PL.z+190,e=>{ if(!e.spur&&!e.ped&&!e.br&&len2(e.mx-PL.x,e.mz-PL.z)<190) l+=e.len; }); pulCarN=clamp(l/50,8,34); } return pulCarN; }
+
 // ---------------------------------------------------------------- the people who walk here
 function pulPed(q){ if(q.z>PULZ||typeof fesFolk!=='function') return q; const f=fesFolk(); if(f&&f.look){ q.look=f.look; if(f.hat){ q.hat=f.hat; q.draw=fesPedDraw; } } return q; }
 
