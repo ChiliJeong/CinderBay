@@ -136,7 +136,7 @@ function myDineUpdate(dt){ myPlayerSeat(dt); const M=MY.mamak,D=MYD; if(!M||!M.t
   const c=D.ck; c.t-=dt; if(c.t<0){ const n={spin:['slap',.35],slap:['cook',3.2],cook:['fold',.9],fold:['spin',2.8]}[c.st]; c.st=n[0]; c.t=n[1]; }
   // diners: sat still at their chairs, chatting now and then; one leaves when nobody's looking, another sits down
   for(let i=D.peds.length-1;i>=0;i--){ const p=D.peds[i],s=p.mys; if(p.gone||p.down||p.rise>0||p.state!=='idle'||!s){ myFree(p); D.peds.splice(i,1); continue; }
-    p.x=s.x; p.z=s.z; p.y=s.y; p.yaw=s.yaw; p.vx=p.vz=0; p.stay-=dt; p.left=max(.12,p.left-dt/p.stay0*.8); if(p.style&&R()<dt*.3) p.talkT=GAME.t+rr(1.5,4,R);
+    if(NET.sat(s)){ s.who=null; p.gone=true; D.peds.splice(i,1); continue; } p.x=s.x; p.z=s.z; p.y=s.y; p.yaw=s.yaw; p.vx=p.vz=0; p.stay-=dt; p.left=max(.12,p.left-dt/p.stay0*.8); if(p.style&&R()<dt*.3) p.talkT=GAME.t+rr(1.5,4,R);
     if(p.stay<0&&(d>45||!inView(p.x,p.y+1,p.z,1.2))){ s.who=null; p.gone=true; D.peds.splice(i,1); } }
   D.spT-=dt; if(D.spT<0){ D.spT=rr(1,4,R); if(D.peds.length<myWant()) myDiner(d>70); }
   myWaiter(dt,d); myEat(dt);
