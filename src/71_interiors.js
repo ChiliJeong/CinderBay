@@ -595,6 +595,8 @@ function mkInt(d,f,via){
   Object.assign(INT,{on:true,b:o,u:d.u,bc:o.col,door:d,fl:f,nfl:c.floors,R,ch,mesh,glass,yF:c.F.y,H:c.H,v0,v1,name:c.name,venue:c.venue,ex:V.ex??.82,fs:V.fs??1,anim:c.anims,t:0,peds:[],uses:[],cols:[],plats:[]});
   // the floor to stand on, then the walls and furniture to bump into
   INT.plats.push(addPlat(cx,cz,c.W/2+.2,c.D/2+.2,o.yaw,c.F.y,c.F.y,.4)); INT.plats[0].inn=true;
+  // anything else solid outside that reaches into the room (a hospital's side wing, a tower's foot) stands aside until it is left
+  INT.aside=outsideIn(c); for(const q of INT.aside) q.gone=true;
   for(const q of cols){ const k=addCol(q[0],q[1],q[2],q[3],q[4],q[5],q[6],'inn'); INT.cols.push(k); }
   const L=bakeLight(c); INT.lit=L; INT.amb=null;
   for(const u of c.uses){ const [x,z]=LW(o,u.x,u.z),w={...u,x,z,y:c.F.y}; if(u.seat){ const [sx,sz]=LW(o,u.seat.x,u.seat.z); w.seat={...u.seat,x:sx,z:sz,y:c.F.y,yaw:o.yaw+u.seat.yaw}; } INT.uses.push(w); }
@@ -621,7 +623,11 @@ INT.said=()=>INT.ctx?(INT.ctx._said||(INT.ctx._said=new Set())):new Set();
 INT.firstLine=L=>{ const S=INT.said(),s0=floor(R()*L.length); for(let k=0;k<L.length;k++){ const i=(s0+k)%L.length; if(typeof L[i]!=='string'||!S.has(L[i])) return i; } return s0; };
 function talkTo(p){ p.talkT=GAME.t+2.8; if(p.yaw0!==undefined&&!p.sit&&!p.lie) p.face=atan2(PL.x-p.x,PL.z-p.z); if(p.menu){ UI.menu(typeof p.menu==='function'?p.menu:()=>p.menu); return; } if(p.talkFn){ p.talkFn(p); return; }
   const L=p.lines; if(!L||!L.length) return; p.li=p.li==null?INT.firstLine(L):(p.li+1)%L.length; const s=typeof L[p.li]==='function'?L[p.li]():L[p.li]; if(typeof s==='string') INT.said().add(s); UI.say(p.role||'',s,3400); }
-function dropInt(){ if(!INT.on) return; const i=CHUNKS.indexOf(INT.ch); if(i>=0) CHUNKS.splice(i,1); freeMesh(INT.mesh); if(INT.glass) freeMesh(INT.glass); INT.mesh=INT.ch=INT.glass=null;
+function outsideIn(c){ const o=c.o,L=[],r=len2(c.W,c.D)/2,[mx,mz]=LW(o,c.cx,c.cz),y0=c.F.y+.36,y1=c.F.y+min(c.H,1.8),nx=ceil(c.W/.7),nz=ceil(c.D/.7);
+  COL.each(mx-r,mz-r,mx+r,mz+r,q=>{ if(q.gone||q.prop||q===o.col||q.tag!=='b'||q.r!==undefined||q.y1<y0||q.y0>y1) return;
+    for(let i=0;i<=nx;i++) for(let j=0;j<=nz;j++){ const [x,z]=LW(o,lerp(c.x0+.3,c.x1-.3,i/nx),lerp(c.z0+.3,c.z1-.3,j/nz)),dx=x-q.x,dz=z-q.z; if(abs(dx*q.c-dz*q.s)<q.hx&&abs(dx*q.s+dz*q.c)<q.hz){ L.push(q); return; } } });
+  return L; }
+function dropInt(){ if(!INT.on) return; for(const q of INT.aside||[]) q.gone=false; INT.aside=null; const i=CHUNKS.indexOf(INT.ch); if(i>=0) CHUNKS.splice(i,1); freeMesh(INT.mesh); if(INT.glass) freeMesh(INT.glass); INT.mesh=INT.ch=INT.glass=null;
   const o=INT.b,r=max(o.hx,o.hz)+3; COL.drop(o.x-r,o.z-r,o.x+r,o.z+r,q=>q.tag==='inn'); PLAT.drop(o.x-r,o.z-r,o.x+r,o.z+r,q=>!!q.inn);
   for(const p of INT.peds){ p.gone=true; const k=PEDS.indexOf(p); if(k>=0) PEDS.splice(k,1); } INT.peds=[]; INT.uses=[]; INT.anim=[]; INT.cols=[]; INT.plats=[];
   INT.on=false; INT.R=null; INT.bc=null; INT.seat=null; PL.seat=null; CAMR.cut=null; INV.u.fill(0); if(INV.tex){ gl.deleteTexture(INV.tex); INV.tex=null; } }
