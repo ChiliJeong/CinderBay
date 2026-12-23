@@ -260,7 +260,8 @@ class Ctx{
   exits(){ for(const d of this.doors) this.use(d.lx,this.z1-.5,{label:'Go outside',r:1.25,exit:true,act:()=>INT.exit(d)}); }
   // where you can walk to from the ways in (street doors, stairs, lifts): a walk grid and its reach (done for you after the recipe)
   reachAll(){ const g=this.walkGrid(),R=new Uint8Array(g.nx*g.nz),seeds=this.doors.map(d=>[d.lx,this.z1-.85]);
-    for(const u of this.uses) if(u.exit||u.tag==='dn'||u.tag==='up'||u.tag==='lift') seeds.push([u.x,u.z]); if(!seeds.length) seeds.push([this.cx,this.cz]);
+    // (with a street door only from the door: stairs you can't walk to are cut off, whatever could be reached from them)
+    if(!this.doors.length) for(const u of this.uses) if(u.exit||u.tag==='dn'||u.tag==='up'||u.tag==='lift') seeds.push([u.x,u.z]); if(!seeds.length) seeds.push([this.cx,this.cz]);
     for(const s of seeds){ const r=g.reach(s[0],s[1]); if(r) for(let k=0;k<R.length;k++) if(r[k]) R[k]=1; } return {g,R}; }
   // what you should be able to get to but cannot, from a reach (see reachAll): [x,z] of each such use, person or seat
   lost(g,R){ const L=[]; for(const u of this.uses){ if(u.seat){ if(g.dist(R,u.x,u.z,1.9)==null) L.push([u.x,u.z]); continue; } const r=u.exit?.9:max(.5,(u.r||1.25)-.15); if(!g.near(R,u.x,u.z,r)) L.push([u.x,u.z]); }
@@ -304,10 +305,26 @@ class Ctx{
       if(!S) for(let m=2;m<=min(5,near.length)&&n<24;m++){ const r=without(near.slice(0,m)); if(r[1].length<L.length){ S=near.slice(0,m); W=r; break; } }
       if(S&&S.length>2) for(const it of [...S]){ const T=S.filter(x=>x!==it),r=without(T); if(r[1].length<=W[1].length){ S=T; W=r; } }
       if(S){ for(const it of S) this.take(it); q=W[0]; L=W[1]; } else stuck.add(key(P)); }
+    // a good part of the floor still cut off (a tank across the only aisle, a sofa across a narrow room): lift out the piece, or the
+    // two, standing between the floor you can walk and the floor you can't that gives the most back. Never one with somebody on it
+    const noWay=()=>this.uses.some(u=>(u.tag||u.exit)&&!q.g.near(q.R,u.x,u.z,u.exit?.9:max(.5,(u.r||1.25)-.15)));
+    for(let k=0;k<3&&(L.length>=3||L.length&&noWay())&&q.R;k++){ const g=q.g,edge=it=>{ let a=0,b=0; for(const A of this.obbs(it)){ const c=abs(cos(A.yaw)),s=abs(sin(A.yaw)),ex=c*A.hx+s*A.hz+.5,ez=s*A.hx+c*A.hz+.5;
+          for(let z=A.z-ez;z<=A.z+ez+.01;z+=.2) for(let x=A.x-ex;x<=A.x+ex+.01;x+=.2){ const i=floor((x-g.X0)/g.S),j=floor((z-g.Z0)/g.S); if(i<0||j<0||i>=g.nx||j>=g.nz) continue; const m=j*g.nx+i; if(q.R[m]) a++; else if(g.ok[m]) b++; } } return a&&b; };
+      const cost=it=>(this.spare(it)?0:2)+this.uses.filter(u=>u.it===it).length+(it.kind==='sofa'||it.kind==='bed'?3:0),
+        C=this.items.filter(it=>!(it.y>.3)&&it.o.opt!==false&&!it.o.nocol&&!(it.taken&&it.taken.size)&&!this.npcs.some(p=>len2(p.x-it.x,p.z-it.z)<.3)&&!this.uses.some(u=>u.it===it&&u.tag)&&edge(it)).sort((a,b)=>cost(a)-cost(b)).slice(0,14);
+      let S=null,W=null,bs=0; const tryS=T=>{ const r=without(T),v=(L.length-r[1].length)-.6*T.reduce((n,it)=>n+cost(it),0); if(L.length-r[1].length>=min(2,L.length)&&(!S||v>bs)){ S=T; W=r; bs=v; } };
+      // (a table goes with its chairs)
+      const grp=it=>/table/.test(it.kind)&&it.kind!=='coffeetable'?[it,...this.items.filter(q=>q!==it&&/^(dining|chair|stool)/.test(q.kind)&&len2(q.x-it.x,q.z-it.z)<(it.o.w||it.F.w||1)/2+.75)]:[it],free=T=>!T.some(q=>q.taken&&q.taken.size);
+      for(const it of C){ const T=grp(it); if(free(T)) tryS(T); } if(!S) for(let i=0;i<C.length;i++) for(let j=i+1;j<C.length;j++) if(len2(C[i].x-C[j].x,C[i].z-C[j].z)<3) tryS([C[i],C[j]]);
+      if(!S) break; for(const it of S) this.take(it); q=this.reachAll(); L=this.lost(q.g,q.R); }
     for(const u of [...this.uses]){ if(!u.seat) continue; const d=q.g.dist(q.R,u.x,u.z,1.9); if(d==null){ this.uses.splice(this.uses.indexOf(u),1); this.unseat.push(u); } else if(d>.7) u.r=max(u.r||1.15,d+.42); } this.walk=q; }
   // where to stand and which way to look on arriving near x,z (up the stairs, out of the lift): the spot close by with the
   // longest clear view into the floor and room behind for the camera, so nobody arrives with their nose to a wall
-  view(x,z,yaw0=0){ const q=this.walk; if(!q) return [x,z,yaw0]; const g=q.g,ok=(px,pz)=>{ const i=floor((px-g.X0)/g.S),j=floor((pz-g.Z0)/g.S); return i>=0&&j>=0&&i<g.nx&&j<g.nz&&g.ok[j*g.nx+i]&&q.R[j*g.nx+i]; };
+  view(x,z,yaw0=0,free){ const q=this.walk; if(!q) return [x,z,yaw0]; const g=q.g;
+    // only the room you arrive in (the one the stairs or the lift open into) and the rooms open to it: never a spot, or a clear view, through a wall into the room next door
+    let keep=null,CR=null; if(!free){ const r0=this.roomAt(x,z),from=r0?[r0]:[[0,-.3],[0,.3],[-.3,0],[.3,0]].map(([a,b])=>this.roomAt(x+a,z+b)).filter(Boolean);
+      if(from.length){ keep=new Set(from.map(m=>m.id)); for(let more=true;more;){ more=false; for(const k of this.links) if(k.open&&keep.has(k.a)!==keep.has(k.b)){ keep.add(k.a); keep.add(k.b); more=true; } } CR=this.cellRooms(g.X0,g.Z0,g.nx,g.nz,g.S,.11); } }
+    const ok=(px,pz)=>{ const i=floor((px-g.X0)/g.S),j=floor((pz-g.Z0)/g.S); if(!(i>=0&&j>=0&&i<g.nx&&j<g.nz&&g.ok[j*g.nx+i]&&q.R[j*g.nx+i])) return false; if(CR){ const ri=CR[j*g.nx+i]; if(ri>=0&&!keep.has(this.rooms[ri].id)) return false; } return true; };
     const ray=(px,pz,a,mx)=>{ const dx=sin(a)*.2,dz=cos(a)*.2; let d=0; while(d<mx&&ok(px+dx*(d/.2+1),pz+dz*(d/.2+1))) d+=.2; return d; };
     // the room the camera gets behind you: the camera's own ray (head height, its pitch on arrival), which also meets the walls over doorways
     const hy=this.F.y+min(1.52,this.H-.3),cam=(px,pz,a)=>{ let [wx,wz]=LW(this.o,px,pz); const W=this.o.yaw+a,sy=sin(W),cy=cos(W),cp=cos(.08),q=min(.3,rayStatic(wx,hy,wz,-cy,0,sy,.55)-.25); wx-=cy*q; wz+=sy*q;   // (over the shoulder, as updateCam does)
@@ -317,7 +334,7 @@ class Ctx{
     const at=(px,pz)=>{ const S=g.S,i=floor((px-g.X0)/S),j=floor((pz-g.Z0)/S),cx=g.X0+(i+.5)*S,cz=g.Z0+(j+.5)*S; return ok(cx,cz)&&ok(cx+S,cz)&&ok(cx-S,cz)&&ok(cx,cz+S)&&ok(cx,cz-S)?[cx,cz]:null; };
     let best=null; for(const [qx,qz,m] of P){ const A=at(qx,qz); if(!A) continue; const [px,pz]=A; for(let k=0;k<16;k++){ const a=yaw0+k*PI/8,front=(ray(px,pz,a,7)+ray(px,pz,a-.17,7)+ray(px,pz,a+.17,7)+ray(px,pz,a-.35,7)+ray(px,pz,a+.35,7))/5,back=cam(px,pz,a),turn=min(k,16-k)/8;
         const sc=front+.7*min(back,2.4)-2*max(0,1.2-back)-.35*turn-.3*m; if(!best||sc>best[3]) best=[px,pz,a,sc]; } }
-    return best?best.slice(0,3):[x,z,yaw0]; }
+    return best?best.slice(0,3):keep&&!free?this.view(x,z,yaw0,true):[x,z,yaw0]; }
   // ---- a check of the finished layout: things in the way, people in the furniture, places you cannot reach. Returns a list of complaints.
   audit(start){ const W=[],L=[],f=v=>v.toFixed(1),K=this.keepouts(); for(const it of this.items){ if(it.y>.3) continue; for(const A of this.obbs(it)) L.push(A); }
     for(let i=0;i<L.length;i++){ const A=L[i],it=A.it; if(!this.inside(A)) W.push(`${it.kind} at ${f(it.x)},${f(it.z)} crosses a wall or sticks out of its room`);
@@ -338,11 +355,13 @@ class Ctx{
   // to part of the floor; o.room to one room, the doorways out of it and a strip of any room it opens into
   // the room under every cell of a walk grid (roomAt for each cell), kept while the rooms stay exactly as they are: a big open
   // floor asks for its grid again after every piece it fits, and finding the rooms was most of that work
-  cellRooms(X0,Z0,nx,nz,S){ const R=this.rooms,C=this._cr||(this._cr={rk:[],m:new Map()}),q=C.rk; let same=q.length===R.length*5;
+  cellRooms(X0,Z0,nx,nz,S,e){ const R=this.rooms,C=this._cr||(this._cr={rk:[],m:new Map()}),q=C.rk; let same=q.length===R.length*5;
     if(same) for(let i=0;i<R.length;i++){ const r=R[i]; if(q[i*5]!==r||q[i*5+1]!==r.x0||q[i*5+2]!==r.z0||q[i*5+3]!==r.x1||q[i*5+4]!==r.z1){ same=false; break; } }
     if(!same){ C.rk=[]; for(const r of R) C.rk.push(r,r.x0,r.z0,r.x1,r.z1); C.m.clear(); }
-    const key=X0+','+Z0+','+nx+','+nz; let g=C.m.get(key); if(g) return g; const ix=new Map(R.map((r,i)=>[r,i])); g=new Int16Array(nx*nz);
-    for(let j=0;j<nz;j++) for(let i=0;i<nx;i++){ const r=this.roomAt(X0+(i+.5)*S,Z0+(j+.5)*S); g[j*nx+i]=r?ix.get(r):-1; }
+    const key=X0+','+Z0+','+nx+','+nz+','+(e??''); let g=C.m.get(key); if(g) return g; const ix=new Map(R.map((r,i)=>[r,i])); g=new Int16Array(nx*nz);
+    // (with e: the room a cell is in, with each room kept e from its inside walls, so a wall is never thinner than a cell)
+    const at=e==null?(x,z)=>this.roomAt(x,z):(x,z)=>{ for(const r of R){ const x0=r.x0+(r.x0>this.x0+.01?e:0),x1=r.x1-(r.x1<this.x1-.01?e:0),z0=r.z0+(r.z0>this.z0+.01?e:0),z1=r.z1-(r.z1<this.z1-.01?e:0); if(x>=x0-.001&&x<=x1+.001&&z>=z0-.001&&z<=z1+.001) return r; } return null; };
+    for(let j=0;j<nz;j++) for(let i=0;i<nx;i++){ const r=at(X0+(i+.5)*S,Z0+(j+.5)*S); g[j*nx+i]=r?ix.get(r):-1; }
     C.m.set(key,g); return g; }
   walkGrid(o={}){ const S=.2,pr=.22,A=o.area||[this.x0,this.z0,this.x1,this.z1],X0=A[0],Z0=A[1],nx=max(1,ceil((A[2]-A[0])/S)),nz=max(1,ceil((A[3]-A[1])/S)),ok=new Uint8Array(nx*nz),cols=[],rm=o.room;
     for(const it of this.items){ const F=it.F; if(it.o.nocol) continue; if(o.area&&(it.x<A[0]-3||it.x>A[2]+3||it.z<A[1]-3||it.z>A[3]+3)) continue; const cc=typeof F.col==='function'?F.col(it.o):F.col===false?[]:F.col||[[0,0,(it.o.w??F.w??1)/2,(it.o.d??F.d??.5)/2,it.o.h??F.h??1]]; for(const b of cc){ if(it.y+(b[5]||0)>1.6||it.y+b[4]<.25) continue; const [x,z]=this.at(it,b[0],b[1]); cols.push({x,z,hx:b[2]+pr,hz:b[3]+pr,yaw:it.yaw}); } }
@@ -351,7 +370,8 @@ class Ctx{
     // mark the cells each piece covers (testing only the cells under its bounding box), so big floors with hundreds of pieces stay quick
     const blk=new Uint8Array(nx*nz); for(const b of cols){ const c=abs(cos(b.yaw)),s=abs(sin(b.yaw)),ex=c*b.hx+s*b.hz,ez=s*b.hx+c*b.hz,i0=max(0,floor((b.x-ex-X0)/S-.5)),i1=min(nx-1,ceil((b.x+ex-X0)/S-.5)),j0=max(0,floor((b.z-ez-Z0)/S-.5)),j1=min(nz-1,ceil((b.z+ez-Z0)/S-.5));
       for(let j=j0;j<=j1;j++) for(let i=i0;i<=i1;i++){ const k=j*nx+i; if(!blk[k]&&ptInObb(X0+(i+.5)*S,Z0+(j+.5)*S,b,0)) blk[k]=1; } }
-    const CR=this.cellRooms(X0,Z0,nx,nz,S); for(let j=0;j<nz;j++) for(let i=0;i<nx;i++){ const x=X0+(i+.5)*S,z=Z0+(j+.5)*S,ri=CR[j*nx+i]; let r=ri<0?null:this.rooms[ri];
+    // the whole floor (reach, the audit, where you arrive) keeps every inside wall a cell thick; one room's grid (roomTrouble, while laying out) keeps the old reckoning
+    const CR=this.cellRooms(X0,Z0,nx,nz,S,rm==null?.11:undefined); for(let j=0;j<nz;j++) for(let i=0;i<nx;i++){ const x=X0+(i+.5)*S,z=Z0+(j+.5)*S,ri=CR[j*nx+i]; let r=ri<0?null:this.rooms[ri];
       // in one-room mode another room counts only as the strip just past an opening into ours
       if(r&&R0&&r!==R0){ const near=x>R0.x0-.3&&x<R0.x1+.3&&z>R0.z0-.3&&z<R0.z1+.3; r=near&&opens.some(k=>k.a===r.id||k.b===r.id)?r:null; if(!r) continue; }
       if(!r){ for(const d of dw) if(d.hor?abs(z-d.L)<.2&&abs(x-d.at)<d.k.w/2-.12:abs(x-d.L)<.2&&abs(z-d.at)<d.k.w/2-.12){ r=1; break; }
@@ -428,18 +448,21 @@ function facWin(c,s,A,B){ const F=c.F,H=c.H,out=[],st=F.st,fh=F.fh,w=WR_[st],fac
     const w0=u1-u0; u0=max(u0,.06); u1=min(u1,Lside-.06); if(u1-u0<.3||u1-u0<w0*.72) continue; out.push({u0,u1,v0,v1,kind,mull:(st===0||st===3||st===6)&&kind==='win',st}); }
   return out; }
 // one side of a room: where its wall face runs (A to B, the room on its left) and the openings in it (u from A, v up from the floor)
+const NO_ROLLER=/canteen|kitchen|office|locker|changing|break|staff|first aid|reception|meeting|server|print|post room|security|quiet|consult|treatment|surgery|ward|bed|living|bath|dining|caf|lounge|class|library|chapel|waiting|^wc$|toilet|ladies|gents|shower|en-suite|kiosk|chemical|valet/i;
+const rollerRoom=r=>!NO_ROLLER.test(r.name||'')&&min(r.x1-r.x0,r.z1-r.z0)>=3;
 function sideGeom(c,r,s){ const T=WALL_T,eps=.02,bnd=onBound(c,r,s),H=c.H; let [ax,az,bx,bz]=sideOf(r,s);
   if(!bnd){ const ins=[0,1,2,3].map(q=>onBound(c,r,q)?0:T/2),ix0=r.x0+ins[3],ix1=r.x1-ins[1],iz0=r.z0+ins[0],iz1=r.z1-ins[2]; if(s===0){ az=bz=iz0; ax=ix0; bx=ix1; } else if(s===1){ ax=bx=ix1; az=iz0; bz=iz1; } else if(s===2){ az=bz=iz1; ax=ix1; bx=ix0; } else { ax=bx=ix0; az=iz1; bz=iz0; } }
   const L=len2(bx-ax,bz-az)||1e-6,ux=(bx-ax)/L,uz=(bz-az)/L,toU=(x,z)=>(x-ax)*ux+(z-az)*uz,holes=[],gaps=[];
   if(bnd){ const ext=c.ext[SIDEN[s]];
     if(s===2) for(const d of c.doors){ const u=toU(d.lx,r.z1); if(u<-.1||u>L+.1) continue; const hw=d.w/2; holes.push({u0:u-hw,u1:u+hw,v0:0,v1:min(d.h,H-.08),kind:'door',d}); }
     const bl=blankOn(c,ax,az,bx,bz),dh=holes.slice();
-    if(ext) for(const h of facWin(c,s,[ax,az],[bx,bz])){ if(dh.some(q=>h.u1>q.u0-.1&&h.u0<q.u1+.1)||bl.some(q=>h.u1>q[0]&&h.u0<q[1])) continue; holes.push(h); } }
+    if(ext) for(const h of facWin(c,s,[ax,az],[bx,bz])){ if(dh.some(q=>h.u1>q.u0-.1&&h.u0<q.u1+.1)||bl.some(q=>h.u1>q[0]&&h.u0<q[1])) continue; if(h.kind==='roller'&&!(r.roller??rollerRoom(r))) continue; holes.push(h); } }
   else for(const k of c.links){ if(k.a!==r.id&&k.b!==r.id) continue; const q=c.rooms[k.a===r.id?k.b:k.a]; if(!q||abs(sideLine(q,(s+2)%4)-sideLine(r,s))>eps) continue;
     let a0,a1; if(s===0||s===2){ a0=max(r.x0,q.x0); a1=min(r.x1,q.x1); } else { a0=max(r.z0,q.z0); a1=min(r.z1,q.z1); } if(a1-a0<.3) continue;
     let c0,c1; if(k.open){ c0=a0; c1=a1; } else { const at=k.at!==undefined?clamp(k.at,a0+k.w/2+.08,a1-k.w/2-.08):(a0+a1)/2; c0=at-k.w/2; c1=at+k.w/2; }
     const p0=s===0||s===2?toU(c0,az):toU(ax,c0),p1=s===0||s===2?toU(c1,az):toU(ax,c1); holes.push({u0:min(p0,p1),u1:max(p0,p1),v0:0,v1:k.open?H:min(k.h||2.12,H-.1),link:k}); gaps.push([min(p0,p1),max(p0,p1)]); }
   return {ax,az,bx,bz,L,ux,uz,toU,holes,gaps,bnd}; }
+const FROST_ROOM=/^(wc|toilets?|bathroom|shower room|showers|changing rooms?|ladies|gents|en-suite|(downstairs )?loo|cloakroom)$/i,FROST_M={c:hex(0xdfe7ea),m:MAT.GLOSS,a:.3};
 function buildRoom(c){
   const o=c.o,F=c.F,mb=new MB(30000),H=c.H,cols=[],eps=.02,T=WALL_T; mb.G=new MB(512);
   mb.M=frame(o.x,F.y,o.z,o.yaw);                    // the shell is built in the building's own frame
@@ -449,16 +472,16 @@ function buildRoom(c){
   const winMat={c:hex(0xe9e4da)},frameMat={c:hex(st2frame(F.st))},sillMat={c:hex(0xd8cfbe),m:MAT.GLOSS,a:.12};
   const extDepth=s=>{ const faceI=[2,1,0,3][s]; return faceI===0?F.oz+F.hz-c.z1:faceI===2?c.z0-(F.oz-F.hz):faceI===1?F.ox+F.hx-c.x1:c.x0-(F.ox-F.hx); };
   for(const r of c.rooms){
-    const fm=matOf(r.floor||'plank'),wm=matOf(r.wall??'plaster'),cm=matOf(r.ceil??0xf2efe8),skirt={c:mulc(wm.c,.55)};
+    const fm=matOf(r.floor||'plank'),wm=matOf(r.wall??'plaster'),cm=matOf(r.ceil??0xf2efe8),skirt={c:mulc(wm.c,.55)},frost=r.frost??FROST_ROOM.test(r.name||'');
     flatCut(mb,r.x0,r.z0,r.x1,r.z1,0,c.holes,fm,true); flatCut(mb,r.x0,r.z0,r.x1,r.z1,H,c.choles,cm,false);
     for(let s=0;s<4;s++){
       const {ax,az,bx,bz,L,holes,gaps,bnd}=sideGeom(c,r,s);
       if(bnd){ const dep=extDepth(s)+.02;
         for(const h of holes){ if(h.kind==='door'){ entranceDoor(mb,ax,az,bx,bz,h,dep); continue; } if(h.kind==='roller'||h.kind==='pdoor'){ fakeDoor(mb,ax,az,bx,bz,h,dep,h.kind,o.seed); continue; }
-          reveal(mb,ax,az,bx,bz,h,dep,winMat); winFrame(mb,ax,az,bx,bz,h,dep,frameMat,sillMat); }
+          reveal(mb,ax,az,bx,bz,h,dep,winMat); winFrame(mb,ax,az,bx,bz,h,dep,frameMat,sillMat); if(frost&&h.kind==='win'){ const k=dep-.06; wallBox(mb,ax,az,bx,bz,h.u0,h.u1,h.v0,h.v1,-k-.03,-k-.024,FROST_M); } }
         colSeg(ax,az,bx,bz,-max(.2,dep),0,[]);
       } else {
-        for(const h of holes){ const k=h.link; if(r.id===k.a&&!k.open){ reveal(mb,ax,az,bx,bz,h,T,{c:mulc(wm.c,.96)}); doorFrame(mb,ax,az,bx,bz,h,T,k); } }
+        for(const h of holes){ const k=h.link; if(r.id===k.a&&!k.open){ reveal(mb,ax,az,bx,bz,h,T,{c:mulc(wm.c,.96)}); doorFrame(mb,ax,az,bx,bz,h,T,k,c); } }
         // the collider sits on the shared line, once per pair; walls facing nothing get theirs too
         const shared=c.rooms.some(q=>q!==r&&q.id<r.id&&abs(sideLine(q,(s+2)%4)-sideLine(r,s))<eps&&(s===0||s===2?min(r.x1,q.x1)-max(r.x0,q.x0):min(r.z1,q.z1)-max(r.z0,q.z0))>.3);
         if(!shared) colSeg(ax,az,bx,bz,-T,0,gaps);
@@ -509,15 +532,35 @@ function doorLeaf(m,ax,az,bx,bz,h,k,seed){ const leaf={c:hex([0x2c4a3e,0x6a2a22,
 function fakeDoor(m,ax,az,bx,bz,h,dep,kind,seed=0){ reveal(m,ax,az,bx,bz,h,dep,{c:hex(0xcfc7b8)}); const k=dep-.05;
   if(kind==='roller'){ wallBox(m,ax,az,bx,bz,h.u0,h.u1,0,h.v1,-k-.05,-k,{c:hex(0x8d918f),m:MAT.BOX}); wallBox(m,ax,az,bx,bz,h.u0,h.u1,h.v1-.3,h.v1,-k,-k+.25,{c:hex(0x5d605f)}); return; }
   doorLeaf(m,ax,az,bx,bz,h,k,seed+1); }
-function doorFrame(m,ax,az,bx,bz,h,T,k){ const fr={c:hex(0xe7e0d2)},w=.06; wallBox(m,ax,az,bx,bz,h.u0-w,h.u0,0,h.v1+w,-T-.02,.02,fr); wallBox(m,ax,az,bx,bz,h.u1,h.u1+w,0,h.v1+w,-T-.02,.02,fr); wallBox(m,ax,az,bx,bz,h.u0-w,h.u1+w,h.v1,h.v1+w,-T-.02,.02,fr);
+function doorFrame(m,ax,az,bx,bz,h,T,k,c){ const fr={c:hex(0xe7e0d2)},w=.06; wallBox(m,ax,az,bx,bz,h.u0-w,h.u0,0,h.v1+w,-T-.02,.02,fr); wallBox(m,ax,az,bx,bz,h.u1,h.u1+w,0,h.v1+w,-T-.02,.02,fr); wallBox(m,ax,az,bx,bz,h.u0-w,h.u1+w,h.v1,h.v1+w,-T-.02,.02,fr);
   // the door stands open into the room against its jamb (a wide doorway gets a pair, which also keeps them inside the space kept clear in
-  // front of it), with four panels and a handle on each face so it reads as a door and not a stray bit of wall
-  if(k.door){ const leaf={c:hex(typeof k.door==='number'?k.door:0xd8cdb8)},pan={c:mulc(leaf.c,.9)},kn={c:hex(0xc9a640),m:MAT.GLOSS,a:.6},L=h.u1-h.u0,two=L>1.25,W=(two?L/2:L)-.04,H=h.v1-.02,d0=-T-.04,d1=d0-W;
-    for(const u of two?[h.u1,h.u0]:[h.u1]){ wallBox(m,ax,az,bx,bz,u-.02,u+.02,0,H,d0,d1,leaf);
-      for(const s of [-1,1]){ const a=u+s*.02; for(const [p,q,v0,v1] of [[.12,.44,.1,.44],[.56,.88,.1,.44],[.12,.44,.54,.9],[.56,.88,.54,.9]]) wallBox(m,ax,az,bx,bz,min(a,a+s*.008),max(a,a+s*.008),H*v0,H*v1,d0-W*p,d0-W*q,pan);
-        wallBox(m,ax,az,bx,bz,min(a,a+s*.05),max(a,a+s*.05),.97,1.03,d1+.05,d1+.14,kn); } } } }
+  // front of it), with four panels and a handle on each face so it reads as a door and not a stray bit of wall.
+  // It swings against whichever jamb, into whichever room, keeps it clear of the furniture, the people standing about and the
+  // things you use (it has no collider, so nothing else keeps them apart); where no way is clear the door is left off its hinges.
+  if(k.door){ const leaf={c:hex(typeof k.door==='number'?k.door:0xd8cdb8)},pan={c:mulc(leaf.c,.9)},kn={c:hex(0xc9a640),m:MAT.GLOSS,a:.6},L=h.u1-h.u0,two=L>1.25,W=(two?L/2:L)-.04,H=h.v1-.02;
+    // first choice: also clear of every other way in or out and of the whole drawn size of the pieces; failing that, of what they stand on.
+    // It never reaches the far wall, and only swings into the room it is drawn from (often a corridor) where that leaves room to walk past.
+    const WL=len2(bx-ax,bz-az)||1,ux=(bx-ax)/WL,uz=(bz-az)/WL,yw=atan2(-uz,ux),deep=q=>q?(abs(ux)>.5?q.z1-q.z0:q.x1-q.x0):9,
+      others=c?[...c.doorways().filter(d=>d.k!==k),...c.passages()].map(d=>({...d,hx:min(d.hx,d.hor===false?.6:9),hz:min(d.hz,d.hor?.6:9)})):[],
+      whole=it=>(it.y||0)<H&&!it.F.flat&&!/rug|strew/.test(it.kind)?[{x:it.x,z:it.z,hx:(it.o.w??it.F.w??.5)/2,hz:(it.o.d??it.F.d??.5)/2,yaw:it.yaw}]:[],
+      clear=(us,sd,t)=>!c||deep(c.rooms[sd<0?k.b:k.a])>W+(sd<0?.2:1)&&us.every(u=>{ const dm=sd<0?-T-.04-W/2:.04+W/2,A={x:ax+ux*u-uz*dm,z:az+uz*u+ux*dm,hx:.05,hz:W/2,yaw:yw},P={...A,hx:.17,hz:W/2+.1};
+        return !c.items.some(it=>[...c.obbs(it),...(t?[]:whole(it))].some(B=>boxHit(A,B,-.02)))&&!c.npcs.some(n=>n.pose!=='wander'&&boxHit(P,{x:n.x,z:n.z,hx:.08,hz:.08,yaw:0},0))&&!c.uses.some(q=>boxHit(P,{x:q.x,z:q.z,hx:.02,hz:.02,yaw:0},0))&&(t||!others.some(d=>boxHit(A,d,-.02))); }),
+      ways=two?[[[h.u1,h.u0],-1],[[h.u1,h.u0],1]]:[[[h.u1],-1],[[h.u0],-1],[[h.u1],1],[[h.u0],1]]; let wi=-1; for(const t of [0,1]) if(wi<0) wi=ways.findIndex(([us,sd])=>clear(us,sd,t));
+    k.swing=wi; if(wi<0) return; const [us,sd]=ways[wi],d0=sd<0?-T-.04:.04,d1=d0+sd*W;
+    for(const u of us){ wallBox(m,ax,az,bx,bz,u-.02,u+.02,0,H,d0,d1,leaf);
+      for(const s of [-1,1]){ const a=u+s*.02; for(const [p,q,v0,v1] of [[.12,.44,.1,.44],[.56,.88,.1,.44],[.12,.44,.54,.9],[.56,.88,.54,.9]]) wallBox(m,ax,az,bx,bz,min(a,a+s*.008),max(a,a+s*.008),H*v0,H*v1,d0+sd*W*p,d0+sd*W*q,pan);
+        wallBox(m,ax,az,bx,bz,min(a,a+s*.05),max(a,a+s*.05),.97,1.03,d1-sd*.05,d1-sd*.14,kn); } } } }
 function lightsFor(c,r,mb){ const L={...c.light,...(r.light||{})}; if(L.kind==='none') return; L.off=(L.k??1.5)<.45; const w=r.x1-r.x0,d=r.z1-r.z0,sp=L.sp||3.1,nx=L.n?L.n[0]:max(1,round(w/sp)),nz=L.n?L.n[1]:max(1,round(d/sp)),H=c.H,col=Array.isArray(L.col)?L.col:LIGHTC[L.col]||LIGHTC.neutral;
-  for(let i=0;i<nx;i++) for(let j=0;j<nz;j++){ const x=r.x0+w*(i+.5)/nx,z=r.z0+d*(j+.5)/nz; if(c.choles.some(h=>x>h.x0-.4&&x<h.x1+.4&&z>h.z0-.4&&z<h.z1+.4)) continue; FIX[L.kind]?.(mb,x,z,H,col,L); c.lamps.push({x,z,y:H-(L.kind==='pendant'?.7:.05),k:L.k??1.5,col,r:L.r??3.4,room:r.id}); } }
+  const hole=(x,z)=>c.choles.some(h=>x>h.x0-.4&&x<h.x1+.4&&z>h.z0-.4&&z<h.z1+.4); let n=0,over=null;
+  for(let i=0;i<nx;i++) for(let j=0;j<nz;j++){ const x=r.x0+w*(i+.5)/nx,z=r.z0+d*(j+.5)/nz; if(hole(x,z)){ over||(over=[x,z]); continue; } FIX[L.kind]?.(mb,x,z,H,col,L); c.lamps.push({x,z,y:H-(L.kind==='pendant'?.7:.05),k:L.k??1.5,col,r:L.r??3.4,room:r.id}); n++; }
+  // every fitting fell over the hole for the stairs up (a landing, or a room that is only a stairwell): one goes to the nearest clear bit of ceiling,
+  // or, where the hole takes the whole ceiling, a light goes on the wall
+  if(!n&&over){ let best=null,bd=1e9; for(let x=r.x0+.4;x<=r.x1-.4+1e-6;x+=.1) for(let z=r.z0+.4;z<=r.z1-.4+1e-6;z+=.1){ if(hole(x,z)) continue; const e=len2(x-over[0],z-over[1]); if(e<bd){ bd=e; best=[x,z]; } }
+    if(best){ FIX[L.kind]?.(mb,best[0],best[1],H,col,L); c.lamps.push({x:best[0],z:best[1],y:H-(L.kind==='pendant'?.7:.05),k:L.k??1.5,col,r:L.r??3.4,room:r.id}); return; }
+    // the middle of a wall with nothing in it at that height (no doorway, opening or window), an inside wall before an outside one, the longest first
+    let q=null; for(let s=0;s<4;s++){ const g=sideGeom(c,r,s); if(g.L<1) continue; const u=g.L/2; if(g.holes.some(h=>u>h.u0-.3&&u<h.u1+.3&&h.v1>H-1.05)) continue;
+      const sc=(g.bnd?0:10)+g.L; if(!q||sc>q.sc) q={sc,x:g.ax+g.ux*u-g.uz*.002,z:g.az+g.uz*u+g.ux*.002,nx:-g.uz,nz:g.ux}; }
+    if(!q) return; FIX.sconce(mb,q.x,q.z,H,col,L,q.nx,q.nz); c.lamps.push({x:q.x+q.nx*.25,z:q.z+q.nz*.25,y:H-.8,k:L.k??1.5,col,r:L.r??3.4,room:r.id}); } }
 // a fitting glows only while its room's lights are on; switched off, the diffuser is a plain pale shade
 const glowM=(c,p,L)=>L&&L.off?{c:hex(0xcfccc4)}:{c,m:MAT.GLOW,p};
 const FIX={
@@ -528,6 +571,8 @@ const FIX={
   spot(m,x,z,H,c,L){ m.cyl(x,H-.06,z,.07,.07,.06,8,{c:hex(0x1f1f1f)},false); m.cyl(x,H-.062,z,.045,.045,.003,8,glowM(c,70,L),false); },
   globe(m,x,z,H,c,L){ m.tube([x,H-.5,z],[x,H,z],.01,3,{c:hex(0x6b5a3a)}); m.blob(x,H-.62,z,.16,.16,.16,glowM(c,30,L),1,0,1,1); },
   strip(m,x,z,H,c,L){ m.box(x,H-.05,z,.04,.05,(L.len||1.6)/2,glowM(c,48,L),L.rot?PI/2:0,63); },
+  // a light on the wall (a stairwell whose whole ceiling is the hole for the stairs up): a little plate and a frosted shade, .8 m under the ceiling; nx,nz point into the room
+  sconce(m,x,z,H,c,L,nx,nz){ const y=H-.8,a=nx?.012:.075,b=nx?.075:.012; m.box(x+nx*.012,y-.1,z+nz*.012,a,.2,b,{c:hex(0x8a7a5a)},0,63); m.box(x+nx*.075,y-.07,z+nz*.075,nx?.055:.09,.14,nz?.055:.09,glowM(c,46,L),0,63); },
 };
 // ---------------------------------------------------------------- light across the floor, baked once per room
 function bakeLight(c){ const N=128,d=new Uint8Array(N*N*4),W=c.W,D=c.D,rooms=c.rooms,lamps=c.lamps.map(l=>({...l,col:Array.isArray(l.col)?l.col:LIGHTC[l.col]||LIGHTC.warm})),wins=[];
@@ -563,6 +608,8 @@ function mkInt(d,f,via){
   Object.assign(INT,{on:true,b:o,u:d.u,bc:o.col,door:d,fl:f,nfl:c.floors,R,ch,mesh,glass,yF:c.F.y,H:c.H,v0,v1,name:c.name,venue:c.venue,ex:V.ex??.82,fs:V.fs??1,anim:c.anims,t:0,peds:[],uses:[],cols:[],plats:[]});
   // the floor to stand on, then the walls and furniture to bump into
   INT.plats.push(addPlat(cx,cz,c.W/2+.2,c.D/2+.2,o.yaw,c.F.y,c.F.y,.4)); INT.plats[0].inn=true;
+  // anything else solid outside that reaches into the room (a hospital's side wing, a tower's foot) stands aside until it is left
+  INT.aside=outsideIn(c); for(const q of INT.aside) q.gone=true;
   for(const q of cols){ const k=addCol(q[0],q[1],q[2],q[3],q[4],q[5],q[6],'inn'); INT.cols.push(k); }
   const L=bakeLight(c); INT.lit=L; INT.amb=null;
   for(const u of c.uses){ const [x,z]=LW(o,u.x,u.z),w={...u,x,z,y:c.F.y}; if(u.seat){ const [sx,sz]=LW(o,u.seat.x,u.seat.z); w.seat={...u.seat,x:sx,z:sz,y:c.F.y,yaw:o.yaw+u.seat.yaw}; } INT.uses.push(w); }
@@ -583,9 +630,17 @@ function spawnInside(c,n){ const o=c.o,[x,z]=LW(o,n.x,n.z),look=soberJacket(type
   INT.peds.push(p); return p; }
 function wanderer(p,a,o,spd){ let tx=null,tz=null,wait=R()*3,stuck=0; return dt=>{ if(wait>0){ wait-=dt; return null; } if(tx===null){ const lx=rr(a[0],a[2],R),lz=rr(a[1],a[3],R); [tx,tz]=LW(o,lx,lz); stuck=0; }
   const dx=tx-p.x,dz=tz-p.z,l=len2(dx,dz); stuck+=dt; if(l<.5||stuck>9){ tx=null; wait=rr(1.5,6,R); return null; } return [dx/l,dz/l,1.1*spd]; }; }
+// what has been said on this floor so far, and where to start in a pool of lines that several people (or every basin in town) share:
+// from a random place in it, at the first line nobody here has said yet
+INT.said=()=>INT.ctx?(INT.ctx._said||(INT.ctx._said=new Set())):new Set();
+INT.firstLine=L=>{ const S=INT.said(),s0=floor(R()*L.length); for(let k=0;k<L.length;k++){ const i=(s0+k)%L.length; if(typeof L[i]!=='string'||!S.has(L[i])) return i; } return s0; };
 function talkTo(p){ p.talkT=GAME.t+2.8; if(p.yaw0!==undefined&&!p.sit&&!p.lie) p.face=atan2(PL.x-p.x,PL.z-p.z); if(p.menu){ UI.menu(typeof p.menu==='function'?p.menu:()=>p.menu); return; } if(p.talkFn){ p.talkFn(p); return; }
-  const L=p.lines; if(!L||!L.length) return; p.li=((p.li??floor(R()*L.length))+1)%L.length; const s=typeof L[p.li]==='function'?L[p.li]():L[p.li]; UI.say(p.role||'',s,3400); }
-function dropInt(){ if(!INT.on) return; const i=CHUNKS.indexOf(INT.ch); if(i>=0) CHUNKS.splice(i,1); freeMesh(INT.mesh); if(INT.glass) freeMesh(INT.glass); INT.mesh=INT.ch=INT.glass=null;
+  const L=p.lines; if(!L||!L.length) return; p.li=p.li==null?INT.firstLine(L):(p.li+1)%L.length; const s=typeof L[p.li]==='function'?L[p.li]():L[p.li]; if(typeof s==='string') INT.said().add(s); UI.say(p.role||'',s,3400); }
+function outsideIn(c){ const o=c.o,L=[],r=len2(c.W,c.D)/2,[mx,mz]=LW(o,c.cx,c.cz),y0=c.F.y+.36,y1=c.F.y+min(c.H,1.8),nx=ceil(c.W/.7),nz=ceil(c.D/.7);
+  COL.each(mx-r,mz-r,mx+r,mz+r,q=>{ if(q.gone||q.prop||q===o.col||q.tag!=='b'||q.r!==undefined||q.y1<y0||q.y0>y1) return;
+    for(let i=0;i<=nx;i++) for(let j=0;j<=nz;j++){ const [x,z]=LW(o,lerp(c.x0+.3,c.x1-.3,i/nx),lerp(c.z0+.3,c.z1-.3,j/nz)),dx=x-q.x,dz=z-q.z; if(abs(dx*q.c-dz*q.s)<q.hx&&abs(dx*q.s+dz*q.c)<q.hz){ L.push(q); return; } } });
+  return L; }
+function dropInt(){ if(!INT.on) return; for(const q of INT.aside||[]) q.gone=false; INT.aside=null; const i=CHUNKS.indexOf(INT.ch); if(i>=0) CHUNKS.splice(i,1); freeMesh(INT.mesh); if(INT.glass) freeMesh(INT.glass); INT.mesh=INT.ch=INT.glass=null;
   const o=INT.b,r=max(o.hx,o.hz)+3; COL.drop(o.x-r,o.z-r,o.x+r,o.z+r,q=>q.tag==='inn'); PLAT.drop(o.x-r,o.z-r,o.x+r,o.z+r,q=>!!q.inn);
   for(const p of INT.peds){ p.gone=true; const k=PEDS.indexOf(p); if(k>=0) PEDS.splice(k,1); } INT.peds=[]; INT.uses=[]; INT.anim=[]; INT.cols=[]; INT.plats=[];
   INT.on=false; INT.R=null; INT.bc=null; INT.seat=null; PL.seat=null; CAMR.cut=null; INV.u.fill(0); if(INV.tex){ gl.deleteTexture(INV.tex); INV.tex=null; } }
@@ -637,7 +692,7 @@ INT.frame=dt=>{ const u=INV.u; if(!INT.on){ INT.k=0; return; } INT.k=min(1,INT.k
   const lum=L.avg*fs+(day[0]*.3+day[1]*.59+day[2]*.11)*2.25*L.day,norm=clamp(1.3/max(.05,lum),.38,1),off=S.night*sat((.5-lum)/.3); INT.norm=norm; INT.off=off;
   GFX.exposure=lerp(GFX.exposure,INT.ex*norm*(1+.25*S.night*(1-off))*(1-.35*off),INT.k);
   // see-through glass: a faint tint over what lies behind it, as bright as the room around it (both faces of a pane draw)
-  if(INT.glass){ const g=clamp(.18+lum*.3,.1,.85),q=fxMesh(INT.glass,2,.84*g,.92*g,.95*g,.1); if(q) q.m.set(GLASS_M); }
+  if(INT.glass){ const g=clamp(.18+lum*.3,.1,.85),q=fxMesh(INT.glass,2,.82*g,.92*g,.95*g,.12); if(q) q.m.set(GLASS_M); }
   for(const f of INT.anim) try{ f(GAME.t,INT.ctx); }catch(e){ console.error(e); INT.anim=[]; break; } };
 
 // ---------------------------------------------------------------- for testing: walk straight into any venue and look about
