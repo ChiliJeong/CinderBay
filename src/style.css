@@ -203,7 +203,7 @@ h1 span{display:block}h1 span+span{margin-left:.62em;color:var(--sulfur)}
 
 #phone{position:fixed;inset:0;font:500 15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:#1d2327;--g:#14a44f;--blue:#2f7cf6}
 #phone .scrim{position:absolute;inset:0;background:#0a1618;opacity:.38;cursor:pointer}
-#phone .dev{position:absolute;right:max(5vw,24px);top:50%;width:360px;height:740px;margin-top:-370px;transform:scale(var(--pk,1));transform-origin:100% 50%;border-radius:54px;background:#111416;padding:11px;box-shadow:0 0 0 2px #454c52,0 0 0 4px #15191b,0 30px 70px #000b;animation:pup .3s cubic-bezier(.2,.9,.25,1) both}
+#phone .dev{position:absolute;right:max(5vw,24px);top:50%;width:360px;height:740px;margin-top:-370px;transform:scale(var(--pk,1));transform-origin:100% 50%;border-radius:54px;background:var(--case,#111416);padding:11px;box-shadow:0 0 0 2px var(--rim,#454c52),0 0 0 4px #15191b,0 30px 70px #000b;animation:pup .3s cubic-bezier(.2,.9,.25,1) both}
 #phone.full .dev{inset:0;margin:0 auto;width:min(440px,100vw);height:100%;transform:none;border-radius:0;padding:0;box-shadow:none;animation:none}
 @keyframes pup{from{transform:translateY(70%) scale(var(--pk,1))}}
 #phone .scr{position:relative;width:100%;height:100%;border-radius:44px;overflow:hidden;background:#f4f5f2;display:flex;flex-direction:column;isolation:isolate}
@@ -233,7 +233,7 @@ h1 span{display:block}h1 span+span{margin-left:.62em;color:var(--sulfur)}
 #phone .btn[aria-disabled=true]{opacity:.45;cursor:default}
 
 /* home screen */
-#phone .home{position:absolute;inset:-44px 0 -28px;padding:58px 20px 44px;background:radial-gradient(120% 70% at 50% 108%,#ff8a4c 0,#e2471f 22%,#6d2c4f 46%,#1c3f42 72%,#10262a 100%);display:flex;flex-direction:column;gap:22px;color:#fff}
+#phone .home{position:absolute;inset:-44px 0 -28px;padding:58px 20px 44px;background:var(--wall,radial-gradient(120% 70% at 50% 108%,#ff8a4c 0,#e2471f 22%,#6d2c4f 46%,#1c3f42 72%,#10262a 100%));display:flex;flex-direction:column;gap:22px;color:#fff}
 #phone .wid{padding:16px 18px;border-radius:24px;background:#ffffff26;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 #phone .wid .tm{font:800 58px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.03em}
 #phone .wid p{font-weight:600;opacity:.9;margin-top:4px}
