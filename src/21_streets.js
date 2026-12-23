@@ -78,7 +78,7 @@ function bakeMaps(){
   // spread lamp heights outwards a little so bilinear edges stay sane
   TEX.lamp=mkTex(N,N,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,px);
   const M=1024,Q=M/WORLD; let a=new Float32Array(M*M),b=new Float32Array(M*M);
-  for(const f of BLD){ const e=len2(f.hx,f.hz); for(let j=max(0,floor((f.z-e+HALF)*Q));j<=min(M-1,(f.z+e+HALF)*Q);j++) for(let i=max(0,floor((f.x-e+HALF)*Q));i<=min(M-1,(f.x+e+HALF)*Q);i++){ const dx=(i+.5)/Q-HALF-f.x,dz=(j+.5)/Q-HALF-f.z; if(abs(dx*f.c-dz*f.s)<f.hx&&abs(dx*f.s+dz*f.c)<f.hz) a[j*M+i]=min(1,.35+(f.h||6)*.035); } }
+  for(const f of BLD){ if(f.doorsOnly) continue; const e=len2(f.hx,f.hz); for(let j=max(0,floor((f.z-e+HALF)*Q));j<=min(M-1,(f.z+e+HALF)*Q);j++) for(let i=max(0,floor((f.x-e+HALF)*Q));i<=min(M-1,(f.x+e+HALF)*Q);i++){ const dx=(i+.5)/Q-HALF-f.x,dz=(j+.5)/Q-HALF-f.z; if(abs(dx*f.c-dz*f.s)<f.hx&&abs(dx*f.s+dz*f.c)<f.hz) a[j*M+i]=min(1,.35+(f.h||6)*.035); } }
   for(const t of TREES_AO){ const i=floor((t[0]+HALF)*Q),j=floor((t[1]+HALF)*Q); for(let q=-1;q<=1;q++)for(let p=-1;p<=1;p++){ const k=clamp((j+q)*M+i+p,0,M*M-1); a[k]=max(a[k],p||q?.28:.5); } }
   for(const rad of [2,2,1]){ for(let j=0;j<M;j++){ let s=0; for(let i=-rad;i<M;i++){ if(i+rad<M) s+=a[j*M+i+rad]; if(i-rad-1>=0) s-=a[j*M+i-rad-1]; if(i>=0) b[j*M+i]=s/(2*rad+1); } } for(let i=0;i<M;i++){ let s=0; for(let j=-rad;j<M;j++){ if(j+rad<M) s+=b[(j+rad)*M+i]; if(j-rad-1>=0) s-=b[(j-rad-1)*M+i]; if(j>=0) a[j*M+i]=s/(2*rad+1); } } }
   const o=new Uint8Array(M*M); for(let k=0;k<M*M;k++) o[k]=min(255,a[k]*255); gl.pixelStorei(gl.UNPACK_ALIGNMENT,1); TEX.ao=mkTex(M,M,gl.R8,gl.RED,gl.UNSIGNED_BYTE,o); gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);

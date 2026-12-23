@@ -32,10 +32,17 @@ function mySigns(g){
   cell('grebSide',...GREB.cell.side,(w,h)=>{ box(0,0,w,h,'#000'); g.fillStyle='#fff'; rr(10,14,132,132,30); g.fill(); fernLeaf(g,76,80,112,'#000'); txt('GREB',`800 158px ${LAT}`,'#fff',312,86,300); });
   cell('grebRoof',...GREB.cell.roof,(w,h)=>{ box(0,0,w,h,GREB.css); frame(2,2,w-4,h-4,'rgba(255,255,255,.55)',2); fernLeaf(g,34,32,54,'#fff'); txt('GREB',`800 56px ${LAT}`,'#fff',150,34,168); });
   myCivSigns(g,cell,txt,box,frame,LAT);                                          // the police station's and the hospitals' (23l_civic.js)
+  mallSigns(g,cell,txt,box,frame,LAT);                                           // the twin towers' mall (79m_mall.js)
 }
 
 // ---------------------------------------------------------------- helpers
 const MYF=3.7;                                                                       // a floor in the towers
+// the shopping hall in the twin towers' mall (myKLCC, 79m_mall.js), in the slab's frame: x along the front, z out of the doors, the front
+// wall at fz. MALL_SLAB: the colliders round the hall's box, [x0,x1,z0,z1], stepping in with the slab's rounded outline
+const MALL_BOX={hx:24,z0:1.8,z1:35.8,fz:36};
+const MALL_SLAB=[[-58,58,-22,1.8],[-46,46,-33,-22],[-30,30,-38.5,-33],[-20,20,-40,-38.5],[58,61.5,-12,12],[-61.5,-58,-12,12],
+  [24,40,1.8,33.5],[24,32,33.5,34.9],[40,50,1.8,30],[40,45,30,32.1],[50,58,1.8,23],[50,54,23,27.4],
+  [-40,-24,1.8,33.5],[-32,-24,33.5,34.9],[-50,-40,1.8,30],[-45,-40,30,32.1],[-58,-50,1.8,23],[-54,-50,23,27.4]];
 const myBig=(x,z)=>{ chunk(x,z).big=1; };                                            // drawn from anywhere in the bay, like a landmark should be
 // outlines are lists of [dx,dz] around a centre, walked clockwise seen from above, so the walls face out
 function myStar(R,rot){ const P=[],S=[[0,1],[14.5,.821],[18.5,.85],[22.5,.86],[26.5,.85],[30.5,.821]]; for(let k=0;k<8;k++) for(const [d,f] of S){ const a=rot+k*PI/4+d*D2R; P.push([cos(a)*R*f,sin(a)*R*f]); } return P.reverse(); }
@@ -192,8 +199,23 @@ function myKLCC(){ const K=myPlan(),F=myKF(),W=p=>KW(p[0],p[1]),R=14,FL=4,stone=
   // the front doors under a canopy, and the name over them
   { const [x,z]=W([0,-57]),c=mkObb(x,z,13,2.6,F.yaw); lbox(mb,c,0,yg+5.4,0,13,.4,2.6,{c:hex(0xe9e4da)}); for(const s of [-1,1]) lbox(mb,c,s*12,yg,-2.2,.2,5.4,.2,{c:hex(0x8d939a)}); }
   { const [x,z]=W([0,-55.4]); myBoardW(mb,x,yg+8.2,z,-F.rx,-F.rz,16,2.8,MYS.kembar,80); }
-  // the mall's walls, for the player and the shop lots
-  for(const [lz,hx,hz] of [[-19,58,22],[-19,46,31.5],[16,30,4]]){ const [x,z]=W([0,lz]),q=mkObb(x,z,hx,hz,F.yaw); claim(q); addCol(x,z,hx,hz,F.yaw,y0-1,yr2,'b'); }
+  // the shop lots keep off the slab
+  { const B=MALL_BOX,hz=(B.z1-B.z0)/2,oz=(B.z0+B.z1)/2; for(const [lz,hx,dz] of [[-19,58,22],[-19,46,31.5],[16,30,4],[-19-oz,B.hx,hz]]){ const [x,z]=W([0,lz]); claim(mkObb(x,z,hx,dz,F.yaw)); }
+  // the way in (79m_mall.js): a shopping hall fills the front of the ground floor behind glass doors under the canopy. In its frame o, x runs
+  // along the front and z out of the doors. The hall's own walls hold you in there, so the slab's colliders step round its box
+  const o=mkObb(cx,cz,62,36,F.yaw+PI),L=(x,z)=>LW(o,x,z);
+  Object.assign(o,{key:'mall',name:'TWIN TOWERS MALL',blind:true,st:2,fl:1,yg,seed:83,sp:{col:stone},D:districtAt(cx,cz),shop:0,ib:{hx:B.hx,hz,ox:0,oz},ifh:6.4,fz:B.fz,lm:{lx:0,w:3.2,h:3.2,kind:'shop'},doorsOnly:true});
+  o.col=addCol(...L(0,oz),B.hx,hz,o.yaw,y0-1,yr2,'b'); BLD.push(o); MY.mall=o;
+  for(const [x0,x1,z0,z1] of MALL_SLAB) addCol(...L((x0+x1)/2,(z0+z1)/2),(x1-x0)/2,(z1-z0)/2,o.yaw,y0-1,yr2,'b');
+  { const [x,z]=L(0,B.fz+2.4); POI.mall={key:'mall',x,z,y:yg,yaw:o.yaw}; }
+  // the doors: a stone frame round dark glass, two sliding leaves and a lit name over them, under the canopy
+  { const st={c:hex(0xe3ddd1)},sl={c:hex(0x7d848b),m:MAT.GLOSS,a:.35},gl={c:hex(0x1f2d36),m:MAT.GLOSS,a:.75},f=B.fz;
+    for(const s of [-1,1]) lbox(mb,o,s*4.15,yg-.3,f+.25,.42,4.7,.3,st); lbox(mb,o,0,yg+3.75,f+.25,4.57,.7,.3,st); lbox(mb,o,0,yg-.3,f+.03,3.73,4.05,.04,gl);
+    lbox(mb,o,0,yg+.1,f+.075,3.68,3.0,.01,{c:hex(0x3b372f),m:MAT.LAMP});   // the hall seen through the doors: it never closes, so they glow after dark
+    for(const x of [-3.68,-1.6,1.6,3.68]) lbox(mb,o,x,yg,f+.09,.05,3.2,.04,sl); lbox(mb,o,0,yg,f+.09,.025,3.1,.04,sl);
+    lbox(mb,o,0,yg+3.1,f+.09,3.73,.1,.04,sl); lbox(mb,o,0,yg,f+.09,3.73,.1,.05,sl);
+    for(const s of [-1,1]) lbox(mb,o,s*.2,yg+.9,f+.15,.018,.55,.03,sl);
+    myBoard(mb,o,0,f+.56,yg+3.82,6.4,.7,MYS.mallEnt,70); } }
 }
 
 // ---------------------------------------------------------------- the convention centre beside the mall: a low glass hall

@@ -818,7 +818,7 @@ SRV.DC={
   late:['We’re shut. Come back at eight. Bring your ticket. I can’t say that enough: bring your ticket.','I’m doing the tickets. Four hundred tickets. Two hundred of them are Thursday.'],
   early:['The boiler takes an hour to come up to pressure. So do I.','We open at eight. The presses are still warming up, and so am I.'],
 };
-SRV.DC.swap=()=>{ const n=OUTFITS.length; let i=floor(R()*n); if(i===PL.outfit) i=(i+1)%n; PL.setOutfit(i); return `“${OUTFITS[i].name}.” She holds it up against you. “Ninety days and nobody came for it. It’s been waiting for you.”`; };
+SRV.DC.swap=()=>{ const n=BASE_FITS; let i=floor(R()*n); if(i===PL.outfit) i=(i+1)%n; PL.setOutfit(i); return `“${OUTFITS[i].name}.” She holds it up against you. “Ninety days and nobody came for it. It’s been waiting for you.”`; };
 SRV.DC.menu=c=>VL.menu(c.name||'Steam Press','Dry cleaning, pressing, alterations. Ticket, please.',()=>[
   VL.buy('Clean and press what you’re wearing',9,'Twenty minutes in a paper gown with a cup of tea · +8 health',()=>{ PL.hp=min(100,PL.hp+8); sfx.click(); return pick(['Your clothes come back warm, sharp and smelling of nothing at all','You sit in the back in a paper gown. Your clothes come back looking more confident than you'],R); }),
   VL.buy('Something unclaimed',14,'Ninety days and nobody came for it. Sold as seen',SRV.DC.swap),
