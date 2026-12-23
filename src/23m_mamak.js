@@ -51,7 +51,7 @@ function myLay(s,list,k){ const T=s.T,dx=T.x-s.x,dz=T.z-s.z,l=len2(dx,dz)||1,fx=
 
 // ---- seats: the mamak's chairs (myMamak keeps them by their tables) and both ends of every bench
 const myBench=it=>it.mySeats||(it.mySeats=[-1,1].map(k=>{ const c=cos(it.yaw),s=sin(it.yaw),q=it.s||1,lx=k*.42*q,lz=.02*q; return {x:it.x+lx*c+lz*s,z:it.z-lx*s+lz*c,y:it.y,yaw:it.yaw,h:.49*q,kind:'bench',it}; }));
-function mySeatNear(){ let best=null,bd=0,bs=1e9; const M=MY.mamak,fx=sin(PL.yaw),fz=cos(PL.yaw),f=s=>{ if(s.who) return; const dx=s.x-PL.x,dz=s.z-PL.z,d=len2(dx,dz); if(d>1.3||abs(s.y-PL.y)>.7) return; const k=d-.45*max(0,(dx*fx+dz*fz)/(d||1)); if(k<bs){ bs=k; bd=d; best=s; } };   // (the seat you face wins over one just behind you)
+function mySeatNear(){ let best=null,bd=0,bs=1e9; const M=MY.mamak,fx=sin(PL.yaw),fz=cos(PL.yaw),f=s=>{ if(s.who||NET.sat(s)) return; const dx=s.x-PL.x,dz=s.z-PL.z,d=len2(dx,dz); if(d>1.3||abs(s.y-PL.y)>.7) return; const k=d-.45*max(0,(dx*fx+dz*fz)/(d||1)); if(k<bs){ bs=k; bd=d; best=s; } };   // (the seat you face wins over one just behind you)
   if(M&&M.tables&&len2(M.o.x-PL.x,M.o.z-PL.z)<30) for(const T of M.tables) T.ch.forEach(f);
   if(INST.bench) INST.bench.grid.each(PL.x-2,PL.z-2,PL.x+2,PL.z+2,it=>{ if(!it.gone) myBench(it).forEach(f); });
   return best&&{s:best,d:bd}; }
@@ -107,7 +107,7 @@ function myDineOn(){ const M=MY.mamak,o=M.o,ax=M.ax,D=MYD; D.on=true; myMeshes()
 function myDineOff(){ const D=MYD; for(const p of [...D.peds,D.w,D.cook,D.tea]) if(p){ p.gone=true; if(p.mys) p.mys.who=null; } D.peds.length=0; D.w=D.cook=D.tea=null; D.on=false; D.st=''; D.ord=null; }
 const myWant=()=>{ const h=GAME.hour; return round((h<2||h>=22?12:h<6?6:h<11?10:15)*(GFX.crowd??1)); };
 // a diner at a free chair: not the one your order is going to, and (once you're close) not one you're looking at
-function myDiner(any){ const M=MY.mamak,o=MYD.ord,L=[]; for(const T of M.tables) for(const s of T.ch) if(!s.who&&!(o&&o.seat===s)&&(any||!inView(s.x,s.y+1,s.z,1.2))) L.push(s); if(!L.length) return;
+function myDiner(any){ const M=MY.mamak,o=MYD.ord,L=[]; for(const T of M.tables) for(const s of T.ch) if(!s.who&&!(o&&o.seat===s)&&!NET.sat(s)&&(any||!inView(s.x,s.y+1,s.z,1.2))) L.push(s); if(!L.length) return;
   const s=pick(L,R),p=new Ped(s.x,s.z,makeLook(),{y:s.y,ghost:true,amb:false}); p.yaw=s.yaw; p.t=1e9; p.mys=s; s.who=p; p.ew=rr(1.2,1.8,R); p.ph0=R()*TAU; p.style=R()<.3?1:0; p.look2=rr(-.6,.6,R); p.poseFn=p.style?myChatPose:myDinerPose;
   p.dish=pick(MY_MENU.filter(m=>!m.drink),R); p.drink=pick(MY_MENU.filter(m=>m.drink),R); p.stay0=p.stay=rr(60,180,R); p.left=rr(.5,1,R); MYD.peds.push(p); }
 // a diner who was frightened or knocked over leaves their seat to the town's usual crowd
@@ -136,7 +136,7 @@ function myDineUpdate(dt){ myPlayerSeat(dt); const M=MY.mamak,D=MYD; if(!M||!M.t
   const c=D.ck; c.t-=dt; if(c.t<0){ const n={spin:['slap',.35],slap:['cook',3.2],cook:['fold',.9],fold:['spin',2.8]}[c.st]; c.st=n[0]; c.t=n[1]; }
   // diners: sat still at their chairs, chatting now and then; one leaves when nobody's looking, another sits down
   for(let i=D.peds.length-1;i>=0;i--){ const p=D.peds[i],s=p.mys; if(p.gone||p.down||p.rise>0||p.state!=='idle'||!s){ myFree(p); D.peds.splice(i,1); continue; }
-    p.x=s.x; p.z=s.z; p.y=s.y; p.yaw=s.yaw; p.vx=p.vz=0; p.stay-=dt; p.left=max(.12,p.left-dt/p.stay0*.8); if(p.style&&R()<dt*.3) p.talkT=GAME.t+rr(1.5,4,R);
+    if(NET.sat(s)){ s.who=null; p.gone=true; D.peds.splice(i,1); continue; } p.x=s.x; p.z=s.z; p.y=s.y; p.yaw=s.yaw; p.vx=p.vz=0; p.stay-=dt; p.left=max(.12,p.left-dt/p.stay0*.8); if(p.style&&R()<dt*.3) p.talkT=GAME.t+rr(1.5,4,R);
     if(p.stay<0&&(d>45||!inView(p.x,p.y+1,p.z,1.2))){ s.who=null; p.gone=true; D.peds.splice(i,1); } }
   D.spT-=dt; if(D.spT<0){ D.spT=rr(1,4,R); if(D.peds.length<myWant()) myDiner(d>70); }
   myWaiter(dt,d); myEat(dt);
@@ -152,7 +152,7 @@ function myWaiter(dt,d){ const D=MYD,w=D.w,o=D.ord,fy=MY.mamak.o.yaw; if(!w) ret
     case 'call': D.t-=dt; if(!here){ D.ord=null; D.st=''; break; } if(D.t<0&&!w.path.length){ w.say(pick(['Coming, boss!','Yes boss, one moment!','Coming!'],R)); myGo(w,myRoute(s)); D.st='come'; } break;
     case 'come': if(!here){ give('Okay, never mind.'); break; } if(!w.path.length){ D.st='greet'; D.t=.7; w.poseFn=myPadPose; w.say('Yes boss, what would you like?'); } break;
     case 'greet': myFace(w,PL.x,PL.z,dt); D.t-=dt; if(!here){ give('Okay, never mind.'); break; } if(D.t<0){ D.st='take'; D.q=MY_MENU.map(()=>0); UI.menu(myOrderMenu); } break;
-    case 'take': if(!o.items){ give('No problem, boss.'); break; } w.poseFn=null; w.say(pick(['Okay boss, coming right up!','One moment, boss!'],R)); myGo(w,myBack(w,s)); D.st='fetch'; break;   // (the menu has closed)
+    case 'take': if(UI.modal) break; if(!o.items){ give('No problem, boss.'); break; } w.poseFn=null; w.say(pick(['Okay boss, coming right up!','One moment, boss!'],R)); myGo(w,myBack(w,s)); D.st='fetch'; break;   // (the menu has closed)
     case 'fetch': if(!w.path.length){ D.st='cook'; D.t=rr(2.5,4,R); } break;
     case 'cook': myFace(w,w.x-sin(fy),w.z-cos(fy),dt); D.t-=dt; if(D.t<0){ w.tray=true; w.poseFn=myCarryPose; myGo(w,myRoute(s)); D.st='bring'; } break;
     case 'bring': if(!w.path.length){ D.st='serve'; D.t=1; w.poseFn=myServePose; } break;
@@ -161,7 +161,7 @@ function myWaiter(dt,d){ const D=MYD,w=D.w,o=D.ord,fy=MY.mamak.o.yaw; if(!w) ret
 // the order: how many of each (‹ › or Enter), then pay. Leaving the menu sends the waiter away again
 function myOrderMenu(){ const D=MYD,q=D.q; let n=0,tot=0,hp=0; MY_MENU.forEach((m,i)=>{ n+=q[i]; tot+=q[i]*m.p; hp+=q[i]*m.hp; });
   const items=MY_MENU.map((m,i)=>({t:m.n,d:`${fmtMoney(m.p)} · +${m.hp} health${m.drink&&m.spice?', ':' · '}${m.d}`,v:q[i],adj(a){ if(a>0&&(q[i]>=3||n>=MY_MOST)) q[i]=0; else q[i]=clamp(q[i]+a,0,3); }}));
-  items.push({t:n?`Order ${n===1?'it':`these ${n}`} · +${min(100,hp)} health`:'Choose something first',p:n?-tot:0,off:!n,act(){ price(tot,()=>{ if(D.ord) D.ord.items=MY_MENU.flatMap((m,i)=>Array(q[i]).fill(m)); UI.close(); }); }});
+  items.push({t:n?`Order ${n===1?'it':`these ${n}`} · +${min(100,hp)} health`:'Choose something first',p:n?-tot:0,off:!n,act(){ if(!D.ord){ UI.close(); return; } price(tot,()=>{ D.ord.items=MY_MENU.flatMap((m,i)=>Array(q[i]).fill(m)); UI.close(); }); }});
   return {title:MY_MAMAK,sub:`Choose how many with ‹ ›, up to ${MY_MOST} things, then order.`,items,leave:'Nothing, thanks'}; }
 // eating: health comes back as the plates empty, only while you're sat at them (stand up and it waits for you, sit elsewhere or leave and it's cleared)
 function myEat(dt){ const D=MYD,o=D.ord; if(!o||o.st!=='served') return; const s=PL.seat&&PL.seat.my;

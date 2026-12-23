@@ -692,7 +692,7 @@ INT.spot=()=>{ if(!INT.on) return null; let best=null,bs=1e9; const fx=sin(PL.ya
   // sitting down: E talks to whoever is at the table with you (once each, then it offers to get up; any step gets you up anyway)
   if(PL.seat){ for(const u of INT.uses){ const p=u.ped; if(!p||p.gone||p.down||p.state==='cower'||fresh(u)) continue; const dx=p.x-PL.x,dz=p.z-PL.z,d=len2(dx,dz); if(d>SEAT_TALK||dx*fx+dz*fz<-.1*d||abs(u.y-PL.y)>1.6) continue;
       const s=pickScore(d,dx,dz,fx,fz); if(s<bs){ bs=s; best=u; } } return best||{label:'Stand up',act:standUp}; }
-  for(const u of INT.uses){ let x=u.x,z=u.z; if(u.ped){ if(u.ped.gone||u.ped.down||u.ped.state==='cower') continue; x=u.ped.x; z=u.ped.z; } const dx=x-PL.x,dz=z-PL.z,d=len2(dx,dz); if(d>u.r||abs(u.y-PL.y)>1.6) continue;
+  for(const u of INT.uses){ if(u.sits?NET.sat(u):u.seat&&NET.sat(u.seat)) continue; let x=u.x,z=u.z; if(u.ped){ if(u.ped.gone||u.ped.down||u.ped.state==='cower') continue; x=u.ped.x; z=u.ped.z; } const dx=x-PL.x,dz=z-PL.z,d=len2(dx,dz); if(d>u.r||abs(u.y-PL.y)>1.6) continue;
     const s=pickScore(d,dx,dz,fx,fz,u.seat)+(fresh(u)?USED_LAG:0); if(s<bs){ bs=s; best=u; } } return best; };
 // (a recipe's action that throws must not take the rest of the game with it)
 const useAct=u=>{ try{ u.act(); }catch(e){ console.error('use',u.label,e); } };
