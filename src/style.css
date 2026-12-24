@@ -282,7 +282,7 @@ h1 span{display:block}h1 span+span{margin-left:.62em;color:var(--sulfur)}
 #phone .rowl{display:flex;align-items:center;gap:12px;padding:10px 16px;width:100%;text-align:left}
 #phone .rowl:active,#phone .rowl:hover{background:#0000000a}
 #phone .rowl .tx{flex:1;min-width:0;border-bottom:1px solid #0000;}
-#phone .rowl .tx b{display:flex;justify-content:space-between;gap:8px;font-size:16px}#phone .rowl .tx b small{font-weight:500;color:#8a9298;font-size:13px}
+#phone .rowl .tx b{display:flex;justify-content:space-between;gap:8px;font-size:16px}#phone .rowl .tx b small{font-weight:500;color:#626b71;font-size:13px}
 #phone .rowl .tx span{display:block;color:#6b747a;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #phone .rowl .dot{width:10px;height:10px;border-radius:50%;background:var(--blue);flex:none}
 #phone .msgs{padding:8px 12px 10px;display:flex;flex-direction:column;gap:4px}
