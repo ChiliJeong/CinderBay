@@ -13,7 +13,7 @@ function elevRow(deg,k){ let i=0; while(i<HT.length-1&&HT[i+1][0]<=deg) i++; con
 function elev(deg,r){ if(r<=RINGS[0]) return 2.6; let i=0; while(i<3&&r>RINGS[i+1]) i++; return lerp(elevRow(deg,i+1),elevRow(deg,i+2),smooth(RINGS[i],RINGS[i+1],r)); }
 const isPort=deg=>deg>154&&deg<201, isBeach=deg=>deg>64&&deg<112, isQuay=deg=>deg<=110||deg>=150;
 function outerR(deg){ const t=deg*D2R; let r=650+13*sin(t*3+1)+9*sin(t*7+2.3)+6*sin(t*13+.7); r+=84*exp(-pow(angd(deg,33)/9,2)); return lerp(r,651,smooth(150,155,deg)*(1-smooth(200,205,deg))); }
-function landD(x,z){ const r=len2(x,z),d=degOf(x,z),a=r-QR0+1,b=outerR(d)-r; let g=(d>GAP0&&d<GAP1)?-min(d-GAP0,GAP1-d):min(angd(d,GAP0),angd(d,GAP1)); g=min(g*D2R*r,160)+5*sin(r*.06)+3*sin(r*.13+d); return smin(smin(a,b,20),g,34); }
+function landD(x,z){ if(z<PULZ) return pulD(x,z); const r=len2(x,z),d=degOf(x,z),a=r-QR0+1,b=outerR(d)-r; let g=(d>GAP0&&d<GAP1)?-min(d-GAP0,GAP1-d):min(angd(d,GAP0),angd(d,GAP1)); g=min(g*D2R*r,160)+5*sin(r*.06)+3*sin(r*.13+d); return smin(smin(a,b,20),g,34); }
 function isletH(x,z){ const ix=x-ISL.x,iz=z-ISL.z,ir=len2(ix,iz); if(ir>130) return -99; const a=atan2(iz,ix),rad=ISL.r+7*sin(a*3)+4*sin(a*5+1),t=1-ir/rad; if(t<0) return t*26-.2;
   let h=pow(t,1.22)*80+(fbm(cos(a)*2.4+ir*.012+5,sin(a)*2.4+9,3)-.5)*26*t*(1-t)*3; const rim=56; if(ir<19){ const c=rim-(19-ir)*1.45; h=min(h,max(c,38)); } return h; }
 function natH(x,z){
@@ -54,6 +54,7 @@ function buildGraph(){
   // the Long Span across the gap
   { const A=N(2,22),B=N(2,30),n=10; let p=A; for(let i=1;i<=n;i++){ const t=i/n,q=i===n?B:mkNode(lerp(A.x,B.x,t),lerp(A.z,B.z,t),lerp(A.y,B.y,t)+10.5*sin(t*PI)); const e=mkEdge(p,q,3,{deg:130,seg:i-1}); BRIDGE.e.push(e); p=q; } BRIDGE.a=A; BRIDGE.b=B; }
   myGraph(N);                                                                     // the downtown changes around the twin towers (23k_malaysia.js)
+  pulGraph(N(4,54));                                                              // the bridge north and the island's roads (23r_island.js)
   for(const n of NODES){ n.e.sort((p,q)=>outA(p,n)-outA(q,n)); n.deg=n.e.length; if(n.deg>=3&&n.e.some(e=>e.kind===2||e.kind===3)&&n.e.some(e=>e.kind>=1)) n.sig=1; }
   for(const n of NODES) corners(n);
   for(const e of EDGES){ const A=e.A,B=e.B; e.sa=max(0,A.sR,A.sL); e.sb=min(e.len,e.len-B.sR,e.len-B.sL); e.ma=e.a.deg===2?slopeAt(e.a,e):0; e.mb=e.b.deg===2?-slopeAt(e.b,e):0;
@@ -82,22 +83,25 @@ function edgeY(e,s){
 const edgePt=(e,s,w)=>[e.a.x+e.dx*s-e.dz*w,e.a.z+e.dz*s+e.dx*w];         // w = metres to the right of travel a->b
 
 // ---------------------------------------------------------------- height map
-const HC=4, HN=WORLD/HC+1, HM=new Float32Array(HN*HN);
+const HC=4, HN=WORLD/HC+1, HNZ=WZ/HC+1, HM=new Float32Array(HN*HNZ);   // HN across, HNZ rows from ZMIN down
 const SLABS=[]; // annular decks {d0,d1,r0,r1,y,mat}
 const inDeg=(d,a,b)=>a<=b?d>=a&&d<=b:d>=a||d<=b;
 function buildTerrain(){
   SLABS.push({d0:150,d1:110,r0:QR0,r1:292,y:2.6+CURB,in:true},{d0:155,d1:200,r0:592,r1:650,y:3+CURB},{d0:65,d1:110,r0:592,r1:612,y:4+CURB,wood:true});
-  for(let j=0;j<HN;j++) for(let i=0;i<HN;i++){
-    const x=i*HC-HALF,z=j*HC-HALF,r=len2(x,z); let h; if(r>775){ h=-10; HM[j*HN+i]=h; continue; }
-    h=natH(x,z); let best=1e9,by=0; const l=EG.at(x,z);
+  for(let j=0;j<HNZ;j++) for(let i=0;i<HN;i++){
+    const x=i*HC-HALF,z=j*HC+ZMIN,r=len2(x,z),far=z<PULZ; let h; if(!far&&r>775){ h=-10; HM[j*HN+i]=h; continue; }
+    h=far?pulH(x,z):natH(x,z); let best=1e9,by=0; const l=EG.at(x,z);
     if(l) for(const e of l){ if(e.br) continue; const px=x-e.a.x,pz=z-e.a.z,s=clamp(px*e.dx+pz*e.dz,0,e.len),d=len2(px-e.dx*s,pz-e.dz*s)-e.hw-e.sw; if(d<best){ best=d; by=edgeY(e,s); } }
     if(best<.3) h=by-.35; else if(best<20){ const dg=degOf(x,z),sl=SLABS.some(q=>r>q.r0-1&&r<q.r1&&inDeg(dg,q.d0,q.d1)); if(!sl) h=lerp(by+.08,h,smooth(.3,19,best)); else h=min(h,by-.5); }
+    if(x===-168&&z===-1364) h-=1;   // the fork of the forest road: held up by the higher road, the ground came through the pavement of the lower one
+    // Old Quay climbs to the north: behind the houses on a street the ground keeps to that street's height, not to bury their back doors
+    if(far&&z<-1024&&z>-1080&&pulTown(x,z)) for(const e of PUL.E) if(e.town&&abs(e.dx)>.7){ const s=(x-e.a.x)*e.dx+(z-e.a.z)*e.dz,d=abs((x-e.a.x)*e.dz-(z-e.a.z)*e.dx)-e.hw-e.sw; if(s>=0&&s<e.len&&d<30) h=min(h,lerp(h,lerp(edgeY(e,s)+.08,h,smooth(16,30,d)),smooth(1,9,best))); }
     HM[j*HN+i]=h;
   }
   myTerrain();                                                                    // level the twin towers' site and dig their lake
 }
 const TN=[0,1,0];
-function hmAt(x,z){ const fx=clamp((x+HALF)/HC,0,HN-1.001),fz=clamp((z+HALF)/HC,0,HN-1.001),i=floor(fx),j=floor(fz),u=fx-i,v=fz-j,k=j*HN+i; const a=HM[k],b=HM[k+1],c=HM[k+HN],d=HM[k+HN+1]; let gx,gz,y; if(u+v<1){ gx=b-a; gz=c-a; y=a+gx*u+gz*v; } else { gx=d-c; gz=d-b; y=d-gx*(1-u)-gz*(1-v); } const l=1/sqrt(gx*gx+gz*gz+HC*HC); TN[0]=-gx*l; TN[1]=HC*l; TN[2]=-gz*l; return y; }
+function hmAt(x,z){ const fx=clamp((x+HALF)/HC,0,HN-1.001),fz=clamp((z-ZMIN)/HC,0,HNZ-1.001),i=floor(fx),j=floor(fz),u=fx-i,v=fz-j,k=j*HN+i; const a=HM[k],b=HM[k+1],c=HM[k+HN],d=HM[k+HN+1]; let gx,gz,y; if(u+v<1){ gx=b-a; gz=c-a; y=a+gx*u+gz*v; } else { gx=d-c; gz=d-b; y=d-gx*(1-u)-gz*(1-v); } const l=1/sqrt(gx*gx+gz*gz+HC*HC); TN[0]=-gx*l; TN[1]=HC*l; TN[2]=-gz*l; return y; }
 
 // ---------------------------------------------------------------- what is under this point?   kind: 0 ground 1 pavement 2 road 3 deck 4 platform
 const G={y:0,nx:0,ny:1,nz:0,kind:0,e:null,s:0,w:0}, PLAT=new Grid(24);
@@ -134,5 +138,5 @@ function rayStatic(ox,oy,oz,dx,dy,dz,maxT){
   RAY.ground=false; return RAY.t;
 }
 const DISTRICTS=[[355,58,'The Shelf'],[58,115,'Blackstrand'],[115,149,'The Long Span'],[149,203,'Slagside'],[203,238,'Millrow'],[238,304,'The Spires'],[304,355,'Saltmarket']];
-function districtAt(x,z){ const r=len2(x,z),d=degOf(x,z); if(len2(x-ISL.x,z-ISL.z)<88) return 'The Cinder'; if(r<255) return 'The Kettle'; if(r>760) return 'Open water'; for(const q of DISTRICTS) if(inDeg(d,q[0],q[1])) return q[2]; return 'Cinder Bay'; }
+function districtAt(x,z){ if(z<PULZ) return pulDistrict(x,z); const r=len2(x,z),d=degOf(x,z); if(len2(x-ISL.x,z-ISL.z)<88) return 'The Cinder'; if(r<255) return 'The Kettle'; if(r>760) return 'Open water'; for(const q of DISTRICTS) if(inDeg(d,q[0],q[1])) return q[2]; return 'Cinder Bay'; }
 function nearestEdge(x,z,filter){ let b=null,bd=1e9; for(let rad=60;rad<=400&&!b;rad*=2) EG.each(x-rad,z-rad,x+rad,z+rad,e=>{ if(filter&&!filter(e)) return; const s=clamp((x-e.a.x)*e.dx+(z-e.a.z)*e.dz,0,e.len),d=len2(e.a.x+e.dx*s-x,e.a.z+e.dz*s-z); if(d<bd){ bd=d; b=e; nearestEdge.s=s; nearestEdge.d=d; } }); return b; }

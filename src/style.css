@@ -381,6 +381,6 @@ h1 span{display:block}h1 span+span{margin-left:.62em;color:var(--sulfur)}
   .chit{padding-top:20px}.chit header{padding-bottom:8px}.chit h2{font-size:1.9rem}
   #touch [data-t=car]{bottom:100px;right:184px}#touch [data-t=pause]{top:62px}#touch [data-t=map]{top:116px}#touch [data-t=phone]{top:116px;right:66px}
   .touch #low{bottom:var(--pad);width:min(26em,44vw)}.touch #feed{right:auto;left:var(--pad);top:calc(var(--pad) + var(--vit) + 150px);align-items:flex-start}
-  .touch #tip{left:calc(var(--pad) + 118px);top:calc(var(--pad) + var(--vit) + 6em);max-width:min(30em,62vw);padding:.5em .8em}
+  .touch #tip{left:calc(var(--pad) + 118px);top:calc(var(--pad) + var(--vit) + 7.2em);max-width:min(30em,62vw);padding:.5em .8em}
 }
 @media (prefers-reduced-motion:reduce){ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important} #gain.on{animation:none;opacity:1} }

@@ -2,7 +2,7 @@
 function propType(name,o,build){ const mb=new MB(256); build(mb); const mesh=mkMesh(mb,o.cap||700),b=mesh.b; INST[name]={name,mesh,items:[],grid:new Grid(48),hy:(b[1]+b[4])/2,r:len3(b[3]-b[0],b[4]-b[1],b[5]-b[2])/2+.2,far:o.far,col:o.col||0,h:o.h||1,brk:o.brk||0,noShadow:!!o.noShadow}; }
 function prop(name,x,z,yaw=0,s=1,o={}){ const T=INST[name],y=o.y??groundAt(x,z).y,it={T,name,x,y,z,yaw,s,td:0,t:0,tint:o.tint||0,gone:false}; T.items.push(it); T.grid.addPt(it,x,z); if(T.col) it.col=addCirc(x,z,T.col*s,y-1,y+T.h*s,it); return it; }
 const C=h=>({c:hex(h)}), LEAF=h=>({c:hex(h),m:MAT.LEAF}), LIT=(c,p=32)=>({c,m:MAT.LAMP,p});
-function buildPropTypes(){
+function buildPropTypes(){ pulPropTypes();   /* what grows on Hornbill Island (23r_island.js) */
   const iron=C(0x2b302f),wood=C(0x8a6238),trunk=C(0x6a4b36);
   propType('lampA',{far:520,col:.16,h:7,brk:7},m=>{ m.cyl(0,0,0,.16,.13,.7,7,iron); m.cyl(0,.7,0,.085,.06,6.5,6,iron,false); m.tube([0,7.1,0],[0,7.55,1.5],.05,5,iron); m.tube([0,7.55,1.5],[0,7.5,2.15],.045,5,iron); m.box(0,7.42,1.95,.15,.12,.42,iron); m.q([-.12,7.41,2.3],[-.12,7.41,1.6],[.12,7.41,1.6],[.12,7.41,2.3],LIT([1,.74,.42])); m.box(0,7.33,1.95,.11,.08,.34,LIT([1,.74,.42]),0,15); });
   propType('lampB',{far:300,col:.14,h:3.6,brk:6},m=>{ m.cyl(0,0,0,.15,.1,.5,6,iron); m.cyl(0,.5,0,.06,.045,2.8,5,iron,false); m.box(0,3.3,0,.17,.46,.17,LIT([1,.62,.28])); m.cyl(0,3.76,0,.27,.03,.24,4,iron); m.box(0,3.24,0,.2,.06,.2,iron); });
@@ -12,7 +12,7 @@ function buildPropTypes(){
   propType('pine2',{far:900,col:.26,h:5},m=>{ m.tube([0,-.4,0],[-.3,4.6,.2],.22,6,trunk,.13); for(const [x,z] of [[1.4,-.6],[-1.8,.6]]) m.tube([-.25,3.9,.2],[x,5.4,z],.08,4,trunk,.04); m.blob(-.2,6,.1,2.9,1,2.8,LEAF(0x567339),11,.24,1); m.blob(.9,5.6,-.5,1.5,.65,1.5,LEAF(0x486434),13,.22,1); });
   propType('cyp',{far:900,col:.28,h:6},m=>{ m.cyl(0,-.4,0,.16,.14,1.1,5,trunk,false); m.blob(0,4.6,0,.95,4.3,.95,LEAF(0x2f4b33),4,.13,1); });
   propType('plane',{far:620,col:.2,h:4},m=>{ m.tube([0,-.2,0],[.08,2.9,.03],.17,6,C(0x8b7a62),.12); m.tube([.08,2.7,.03],[.9,3.9,.4],.08,4,C(0x8b7a62),.05); m.tube([.08,2.7,.03],[-.8,3.9,-.3],.08,4,C(0x8b7a62),.05); m.blob(.1,4.8,0,1.9,1.7,1.9,LEAF(0x6f8b3a),21,.2,1); m.blob(1.1,4.2,.5,1.2,1,1.2,LEAF(0x7d963f),23,.2,0); m.blob(-1,4.3,-.5,1.2,1,1.2,LEAF(0x5f7a35),25,.2,0); });
-  propType('bush',{far:240,noShadow:false},m=>{ m.blob(0,.5,0,.9,.75,.9,LEAF(0x5b7536),31,.25,1); m.blob(.6,.38,.3,.55,.5,.55,LEAF(0x718a41),33,.25,0); });
+  propType('bush',{far:240,noShadow:false,cap:6000},m=>{ m.blob(0,.5,0,.9,.75,.9,LEAF(0x5b7536),31,.25,1); m.blob(.6,.38,.3,.55,.5,.55,LEAF(0x718a41),33,.25,0); });
   propType('aloe',{far:150,noShadow:true},m=>{ for(let i=0;i<11;i++){ const a=i*2.4,r=.5+.3*(i%3)/2,y=.5+.35*(i%4)/3; m.tri([cos(a+.3)*.1,0,sin(a+.3)*.1],[cos(a-.3)*.1,0,sin(a-.3)*.1],[cos(a)*r,y,sin(a)*r],LEAF(0x7f9a6c)); m.tri([cos(a-.3)*.1,0,sin(a-.3)*.1],[cos(a+.3)*.1,0,sin(a+.3)*.1],[cos(a)*r,y,sin(a)*r],LEAF(0x6d8a5c)); } });
   propType('rock',{far:620,col:.8,h:1.2},m=>m.blob(0,.25,0,1,.85,1,C(0x4b423d),41,.38,1,.1));
   propType('rock2',{far:620,col:1.1,h:1.8},m=>{ m.blob(0,.4,0,1.3,1.2,1,C(0x423a36),47,.42,1,.1); m.blob(1,.1,.6,.8,.7,.8,C(0x564a42),49,.4,0,.1); });
@@ -38,7 +38,7 @@ function lampOn(type,x,z,yaw,y,r,c,reach=0){ const it=prop(type,x,z,yaw,1,{y}); 
 
 function placeStreetProps(){
   let alt=0;
-  for(const e of EDGES){ const D=districtAt(e.mx,e.mz),L=e.sb-e.sa,deg=degOf(e.mx,e.mz),R_=[-e.dz,e.dx];
+  for(const e of EDGES){ if(e.far) continue; const D=districtAt(e.mx,e.mz),L=e.sb-e.sa,deg=degOf(e.mx,e.mz),R_=[-e.dz,e.dx];
     const side=(sd)=>atan2(-sd*R_[0],-sd*R_[1]);
     if(e.br){ for(const sd of [1,-1]){ const s=e.len*.5,p=edgePt(e,s,sd*(e.hw+.7)); if(e.seg!==4&&e.seg!==5) lampOn('lampA',p[0],p[1],side(sd),edgeY(e,s)+CURB,20,LC.warm,1.9); } continue; }
     if(L<9) continue; const col=e.kind===0?LC.lan:D==='The Spires'?LC.white:LC.sod;
@@ -50,7 +50,11 @@ function placeStreetProps(){
     for(const sd of [1,-1]){ const n=floor(L/16); for(let i=0;i<n;i++){ const s=e.sa+rr(4,L-3),r=rnd(),y=edgeY(e,s)+CURB,w=e.kind===0?e.hw+e.sw-.35:e.hw+.5,p=edgePt(e,s,sd*w); if(POI_NEAR(p[0],p[1],6)) continue; if(r<.16) prop('bin',p[0],p[1],0,1,{y}); else if(r<.22) prop('post',p[0],p[1],side(sd),1,{y}); else if(r<.34&&D==='Saltmarket') prop(rnd()<.5?'bush':'aloe',p[0],p[1],rnd()*TAU,rr(.4,.6),{y}); else if(r<.4&&D==='Slagside') prop(pick(['barrel','crate','barrel']),p[0],p[1],rnd()*TAU,1,{y}); else if(r<.36&&e.kind===2){ const q=edgePt(e,s,sd*(walk-1.2)); prop('para',q[0],q[1],rnd()*TAU,.9,{y}); } } }
     if(e.kind===1&&!e.spur) for(const sd of [1,-1]) for(let s=e.sa+8.5;s<e.sb-8.5;s+=6.3) if(rnd()<.40){ const p=edgePt(e,s,sd*(e.hw-1.02)); if(!POI_NEAR(p[0],p[1],15)) PARK.push({x:p[0],z:p[1],y:edgeY(e,s),yaw:sd>0?e.yaw:e.yaw+PI}); }
   }
-  for(const n of NODES) if(n.sig){ n.tl=[]; const ax=outA(n.e[0],n); for(const e of n.e){ const a=outA(e,n),g=abs(sin(a-ax))>.70?1:0; (e.grp||(e.grp={}))[n.id]=g; if(e.kind===0) continue; const dx=cos(a),dz=sin(a),trim=e.a===n?e.sa:e.len-e.sb,s=trim+1.2,x=n.x+dx*s+dz*(e.hw+.6),z=n.z+dz*s-dx*(e.hw+.6),y=edgeY(e,e.a===n?s:e.len-s)+CURB; const it=prop('tl',x,z,atan2(dx,dz),1,{y}); n.tl.push({it,g,x,y,z,yaw:atan2(dx,dz)}); } n.phase=rnd()*20; }
+  for(const n of NODES) if(n.sig&&!n.far) placeSignals(n);
+}
+// traffic lights at a crossing: a post for each road in, in two groups that take turns
+function placeSignals(n){
+  { n.tl=[]; const ax=outA(n.e[0],n); for(const e of n.e){ const a=outA(e,n),g=abs(sin(a-ax))>.70?1:0; (e.grp||(e.grp={}))[n.id]=g; if(e.kind===0) continue; const dx=cos(a),dz=sin(a),trim=e.a===n?e.sa:e.len-e.sb,s=trim+1.2,x=n.x+dx*s+dz*(e.hw+.6),z=n.z+dz*s-dx*(e.hw+.6),y=edgeY(e,e.a===n?s:e.len-s)+CURB; const it=prop('tl',x,z,atan2(dx,dz),1,{y}); n.tl.push({it,g,x,y,z,yaw:atan2(dx,dz)}); } n.phase=rnd()*20; }
 }
 function POI_NEAR(x,z,r){ for(const k in POI){ const p=POI[k]; if(len2(p.x-x,p.z-z)<r) return true; if(p.b&&circObb(x,z,.5,p.b.x+p.b.s*(p.b.hz+4),p.b.z+p.b.c*(p.b.hz+4),p.b.hx*.8,4,p.b.c,p.b.s)&&p.key.startsWith('wash')) return true; } return false; }
 
@@ -67,6 +71,8 @@ const PARKC=pol(220,521);
 
 // ---------------------------------------------------------------- landmarks
 const SPIN={}; // things that move: wheel, beam, leaves
+// how far from the junction n at its foot a bridge's railing, w off the middle of e, has to stop, so that it does not run on across the street (and pavement) that passes there
+function railEnd(e,n,w){ let t=0; if(n.deg>2) for(;t<e.len/2;t+=.25){ const p=edgePt(e,n===e.a?t:e.len-t,w); if(!n.e.some(f=>f!==e&&abs(f.dx*e.dx+f.dz*e.dz)<.7&&abs((p[0]-n.x)*f.dz-(p[1]-n.z)*f.dx)<f.hw+f.sw+.2)) break; } return t; }
 function buildLandmarks(){
   const Y=C(0xd9a62e),Ye={c:hex(0xd9a62e),m:MAT.GLOSS,a:.05},steel=C(0x5c6466),conc=C(0xa39c90),red=C(0xbf4427),bone=C(0xf1e8d6);
   // --- the Long Span
@@ -74,7 +80,7 @@ function buildLandmarks(){
     for(const t of T){ const mb=mainAt(...[at(t,0,0)].map(p=>[p[0],p[2]])[0]); for(const s of [-1,1]){ const p=at(t,s*(lat+.9),0); mb.box(p[0],-9,p[2],2.6,13,3.2,conc,yaw); mb.box(p[0],4,p[2],1.5,top-4,2,Ye,yaw); mb.box(p[0],top,p[2],1.9,1.4,2.4,Ye,yaw); lampTop(p[0],top+1.4,p[2]); addCol(p[0],p[2],2.6,3.2,yaw,-9,top,'b'); } for(const y of [deckY(t)-3.4,deckY(t)+12,deckY(t)+25,top-4]){ const p=at(t,0,0); mb.box(p[0],y,p[2],lat+1,2,1.3,Ye,yaw,63); } for(const [a,b] of [[14,25],[27,38]]){ const y=deckY(t); mb.tube(at(t,-lat,y+a),at(t,lat,y+b),.35,4,Y); mb.tube(at(t,lat,y+a),at(t,-lat,y+b),.35,4,Y); } }
     const cable=t=>t<T[0]?lerp(deckY(0)+1,top+.6,pow(t/T[0],1.5)):t>T[1]?lerp(deckY(1)+1,top+.6,pow((1-t)/(1-T[1]),1.5)):lerp(deckY(.5)+4.5,top+.6,pow((t-.5)/.2,2));
     const N=60; for(const s of [-1,1]) for(let i=0;i<N;i++){ const t=i/N,q=(i+1)/N,p=at(t,s*lat,cable(t)),r=at(q,s*lat,cable(q)),mb=mainAt(p[0],p[2]); mb.tube(p,r,.24,5,Y); if(i%2===0&&i>1&&i<N-1){ const y=deckY(t)+.6; if(cable(t)-y>1.2&&!(t>.39&&t<.61)) mb.tube([p[0],y,p[2]],p,.06,3,steel); mb.box(p[0],cable(t)+.25,p[2],.16,.28,.16,{c:[1,.78,.45],m:MAT.GLOW,p:60}); } }
-    for(const e of BRIDGE.e){ const leaf=e.seg===4||e.seg===5; for(const s of [-1,1]){ const w=e.hw+e.sw-.15,c=edgePt(e,e.len/2,s*w); if(leaf){ addCol(c[0],c[1],.16,e.len/2,e.yaw,min(e.a.y,e.b.y)-1,max(e.a.y,e.b.y)+12,'rail'); continue; } addCol(c[0],c[1],.16,e.len/2,e.yaw,min(e.a.y,e.b.y)-1.5,max(e.a.y,e.b.y)+1.4,'rail'); const mb=mainAt(e.mx,e.mz),p=edgePt(e,0,s*w),q=edgePt(e,e.len,s*w); for(const h of [.55,1.15]) mb.tube([p[0],edgeY(e,0)+h+CURB,p[1]],[q[0],edgeY(e,e.len)+h+CURB,q[1]],.06,4,Y); const n=10; for(let i=0;i<n;i++){ const r=edgePt(e,e.len*(i+.5)/n,s*w); mb.box(r[0],edgeY(e,e.len*(i+.5)/n)+CURB,r[1],.05,1.15,.05,Y,e.yaw); } } }
+    for(const e of BRIDGE.e){ const leaf=e.seg===4||e.seg===5; for(const s of [-1,1]){ const w=e.hw+e.sw-.15,c=edgePt(e,e.len/2,s*w); if(leaf){ addCol(c[0],c[1],.16,e.len/2,e.yaw,min(e.a.y,e.b.y)-1,max(e.a.y,e.b.y)+12,'rail'); continue; } const r0=railEnd(e,e.a,s*w),r1=e.len-railEnd(e,e.b,s*w),d=edgePt(e,(r0+r1)/2,s*w); addCol(d[0],d[1],.16,(r1-r0)/2,e.yaw,min(e.a.y,e.b.y)-1.5,max(e.a.y,e.b.y)+1.4,'rail'); const mb=mainAt(e.mx,e.mz),p=edgePt(e,r0,s*w),q=edgePt(e,r1,s*w); for(const h of [.55,1.15]) mb.tube([p[0],edgeY(e,r0)+h+CURB,p[1]],[q[0],edgeY(e,r1)+h+CURB,q[1]],.06,4,Y); const n=10; for(let i=0;i<n;i++){ const t=lerp(r0,r1,(i+.5)/n),r=edgePt(e,t,s*w); mb.box(r[0],edgeY(e,t)+CURB,r[1],.05,1.15,.05,Y,e.yaw); } } }
     for(const seg of [4,5]){ const e=BRIDGE.e[seg],m=new MB(512),h=seg===4?e.a:e.b,far=seg===4?e.b:e.a,ln=e.len,dy=far.y-h.y,P=(x,z,y)=>[x,y+dy*z/ln,z]; const top_=C(0x34343a),W=e.hw,Q=e.hw+e.sw; const slab=(x0,x1,y,o)=>m.q(P(x0,0,y),P(x0,ln,y),P(x1,ln,y),P(x1,0,y),o);
       m.q(P(W,0,0),P(-W,0,0),P(-W,ln,0),P(W,ln,0),top_); for(const s of [-1,1]){ const a=s*W,b=s*Q; m.q(P(max(a,b),0,CURB),P(min(a,b),0,CURB),P(min(a,b),ln,CURB),P(max(a,b),ln,CURB),C(0x9c9689)); for(const hh of [.6,1.2]) m.tube(P(s*(Q-.15),0,hh+CURB),P(s*(Q-.15),ln,hh+CURB),.06,4,Y); for(let i=0;i<10;i++){ const z=ln*(i+.5)/10,p=P(s*(Q-.15),z,0); m.box(p[0],p[1]+CURB,p[2],.05,1.2,.05,Y); } const o1=s>0?[P(b,ln,-2),P(b,0,-2),P(b,0,CURB),P(b,ln,CURB)]:[P(b,0,-2),P(b,ln,-2),P(b,ln,CURB),P(b,0,CURB)]; m.q(...o1,Ye); }
       m.q(P(Q,ln,-2),P(Q,ln,CURB),P(-Q,ln,CURB),P(-Q,ln,-2),Ye); m.q(P(-Q,ln,-2),P(-Q,ln,CURB),P(Q,ln,CURB),P(Q,ln,-2),Ye); m.q(P(-Q,0,-2),P(Q,0,-2),P(Q,ln,-2),P(-Q,ln,-2),C(0x8a6a22)); for(let i=0;i<5;i++) m.q(P(.1,i*6.2+1,.02),P(-.1,i*6.2+1,.02),P(-.1,i*6.2+4,.02),P(.1,i*6.2+4,.02),C(0xe0a03c)); for(let i=0;i<14;i++){ const x=-W+i*W/7; m.q(P(x+W/7,ln-1.2,.02),P(x,ln-1.2,.02),P(x,ln-.1,.02),P(x+W/7,ln-.1,.02),C(i&1?0x1b1b1b:0xe0b03c)); }

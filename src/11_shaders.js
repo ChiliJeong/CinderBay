@@ -3,6 +3,8 @@ const MAXL = 10;
 const G_HEAD = `precision highp float; precision highp int; precision highp sampler2DShadow;
 ${Object.entries(MAT).map(([k,v])=>`#define M_${k} ${v}`).join('\n')}
 #define WORLD ${WORLD}.
+#define WMAP(p) vec2((p).x/WORLD+.5,((p).y+${HALF}.)*${(BAKE_W/WORLD/BAKE_H).toFixed(9)}+${(BAKE_O/BAKE_H).toFixed(9)})
+#define WMAPV vec2(1./WORLD,${(BAKE_W/WORLD/BAKE_H).toFixed(9)})
 layout(std140) uniform Frame{
  mat4 uVP,uInv,uS0,uS1;
  vec4 uCam,uSun,uSunC,uAmbU,uAmbD,uHor,uZen,uGlow,uMisc,uRes,uNum;
@@ -41,7 +43,7 @@ float shadowAt(vec3 p,vec3 n){
 }
 vec3 lampAt(vec3 p,vec3 n){
   if(uMisc.x<.01) return vec3(0.);
-  vec4 L=textureLod(uLampT,(p.xz+n.xz*1.4)/WORLD+.5,0.); float h=p.y-(L.a*80.-10.);
+  vec4 L=textureLod(uLampT,WMAP(p.xz+n.xz*1.4),0.); float h=p.y-(L.a*80.-10.);
   return L.rgb*L.rgb*(smoothstep(11.,.5,h)*smoothstep(-4.,-1.,h)*uMisc.x*2.6*(.62+.38*n.y));
 }
 vec3 dynLit(vec3 p,vec3 n){
@@ -141,9 +143,9 @@ void road(vec2 fw,inout vec3 alb,inout float gls,inout float wetk){
 }
 void main(){
   int m=int(vM.x); gIn=inVol(vP); if(gIn>.5&&m==M_GROUND) discard; vec3 n=normalize(vN),V=uCam.xyz-vP; float dist=length(V); V/=dist; vec3 alb=vC.rgb,emi=vec3(0.),gn=n; float gls=0.,ao=1.,wetk=.25,wrap=0.; vec2 fw=max(abs(dFdx(vT))+abs(dFdy(vT)),vec2(1e-5));
-  vec2 wuv=vP.xz/WORLD+.5;
+  vec2 wuv=WMAP(vP.xz);
   if(m==M_GROUND) n=normalize(mix(normalize(cross(dFdx(vP),dFdy(vP))),n,.4));
-  if(m==M_FACADE){ facade(n,V,dist,fw,alb,emi,gls,gn); ao=1.-.55*textureLod(uAoT,wuv+n.xz*2.2/WORLD,0.).r*clamp(1.-vT.y*.22,0.,1.); ao*=.72+.28*clamp(vT.y*.7+.2,0.,1.); }
+  if(m==M_FACADE){ facade(n,V,dist,fw,alb,emi,gls,gn); ao=1.-.55*textureLod(uAoT,wuv+n.xz*2.2*WMAPV,0.).r*clamp(1.-vT.y*.22,0.,1.); ao*=.72+.28*clamp(vT.y*.7+.2,0.,1.); }
   else if(m==M_ROAD){ road(fw,alb,gls,wetk); ao=1.-.35*textureLod(uAoT,wuv,0.).r; }
   else if(m==M_JUNC){ float a=texture(uNoiseT,vP.xz*.023).r,g=texture(uNoiseT,vP.xz*1.7).b; alb=vM.w==0u?mix(vec3(.115,.100,.092),vec3(.17,.145,.125),a)*(.8+.3*g):vec3(.070,.068,.073)*(.72+.6*a)*(.84+.32*g); gls=.04; wetk=smoothstep(.40,.62,a)*.7+.3; }
   else if(m==M_PAVE){ float a=texture(uNoiseT,vP.xz*.05).r; vec2 c=vP.xz*vec2(.9); float nr=clamp(1.3-dist*.02,0.,1.); vec2 e=abs(fract(vec2(vT.x*1.1,vT.y*.8))-.5); alb*=.84+.28*a; alb*=1.-.22*nr*smoothstep(.455,.485,max(e.x,e.y)); alb*=.93+.14*nr*(h21(floor(vec2(vT.x*1.1,vT.y*.8)))-.5); if(vM.z==1u) alb=mix(alb*1.25,alb,smoothstep(.22,.26,vT.x)); ao=1.-.5*textureLod(uAoT,wuv,0.).r; gls=.03; wetk=.4; }
