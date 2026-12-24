@@ -20,17 +20,20 @@ const ranHp=d=>/full health/i.test(d)?100:+((/\+(\d+) health/.exec(d||'')||[])[1
 const ranItem=(n,p,hp,d,o={})=>({n,p,hp,d:d||'',k:o.k&&FES_EAT[o.k]?o.k:o.drink||RAN_CUP.test(n)?'ran_cup':'ran_box',...(o.spice?{spice:o.spice}:{}),...(o.smell?{smell:1}:{}),...(o.cool?{cool:1}:{})});
 // the rows of a counter's menu (VL.food in 73_venlib.js): what you can carry away and what it does for you is in the row itself
 const ranRows=L=>L.filter(i=>i.p<0&&!RAN_NO.test(i.t)&&ranHp(i.d)>0).map(i=>ranItem(i.t,-i.p,ranHp(i.d),/faster/.test(i.d)?'You sprint faster for a while':'',{spice:/faster/.test(i.d)?i.p<-19?90:25:0}));
+const ranKam=k=>{ const q=KAM_ORD[k]; return ranItem(q.t,q.p,q.hp,q.d); };
 const RAN_MENU={
   noodle:c=>{ const L=ranRows([...FOOD.noodleUp(c)().items,...SHOPS.noodle.menu().items.map(i=>/^extra/i.test(i.t)?{...i,t:'The usual, e'+i.t.slice(1)}:i)]); return L.filter((q,i)=>L.findIndex(o=>o.n===q.n)===i); },
   pizza:c=>ranRows(FOOD.pizzaMenu(c)().items), diner:c=>ranRows(FOOD.dinerMenu(c,{})().items), bakery:c=>ranRows(FOOD.bakeMenu(c,{})().items), inn:c=>ranRows(FOOD.innBar(c)().items),
   // (a restaurant whose name doesn't say which kitchen it has is left out: its menu is only known inside)
   restaurant:c=>{ const k=/LEMON/i.test(c.name)?'lemon':/TIDE/i.test(c.name)?'tide':/FIG/i.test(c.name)?'fig':null; return k?FOOD.REST[k].dishes.map(([t,p,hp])=>ranItem(t,p,hp,'')):[]; },
-  kopitiam:()=>Object.values(KAM_ORD).map(q=>ranItem(q.t,q.p,q.hp,q.d)), bananaleaf:()=>[ranItem(HWK_LEAF.t,HWK_LEAF.p,HWK_LEAF.hp,HWK_LEAF.d)] };
+  kopitiam:()=>['toast','egg'].map(k=>ranKam(k)), bananaleaf:()=>[ranItem(HWK_LEAF.t,HWK_LEAF.p,HWK_LEAF.hp,HWK_LEAF.d)] };
 const RAN_PIC={noodle:['bowl','#c9502f'],pizza:['pizza','#c2452a'],diner:['egg','#2f7f86'],bakery:['bread','#b9802c'],inn:['pot','#6a4a34'],restaurant:['fish','#33608a'],kopitiam:['cup','#6d4a2c'],bananaleaf:['leaf','#3f8a45'],hawker:['bowl','#b8472e'],fes:['satay','#a8341f'],market:['lamp','#7a3a78'],mamak:['roti','#d08a1c']};
 function ranPlaces(){ if(RAN.S) return RAN.S; const M=new Map(),S=RAN.S=[],add=(kind,n,at,secs)=>{ secs=secs.filter(s=>s.items.length); if(secs.length&&at.length) S.push({id:kind+':'+n,n,kind,g:RAN_PIC[kind][0],col:RAN_PIC[kind][1],at,secs}); };
   for(const d of DOORS){ const u=d.b.U[d.u],v=u.venue; if(!RAN_MENU[v]&&v!=='hawker') continue; const n=doorName(d),k=v+':'+n; if(!M.has(k)) M.set(k,{v,n,u,at:[]}); const L=M.get(k).at; if(!L.some(q=>len2(q[0]-d.x,q[1]-d.z)<25)) L.push([d.x,d.z]); }
   for(const {v,n,u,at} of M.values()){ const h=VEN[v].hours?q=>!!VEN[v].hours(q,null):()=>true;
     if(v==='hawker') add(v,n,at,HWK_ST.map(s=>({n:s.name,h:q=>h(q)&&(s.h[0]<s.h[1]?q>=s.h[0]&&q<s.h[1]:q>=s.h[0]||q<s.h[1]),items:s.m.map(k=>[k,HWK_F[k]||HWK_DR[k]]).filter(q=>q[1]).map(([k,q])=>ranItem(q.t,q.p,q.hp,q.d,{drink:!!HWK_DR[k]}))})));
+    // (the noodles there come off a cart with hours of its own, 73q_kampung.js)
+    else if(v==='kopitiam') add(v,n,at,[{n:'Kopi counter',h,items:RAN_MENU[v]()},{n:'Mr Hock’s noodles',h:q=>h(q)&&q>=kamNoodleH[0]&&q<kamNoodleH[1],items:['ckt','mee'].map(ranKam)}]);
     else add(v,n,at,[{n:'',h,items:RAN_MENU[v]({name:u.name||n})}]); }
   if(FES.stalls&&FES.stalls.length){ const L=FES.stalls,x=L.reduce((a,s)=>a+s.x,0)/L.length,z=L.reduce((a,s)=>a+s.z,0)/L.length; add('fes',FES_MAP.food[0],[[x,z]],L.map(s=>({n:s.D.n,h:q=>fesHours(q,s.D.h),items:s.D.items.map(i=>ranItem(i.n,i.p,i.hp,i.d,i))}))); }
   { const K=SCN_MARK.find(q=>q.ch==='scn_market'); if(K) add('market',K.label,[[SCN_MK.x,SCN_MK.z]],Object.values(SCN_ST).filter(s=>s.items).map(s=>({n:s.n,h:q=>fesHours(q,SCN_MK.h),items:s.items.map(i=>ranItem(i.n,i.p,i.hp,i.d,i))}))); }
@@ -60,9 +63,11 @@ const RAN={o:null,S:null,L:null,pg:'list',bk:null,B:[],nib:null,eatT:0,
   // the basket: one place at a time. L: [[item name, how many]…]
   lines(){ const b=this.bk,q=b&&ranAt(b.id); if(!q) return []; return b.L.map(([n,c])=>{ const f=ranFind(q.p,n); return f&&{i:f[0],s:f[1],c}; }).filter(Boolean); },
   sum(){ return this.lines().reduce((a,l)=>a+l.i.p*l.c,0); }, count(){ return this.lines().reduce((a,l)=>a+l.c,0); },
-  add(id,n,d){ if(!this.bk||this.bk.id!==id){ if(d<0) return; if(this.bk&&this.bk.L.length) UI.toast('New basket: a rider goes to one place at a time'); this.bk={id,L:[]}; } const L=this.bk.L,l=L.find(q=>q[0]===n); if(d>0&&this.count()+this.bag().length>=6){ UI.toast('Six things is all the box holds'); sfx.dry(); return; } if(l){ l[1]+=d; if(l[1]<1) L.splice(L.indexOf(l),1); } else if(d>0) L.push([n,1]); psfx.pop(); },
+  add(id,n,d){ if(!this.bk||this.bk.id!==id){ if(d<0) return; if(this.bk&&this.bk.L.length) UI.toast('New basket: a rider goes to one place at a time'); this.bk={id,L:[]}; } const L=this.bk.L,l=L.find(q=>q[0]===n); if(d>0&&this.room()<1){ UI.toast(this.full()); sfx.dry(); return; } if(l){ l[1]+=d; if(l[1]<1) L.splice(L.indexOf(l),1); } else if(d>0) L.push([n,1]); psfx.pop(); },
+  // you carry six things, what is still in your bag counted: how many more fit, and the words for it when they don't
+  room(){ return 6-this.count()-this.bag().length; }, full(){ const n=this.bag().length; return n?`You still have ${n} thing${n>1?'s':''} in your bag. You can carry six.`:'Six things is all the box holds'; },
   book(){ return appBook('food'); }, bag(){ const b=STAT.app&&STAT.app.food&&STAT.app.food.bag; return Array.isArray(b)?b:[]; },
-  bad(){ const q=this.bk&&ranAt(this.bk.id),L=this.lines(); if(!q||!L.length) return 'Your basket is empty.'; const w=this.why(q); if(w) return w; const c=L.find(l=>!l.s.h(GAME.hour)); if(c) return `${c.i.n}: ${c.s.n||q.p.n} is closed now.`; const t=this.sum()+q.fee; return PL.cash<t?`This comes to ${fmtMoney(t)}. You have ${fmtMoney(PL.cash)}.`:null; },
+  bad(){ const q=this.bk&&ranAt(this.bk.id),L=this.lines(); if(!q||!L.length) return 'Your basket is empty.'; const w=this.why(q); if(w) return w; const n=-this.room(); if(n>0) return `${this.full()} Take ${n} out of the basket.`; const c=L.find(l=>!l.s.h(GAME.hour)); if(c) return `${c.i.n}: ${c.s.n||q.p.n} is closed now.`; const t=this.sum()+q.fee; return PL.cash<t?`This comes to ${fmtMoney(t)}. You have ${fmtMoney(PL.cash)}.`:null; },
   place(){ const w=this.bad(); if(w) return w; const q=ranAt(this.bk.id),L=this.lines(),fee=q.fee,food=this.sum(),B=this.book(),[x,z]=ranMe(),r=roadPath(q.x,q.z,x,z); if(!r) return 'No rider can find a way to you from there.';
     this.end(); PL.pay(-(food+fee),`Rantang · ${q.p.n}`); B.due=food+fee;   // what comes back to you if the food never does, even if you leave the game now
     const quick=B.nice>0; B.nice=0; const l=L.map(k=>[k.i.n,k.c]); B.last=[{s:q.p.id,l},...(B.last||[]).filter(k=>k.s!==q.p.id||JSON.stringify(k.l)!==JSON.stringify(l))].slice(0,5);
@@ -86,21 +91,22 @@ const RAN={o:null,S:null,L:null,pg:'list',bk:null,B:[],nib:null,eatT:0,
     if(!o){ const B=STAT.app&&STAT.app.food; if(B&&B.due>0) this.refund('Your last order never reached you.'); return; }
     if(o.st==='done'||PL.dead) return;
     // sleeping, or skipping a ride: the clock jumps, and the kitchen and the rider were not asleep
-    const j=((GAME.hour-this.hr+24)%24)/.025; this.hr=GAME.hour; if(j>8&&j<800) dt+=j; o.age+=dt;
+    const j=((GAME.hour-this.hr+24)%24)/.025; this.hr=GAME.hour; const nap=j>8&&j<800; o.age+=o.st==='come'?dt:nap?dt+j:dt; if(nap) dt+=j; /* (his patience is for looking for you: a rider who had all night to get here has not looked all night) */
     if(o.st==='cook'){ o.t-=dt; if(o.t<=0){ o.s=max(0,-o.t)*RAN_V; o.st='come'; o.age=0; sfx.click(); this.tell(`${o.who.name} has your food and is on the way. ${ranMins(this.eta())} min.`); } return; }
-    // you went somewhere else: the rider comes after you, as long as there is a street
-    if((o.rt-=dt)<0&&(o.st==='come'||o.st==='here')){ o.rt=2.5; const [x,z]=ranMe(),d=len2(x-o.to[0],z-o.to[1]); if(d>(o.st==='here'?70:30)&&!PL.swim&&!(PL.car&&PL.car.boat)&&ranKerb(x,z)<120&&(o.st==='come'||o.again<3)) this.follow(x,z); }
+    // you went somewhere else: the rider comes after you, as long as there is a street. When he stands at the kerb that is only so if you are far from him as well:
+    // the kerb can be a good walk from where you ordered, and walking to it is what he asked for
+    if((o.rt-=dt)<0&&(o.st==='come'||o.st==='here')){ o.rt=2.5; const [x,z]=ranMe(),d=len2(x-o.to[0],z-o.to[1]); if((o.st==='here'?d>70&&len2(x-o.at[0],z-o.at[1])>70:d>30)&&!PL.swim&&!(PL.car&&PL.car.boat)&&ranKerb(x,z)<120&&(o.st==='come'||o.again<3)) this.follow(x,z); }
     if(o.st==='come'){ if(o.age>540){ this.refund(`${o.who.name} couldn’t find you.`); return; } o.car?this.drive(dt,j>8):this.dot(dt); return; }
     if(o.st==='here'){ this.stand(dt); return; }
     if(this.mk) this.mk.beam=len2(PL.x-o.at[0],PL.z-o.at[1])>5; if(o.st==='left'&&o.age>600){ this.book().due=0; this.tell('Nobody took the bag off the pavement. A cat has had your food.'); this.end(); } },
-  follow(x,z){ const o=this.o,here=o.st==='here'; if(here){ const p=o.ped,c=o.car; if(!c||!c.ai||c.dead||!p||p.down) return; o.again++; this.B=this.B.filter(q=>q!==p); p.gone=true; o.ped=null; c.rider=this.look; o.st='come'; o.age=0; this.ride(); this.tell(`You’ve moved. ${o.who.name} is coming after you.`); }
-    o.to=[x,z]; if(o.car){ if(o.car.ai){ o.car.ai.halt=false; o.car.ai.goTo(x,z); } o.left=undefined; o.lt=0; } else { const [a,b]=ranAlong(o.path,o.s),r=roadPath(a,b,x,z); if(r){ o.path=r; o.len=max(1,r.len); o.s=0; } } },
+  follow(x,z){ const o=this.o,here=o.st==='here'; if(here){ const p=o.ped,c=o.car; if(!c||!c.ai||c.dead||!p||p.down) return; o.again++; this.B=this.B.filter(q=>q!==p); p.gone=true; o.ped=null; c.rider=this.look; o.st='come'; o.age=o.run=o.slow=0; this.ride(); this.tell(`You’ve moved. ${o.who.name} is coming after you.`); }
+    o.to=[x,z]; o.fol=o.run||0; if(o.car){ if(o.car.ai){ o.car.ai.halt=false; o.car.ai.goTo(x,z); } o.left=undefined; o.lt=0; } else { const [a,b]=ranAlong(o.path,o.s),r=roadPath(a,b,x,z); if(r){ o.path=r; o.len=max(1,r.len); o.s=0; } } },
   ride(){ const c=this.o.car; this.mark({ent:c,x:c.x,z:c.z,y:c.gy,c:'ran',ico:'ran',beam:false,route:false,r:1}); },
-  dot(dt){ const o=this.o; o.s=min(o.len,o.s+RAN_V*dt); const [x,z]=ranAlong(o.path,o.s),d=len2(x-PL.x,z-PL.z); if(o.len-o.s>170&&d>150||o.len-o.s>250&&d>110) return; o.sp=(o.sp||0)-dt; o.try=(o.try||0)+dt; if(o.sp>0) return; o.sp=.4; const c=this.spawn(o.try>5); if(c){ o.car=c; o.lt=0; o.run=0; o.left=undefined; this.ride(); } else if(o.try>40) this.refund(`${o.who.name} couldn’t get through to you.`); },
+  dot(dt){ const o=this.o; o.s=min(o.len,o.s+RAN_V*dt); const [x,z]=ranAlong(o.path,o.s),d=len2(x-PL.x,z-PL.z); if(o.len-o.s>170&&d>150||o.len-o.s>250&&d>110) return; o.sp=(o.sp||0)-dt; o.try=(o.try||0)+dt; if(o.sp>0) return; o.sp=.4; const c=this.spawn(o.try>5); if(c){ o.car=c; o.lt=0; o.run=o.fol=o.slow=0; o.left=undefined; this.ride(); } else if(o.try>40) this.refund(`${o.who.name} couldn’t get through to you.`); },
   drive(dt,slept){ const o=this.o,c=o.car; o.run+=dt; if(c.gone||c.dead||c.burn||c.wetT>1||!c.ai){ this.refund(`${o.who.name} had an accident on the way. Your food is all over the road.`); return; }
     const S=c.ai.stop; if((o.lt=(o.lt||0)-dt)<0&&S){ o.lt=1.4; const r=roadPath(c.x,c.z,S.x,S.z); o.left=r?r.len:len2(S.x-c.x,S.z-c.z); o.way=r; }
     if(S&&(slept||o.run>75&&!inView(S.x,c.y,S.z,5)&&!inView(c.x,c.y,c.z,5))) RIDE.put(c,S);                      // stuck in the traffic somewhere out of sight, or you slept: there by now
-    if(c.ai.halt&&c.speed<1||o.run>25&&c.speed<1.2&&len2(c.x-o.to[0],c.z-o.to[1])<28&&(o.slow=(o.slow||0)+dt)>5) this.arrive(); else if(o.run>200) this.refund(`${o.who.name} is stuck and can’t get to you.`); },
+    if(c.ai.halt&&c.speed<1||o.run>25&&c.speed<1.2&&len2(c.x-o.to[0],c.z-o.to[1])<28&&(o.slow=(o.slow||0)+dt)>5) this.arrive(); else if(o.run>200&&o.run-(o.fol||0)>120) this.refund(`${o.who.name} is stuck and can’t get to you.`); },
   // off the scooter, box in hand, and a few steps your way
   arrive(){ const o=this.o,c=o.car; c.ai.halt=true; o.st='here'; o.age=0; c.rider=null; const q=c.toWorld(-(c.hx+.6),.1,0),p=o.ped=new Ped(q[0],q[2],this.look,{fixed:true,noCash:true,hp:90,fade:1,y:c.gy}); p.yaw=c.yaw-PI/2; p.poseFn=ranHold; this.B.push(p); o.at=[q[0],q[2]]; o.lt=0; this.mark({ent:p,x:p.x,z:p.z,y:p.y,c:'ran',ico:'ran',beam:true,route:false,r:1}); sfx.horn&&(c.horn=.3);
     this.tell(INT.on?`${o.who.name} is outside at the kerb with your food.`:`${o.who.name} is here. Walk up and take your food.`); },
@@ -110,7 +116,7 @@ const RAN={o:null,S:null,L:null,pg:'list',bk:null,B:[],nib:null,eatT:0,
     if(o.age>110) this.leave([p.x,p.z],`${o.who.name} waited, then left the bag on the pavement for you. It won’t stay there for ever.`); },
   leave(at,msg){ const o=this.o; this.free(); o.st='left'; o.age=0; o.at=at; const y=groundAt(at[0],at[1]).y; o.y=y; this.mark({x:at[0],z:at[1],y,c:'ran',ico:'ran',beam:true,route:false,r:.8}); this.tell(msg); },
   // the food is yours: into your bag, and the first of it into your hands if they are free and you could do with it
-  take(){ const o=this.o; if(!o||o.st!=='here'&&o.st!=='left'||PL.dead||PL.down) return; const B=this.book(),n=o.st==='here'?o.ped:null; B.due=0; B.n=(B.n||0)+1; B.bag=[...this.bag(),...o.L.map(i=>[i.n,i.hp,i.k,i.spice||0,i.smell||0,i.cool||0])].slice(0,12); sfx.pickup(); if(n) n.say(pick(['Eat while it’s hot!','Thank you, boss! Enjoy.','Enjoy your meal. Five stars, ya?'],R));
+  take(){ const o=this.o; if(!o||o.st!=='here'&&o.st!=='left'||PL.dead||PL.down) return; const B=this.book(),n=o.st==='here'?o.ped:null; B.due=0; B.n=(B.n||0)+1; B.bag=[...this.bag(),...o.L.map(i=>[i.n,i.hp,i.k,i.spice||0,i.smell||0,i.cool||0])]; sfx.pickup(); if(n) n.say(pick(['Eat while it’s hot!','Thank you, boss! Enjoy.','Enjoy your meal. Five stars, ya?'],R));
     this.free(); if(!n){ this.o=null; } else { o.st='done'; o.stars=0; o.tip=0; if(!PHONE.on) this.pg='track'; } this.eatT=40; if(PL.hp<96&&!PL.car&&this.hands()&&!LAW.heat) this.eat(0); else UI.toast(o.L.length>1?`${o.L.length} things in your bag. Eat when you like`:`${o.L[0].n} is in your bag. Eat when you like`); PHONE.dirty=true; SAVE.write(); },
   hands(){ return !FES.food&&!this.nib&&!FES.act&&!CRF.A&&!PL.dead&&!PL.down&&!PL.swim&&!PL.climb&&!GAME.hold; },
   // eat what is in the bag. In the open it is street food (FES.food); indoors, or sitting in a car, you just eat it where you are
@@ -120,7 +126,10 @@ const RAN={o:null,S:null,L:null,pg:'list',bk:null,B:[],nib:null,eatT:0,
   // E, in the street: your food when you are next to it, or the next thing out of the bag
   spot(){ const o=this.o; if(!o||PL.down) return null; const c=PL.car; if(c&&(c.speed>1.5||c.boat)) return null; const at=o.st==='here'&&o.ped?[o.ped.x,o.ped.z,o.ped.y]:o.st==='left'?[...o.at,o.y]:null; if(!at||len2(at[0]-PL.x,at[1]-PL.z)>(c?4.6:2.5)||abs(at[2]-PL.y)>2.5) return null; return {label:o.st==='here'?`Take your food from ${o.who.name}`:'Pick up your food',go:()=>this.take()}; },
   spot2(){ if(this.fin&&!this.fin.bad()) return {label:`Finish the shift · ${fmtMoney(this.fin.J.sum)}`,quiet:true,go:()=>{ this.fin.J.quit=true; }}; const b=this.bag()[0]; return b&&this.eatT>0&&!PL.car&&PL.hp<99.5&&this.hands()&&!STORY.cur&&!LAW.heat?{label:`Eat: ${b[0]}`,quiet:true,go:()=>this.eat(0)}:null; },
-  reset(){ const o=this.o; this.mark(null); if(o){ if(o.ped) o.ped.gone=true; if(o.car&&!o.car.gone) this.go(o.car); } for(const q of this.off) q.p.gone=true; Object.assign(this,{o:null,L:null,pg:'list',bk:null,B:[],off:[],nib:null,eatT:0,fin:null,wd:''}); } };
+  reset(){ const o=this.o; this.mark(null); ranG8.clear(); ranTold.c=null; ranTold.s=''; if(o){ if(o.ped) o.ped.gone=true; if(o.car&&!o.car.gone) this.go(o.car); } for(const q of this.off) q.p.gone=true; Object.assign(this,{o:null,L:null,pg:'list',bk:null,B:[],off:[],nib:null,eatT:0,fin:null,wd:''}); } };
+// what comes in with a save is looked over once: a bag, a list or a sum that is broken is dropped there, or this page would never open again
+{ const load=SAVE.load; SAVE.load=function(d){ load.call(this,d); const b=STAT.app&&STAT.app.food; if(!b||typeof b!=='object') return; const A=v=>Array.isArray(v)?v:[],T=v=>typeof v==='string'; if(b.bag!==undefined) b.bag=A(b.bag).filter(q=>Array.isArray(q)&&T(q[0])&&Number.isFinite(q[1])).slice(0,12);
+  if(b.last!==undefined) b.last=A(b.last).filter(q=>q&&T(q.s)).map(q=>({s:q.s,l:A(q.l).filter(k=>Array.isArray(k)&&T(k[0])&&k[1]>0)})).filter(q=>q.l.length).slice(0,5); for(const [k,m] of [['due',400],['nice',1],['n',1e6],['jobs',1e6],['made',1e9]]) if(b[k]!==undefined) b[k]=min(m,max(0,+b[k]||0)); }; }
 // nobody drives off on the rider's scooter: it isn't offered, and it says no
 const RAN_GUARD={board(){ UI.toast('That’s the rider’s scooter'); return true; }};
 { const f=PL.findCar; PL.findCar=function(){ const c=f.call(this); return c&&(c.fare===RAN_GUARD||c.ranOver)?null:c; }; }
@@ -130,7 +139,19 @@ function ranAlong(P,s){ for(let i=1;i<P.length;i++){ const l=len2(P[i][0]-P[i-1]
 // the box on every orange scooter (a friend sees it on yours too), the bag in somebody's hands, the bag on the pavement
 const RAN_RGB=lhex(RAN_PAINT);
 function ranDraw(){ for(const c of FLEET){ if(c.id!=='gannet'||c.dead||c.fade<.5||abs(c.pal[0]-RAN_RGB[0])+abs(c.pal[1]-RAN_RGB[1])+abs(c.pal[2]-RAN_RGB[2])>.03||len2(c.x-CAM.x,c.z-CAM.z)>110||!inView(c.x,c.gy+.9,c.z,1)) continue; const p=c.toWorld(0,.77,-.74),d=drawMesh(ranCaseMesh(),p[0],p[1],p[2],c.yaw,1,{rad:.6}); M4.trs(d.bones,p[0],p[1],p[2],c.yaw,-asin(clamp(c.fy,-1,1)),(c.leanA||0)+asin(clamp(c.ly,-1,1)),1); }
-  for(const p of RAN.B) if(!p.gone&&!p.down&&len2(p.x-CAM.x,p.z-CAM.z)<70) drawMesh(ranBagMesh(),p.x+sin(p.yaw)*.36,p.y+.84,p.z+cos(p.yaw)*.36,p.yaw,1,{noSh:true}); const o=RAN.o; if(o&&o.st==='left') drawMesh(ranBagMesh(),o.at[0],o.y,o.at[1],.7,1,{}); }
+  const hand=p=>drawMesh(ranBagMesh(),p.x+sin(p.yaw)*.36,p.y+.84,p.z+cos(p.yaw)*.36,p.yaw,1,{noSh:true}),put=(x,y,z)=>drawMesh(ranBagMesh(),x,y,z,.7,1,{}); for(const p of RAN.B) if(!p.gone&&!p.down&&len2(p.x-CAM.x,p.z-CAM.z)<70) hand(p); const o=RAN.o; if(o&&o.st==='left') put(o.at[0],o.y,o.at[1]);
+  for(const g of ranG8.values()) if(len2(g.x-CAM.x,g.z-CAM.z)<70){ if(g.w===2){ put(g.x,g.y,g.z); continue; } if(g.w===1) ranHold(g.P,g); else if(g.sp>.25) poseWalk(g.P,g.ph,g.sp); else poseIdle(g.P,GAME.t); drawPerson(g.look,g.x,g.y,g.z,g.yaw,g.P); if(g.w===1) hand(g); } }
+
+// ---- what your friends see of him. A scooter is described to them once, with its rider on it, and he is not one of the people of the street either: so when he gets off, stands
+// there with the box, walks back or leaves the bag, your game tells theirs. w: 1 at the kerb with the food, 2 the bag on the pavement, 3 on his way back to the scooter, 0 nothing; r: he is on it
+const ranTold={c:null,s:'',t:0}, ranG8=new Map();
+function ranTell(dt){ for(const [k,g] of ranG8){ const l=len2(g.tx-g.x,g.tz-g.z),v=g.w===2?0:min(3.2,l*4); g.sp=v; if(l>.02){ const q=l>8||g.w===2?1:min(1,v*dt/l); g.x+=(g.tx-g.x)*q; g.z+=(g.tz-g.z)*q; g.y=groundAt(g.x,g.z,g.ty+1).y; } g.ph+=dt*v*2.3; g.yaw=dampA(g.yaw,v>.4?atan2(g.tx-g.x,g.tz-g.z):g.ty2,8,dt); if((g.t-=dt)<0||NET.M[k]!==g.m||!NET.on) ranG8.delete(k); }
+  if(!NET.on||!NET.mates().length) return; const T=ranTold,o=RAN.o; if(o&&o.car) T.c=o.car; const c=T.c; T.t-=dt; if(c&&c.gone&&!(o&&o.st==='left')) T.c=null;
+  const b=RAN.off.find(q=>!q.p.gone&&!q.p.down&&!q.p.amb),p=o&&o.st==='here'?o.ped:b&&b.p,w=o&&o.st==='here'&&p&&!p.gone&&!p.down?1:b?3:o&&o.st==='left'?2:0; if(!c&&!w&&!T.w) return; const [x,z,y,a]=w===2?[...o.at,o.y,0]:w?[p.x,p.z,p.y,p.yaw]:[0,0,0,0],r=c&&!c.gone&&c.rider?1:0,s=`${w}${r}`;
+  if(s===T.s&&(!w||T.t>0||T.t>-1&&len2(x-T.x,z-T.z)<.25)) return; if(w&&s===T.s&&!NET.mates().some(m=>len2(m.x-x,m.z-z)<130)) return; Object.assign(T,{s,w,x,z,t:.25});
+  appPost('food',{w,r,x:round(x*100)/100,z:round(z*100)/100,y:round(y*100)/100,yw:round(a*100)/100,...(c&&!c.gone&&c.nid?{c:c.nid}:{}),...(RAN.look?{l:NET.packLook(RAN.look)}:{})}); }
+NET_APP.food=(mate,m)=>{ const w=m.w,c=NET.E.get(m.c),look=NET.openLook(m.l); if(c instanceof Car&&c.rem&&c.id==='gannet'&&!c.gone) c.rider=m.r?look:null; if(!(w===1||w===2||w===3)){ ranG8.delete(mate.slot); return; }
+  const [x,y,z]=[nNum(m.x,-1300,1300),nNum(m.y,-30,300),nNum(m.z,-2200,1300)],yw=nNum(m.yw,-10,10); let g=ranG8.get(mate.slot); if(!g||g.w!==w&&(g.w===2||w===2)) ranG8.set(mate.slot,g={x,y,z,yaw:yw,ph:0,sp:0,off:0,P:newPose()}); Object.assign(g,{m:mate,w,tx:x,ty:y,tz:z,ty2:yw,look,t:4}); };
 
 // ---- 'Ride for us': a shift with real shops and real doors. Your own wheels, or an orange scooter at the kerb. Paid by the street and the clock, less what you spill
 const RAN_HOMES=new Set(['flats','apartments','house','villa','guesthouse','pulhome']);
@@ -225,7 +246,7 @@ APP.food={name:'Rantang',bg:'linear-gradient(160deg,#f6a531,#dd6a14)',
       case 'pin': { const q=ranAt(RAN.sh); if(q){ sfx.click(); appPin(q.x,q.z,q.p.n); } break; }
       case 'place': if(no(RAN.place())){ sfx.pickup(); to('track'); } break;
       // the same again: into the basket, so you see today's price and can change it
-      case 'again': { const q=(RAN.book().last||[])[+v],p=q&&ranPlaces().find(k=>k.id===q.s); if(!p) break; RAN.bk={id:p.id,L:q.l.filter(([n,c])=>ranFind(p,n)&&c>0).map(([n,c])=>[n,min(6,c)])}; RAN.sh=p.id; to(RAN.count()?'cart':'shop'); break; }
+      case 'again': { const q=(RAN.book().last||[])[+v],p=q&&ranPlaces().find(k=>k.id===q.s); if(!p) break; let k=6-RAN.bag().length; const all=q.l.filter(([n,c])=>ranFind(p,n)&&c>0); if(k<1){ no(RAN.full()); break; } RAN.bk={id:p.id,L:all.map(([n,c])=>{ c=min(c,k); k-=c; return [n,c]; }).filter(l=>l[1])}; if(all.reduce((a,l)=>a+l[1],0)>RAN.count()) UI.toast(RAN.full()); RAN.sh=p.id; to(RAN.count()?'cart':'shop'); break; }
       case 'cancel': if(!o) break; if(o.st==='cook'){ RAN.refund('Order cancelled.'); to('list'); } else if(o.st!=='done'&&v==='sure'){ RAN.book().due=0; RAN.end(); SAVE.write(); UI.toast(o.st==='left'?'Order closed. The cat says thank you':'Order cancelled. The rider keeps the food'); to('list'); } break;
       case 'sure': case 'keep': if(o){ o.sure=a==='sure'; sfx.click(); PHONE.render(); } break;
       case 'call': if(o&&(o.st==='come'||o.st==='here')){ const w=o.who; PHONE.call({name:w.name,short:w.name,ini:w.name.split(' ').map(s=>s[0]).join(''),col:'#4d5b63',pitch:240,call:()=>o.st==='here'?['Hello? I’m here already, by the road, with the bag.']:[`Hello! I’m riding, on the speaker. About ${ranMins(RAN.eta())} minute${ranMins(RAN.eta())>1?'s':''}.`,'The food is hot, don’t worry!']}); } break;
@@ -234,7 +255,7 @@ APP.food={name:'Rantang',bg:'linear-gradient(160deg,#f6a531,#dd6a14)',
       case 'eat': no(RAN.eat(+v)); break;
       case 'work': ranWork(); break; case 'stop': if(RAN.fin&&!RAN.fin.bad()){ RAN.fin.J.quit=true; PHONE.close(); } break; } },
   badge(){ return RAN.o&&(RAN.o.st==='here'||RAN.o.st==='left')?1:0; }, widget(){ const J=RAN.fin&&RAN.fin.J; return RAN.o&&RAN.o.st!=='done'?{t:'Rantang',s:RAN.line()}:J?{t:'Rantang shift',s:`${J.n} delivered · ${fmtMoney(J.sum)}`}:null; },
-  tick(dt){ RAN.update(dt); if(!PHONE.on) return; if(PHONE.app==='food'){ if(RAN.pg==='track'&&(RAN.mt=(RAN.mt||0)-dt)<0){ RAN.mt=.1; ranMap(); } } else if(PHONE.app==='home'){ const w=this.widget(),s=w?w.s:''; if(s!==RAN.wd){ RAN.wd=s; PHONE.dirty=true; } } },
+  tick(dt){ RAN.update(dt); ranTell(dt); if(!PHONE.on) return; if(PHONE.app==='food'){ if(RAN.pg==='track'&&(RAN.mt=(RAN.mt||0)-dt)<0){ RAN.mt=.1; ranMap(); } } else if(PHONE.app==='home'){ const w=this.widget(),s=w?w.s:''; if(s!==RAN.wd){ RAN.wd=s; PHONE.dirty=true; } } },
   reset(){ RAN.reset(); },
   css:`#phone .food{--g:#dd6a14;--blue:#c2560a}
 #phone .food .btn{background:#cf5f0e}#phone .food .btn.ghost{background:#e9e6df}#phone .food .btn.red{background:#c8321f}

@@ -13,7 +13,7 @@ const MY_MENU=[
   {k:'noodles',n:'Fried Noodles',p:5,hp:40,d:'with egg, tofu and chilli'},
   {k:'tea',n:'Teh Tarik',p:2,hp:10,d:'and you sprint faster',drink:1,spice:30},
   {k:'coffee',n:'Black Coffee',p:1,hp:5,d:'and you sprint faster',drink:1,spice:40},
-  {k:'milo',n:'Iced Milo',p:2,hp:10,d:'chocolate malt on ice',drink:1},
+  {k:'milo',n:'Iced Malt',p:2,hp:10,d:'chocolate malt on ice',drink:1},
   {k:'lime',n:'Iced Lime',p:2,hp:8,d:'fresh lime juice on ice',drink:1}];
 const MY_MOST=4;                                                                    // things on one order
 // the people at work and eating, and your order. st, what the waiter is doing about it: '' nothing | call (your hand is up) | come |
