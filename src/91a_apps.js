@@ -12,6 +12,7 @@
 //     at()      a short string naming the page you are on ('list', 'item:3'): while it stays the same, a redraw keeps the scroll and the text being typed
 //     input(k,v,el)   something typed or slid in an <input data-k="…">. Don't redraw the input itself on every letter: fill the list below it instead
 //     after(v)  the screen is in the page (v is its element): draw canvases, fill lists
+//     size(v)   the phone has changed its shape (turned on its side) with the screen still there: draw the canvases again
 //     dark      true (or a function) for white letters in the status bar, on a dark screen
 //     live      redraw this many seconds apart while it is on the screen (nothing is touched when the HTML comes out the same)
 //     open()    you have just opened it from the home screen
