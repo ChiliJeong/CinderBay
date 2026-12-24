@@ -133,6 +133,9 @@ const EXP_TICK='<svg viewBox="0 0 24 24" aria-label="Visited" role="img"><circle
 // L: the places, by: the same by key, ven: which place a room belongs to; seen: the keys you have been to; q, f: the search and the chip; p: the page that is open
 const EXP_S={L:null,by:{},ven:{},outs:[],seen:null,q:'',f:'all',p:null,t:0};
 
+// a page opened from a list: the list is where you left it when you come back
+const expKeep=()=>{ const s=PHONE.$v&&PHONE.$v.querySelector('.scroll'); return s?s.scrollTop:0; }, expPut=(v,y)=>{ const s=v.querySelector('.scroll'); if(s) s.scrollTop=y; };
+
 // ---------------------------------------------------------------- Explore: hours
 // [[9,21]] from anything that can say whether it is open at an hour, asked every three minutes of the clock. null: always open
 function expSpan(f){ const N=480,on=[]; for(let i=0;i<N;i++){ let v=false; try{ v=!!f(i/20); }catch(_){ } on.push(v); } if(on.every(v=>v)) return null; const L=[]; for(let i=0;i<N;i++) if(on[i]&&!on[(i+N-1)%N]){ let j=i; while(on[j%N]) j++; L.push([i/20,j/20%24]); } return L; }
@@ -184,7 +187,7 @@ function expRows(){ const E=EXP_S,S=expSeen(),q=E.q.toLowerCase().trim(),f=E.f; 
   const G=new Map(),mix=q||f==='f'||f==='s'||f==='u',ev='Everyday places, the nearest one'; L.sort((a,b)=>(mix?0:!!a.B-!!b.B)||a.m-b.m); for(const p of L){ const A=!mix&&p.B?ev:p.A; if(!G.has(A)) G.set(A,[]); G.get(A).push(p); }
   return [...G].map(([A,P])=>`<div class="sec">${esc(A)}</div>${P.map(p=>appRow({act:'place',v:p.k,ico:expIco(p),col:EXP_COL[p.cat[0]],t:p.n,s:`${appKm(p.m)} · ${expSays(p)}`,r:S.has(p.k)?`<i class="x-t">${EXP_TICK}</i>`:''})).join('')}`).join(''); }
 const expBar=()=>{ const n=expCount(),N=expPlaces().length; return `<div class="x-p"><p><b>${n}</b> of ${N} places visited</p><div class="bar"><i style="width:${n/N*100}%"></i></div></div>`; };
-const expList=()=>`${appTop('Explore')}<div class="inp x-s"><i>${PIC.search}</i><input data-k="q" placeholder="Search places, food, things to do" autocomplete="off" maxlength="40" enterkeyhint="search" aria-label="Search places"></div>${appChips('chip',EXP_CH,EXP_S.f)}<div class="scroll">${expBar()}<div class="x-l">${expRows()}</div></div>`;
+const expList=()=>`${appTop('Explore')}<div class="inp x-s"><i>${PIC.search}</i><input data-k="q" placeholder="Search places, food, things to do" autocomplete="off" maxlength="40" enterkeyhint="search" aria-label="Search places"></div><div class="scroll">${appChips('chip',EXP_CH,EXP_S.f)}${expBar()}<div class="x-l">${expRows()}</div></div>`;
 function expPage(p){ expAim(p); const S=expSeen(),b=p.near,name=b?b.n:p.n,road=expStop(p.x,p.z),here=p.m<45,h=expSays(p),open=expOpen(p);
   const more=p.B&&p.B.length>1?[...p.B].filter(q=>q!==b).sort((u,v)=>expDist(u.x,u.z)-expDist(v.x,v.z)).slice(0,6):[];
   return `${appTop(p.n,{back:true,sub:p.in||p.A})}<div class="scroll"><div class="x-h"><canvas></canvas><i class="ai" style="--c:${EXP_COL[p.cat[0]]}">${expIco(p)}</i></div><div class="x-w">
@@ -206,19 +209,19 @@ APP.explore={name:'Explore',bg:'linear-gradient(160deg,#2fb39a,#12706a)',
   get live(){ const a=document.activeElement; return a&&a.dataset&&a.dataset.k==='q'?0:2; },
   view(){ const p=EXP_S.p&&expGet(EXP_S.p); return p?expPage(p):expList(); },
   at(){ return EXP_S.p?'p:'+EXP_S.p:'list:'+EXP_S.f; },
-  open(){ EXP_S.p=null; },
-  back(){ if(!EXP_S.p) return false; EXP_S.p=null; return true; },
-  after(v){ const i=v.querySelector('input'); if(i&&i.value!==EXP_S.q) i.value=EXP_S.q; const on=v.querySelector('.chips .on'); if(on) on.parentNode.scrollLeft=max(0,on.offsetLeft-on.parentNode.clientWidth/2+on.offsetWidth/2); const c=v.querySelector('.x-h canvas'),p=EXP_S.p&&expGet(EXP_S.p); if(c&&p) expMap(c,p.x,p.z); },
+  open(){ EXP_S.p=null; EXP_S.back=0; },
+  back(){ if(!EXP_S.p) return false; EXP_S.p=null; EXP_S.back=EXP_S.y; return true; },
+  after(v){ const i=v.querySelector('input'); if(i&&i.value!==EXP_S.q) i.value=EXP_S.q; const on=v.querySelector('.chips .on'); if(on) on.parentNode.scrollLeft=max(0,on.offsetLeft-on.parentNode.clientWidth/2+on.offsetWidth/2); const c=v.querySelector('.x-h canvas'),p=EXP_S.p&&expGet(EXP_S.p); if(c&&p) expMap(c,p.x,p.z); if(EXP_S.back&&!EXP_S.p) expPut(v,EXP_S.back); EXP_S.back=0; },
   input(k,v,el){ if(k!=='q') return; EXP_S.q=String(v).slice(0,40); const L=PHONE.$v.querySelector('.x-l'); if(L) L.innerHTML=expRows(); const s=PHONE.$v.querySelector('.scroll'); if(s) s.scrollTop=0; },
   act(a,v){ const p=EXP_S.p&&expGet(EXP_S.p);
     if(a==='chip'){ EXP_S.f=EXP_CH.some(c=>c[0]===v)?v:'all'; sfx.click(); }
-    else if(a==='place'){ if(!expGet(v)) return; EXP_S.p=v; sfx.click(); }
+    else if(a==='place'){ if(!expGet(v)) return; EXP_S.y=expKeep(); EXP_S.p=v; sfx.click(); }
     else if(a==='route'&&p){ expAim(p); appPin(p.x,p.z,p.near?p.near.n:p.n); }
     else if(a==='cab'&&p){ expAim(p); expCab(p.x,p.z,p.near?p.near.n:p.n); return; }
     else if(a==='branch'&&p&&p.B&&p.B[+v]) appPin(p.B[+v].x,p.B[+v].z,p.B[+v].n);
     PHONE.dirty=true; },
   tick(dt){ EXP_S.t-=dt; if(EXP_S.t<0){ EXP_S.t=.6; expWatch(); } },
-  reset(){ Object.assign(EXP_S,{seen:null,q:'',f:'all',p:null,t:1}); },
+  reset(){ Object.assign(EXP_S,{seen:null,q:'',f:'all',p:null,t:1,y:0,back:0}); },
   css:`#phone .explore .x-w{padding:4px 16px 18px;display:flex;flex-direction:column;gap:12px}#phone .explore .bar i{background:#17936f}#phone .explore .x-s i{width:22px;height:22px;color:#6b747a;margin-left:-6px}#phone .explore .x-s svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}#phone .explore .inp input{height:34px;min-width:0}
 #phone .explore .chips button{min-height:40px;border-color:#cfd6d2;color:#1d2327;border-radius:20px;padding:7px 15px}
 #phone .explore .x-p{margin:6px 14px 2px;padding:12px 16px 14px;background:#fff;border-radius:18px;box-shadow:0 1px 3px #0000000f}#phone .explore .x-p p{font-size:14.500px;color:#5d666c;margin-bottom:8px}#phone .explore .x-p b{color:#1d2327;font-size:20px}
@@ -350,10 +353,11 @@ APP.passport={name:'Passport',bg:'linear-gradient(160deg,#a8324a,#6b1d33)',
   view(){ const s=PAS_S.s&&PAS_ID[PAS_S.s]; return s?pasOne(s):PAS_S.p?pasPage(PAS_S.p):pasCover(); },
   at(){ return PAS_S.s?'s:'+PAS_S.s:PAS_S.p?'p:'+PAS_S.p:'cover'; },
   open(){ PAS_S.p=PAS_S.s=null; },
-  back(){ if(PAS_S.s){ PAS_S.s=null; return true; } if(PAS_S.p){ PAS_S.p=null; return true; } return false; },
+  after(v){ if(PAS_S.back&&!PAS_S.s) expPut(v,PAS_S.back); PAS_S.back=0; },
+  back(){ if(PAS_S.s){ PAS_S.s=null; PAS_S.back=PAS_S.y; return true; } if(PAS_S.p){ PAS_S.p=null; return true; } return false; },
   act(a,v){ const go=k=>{ const p=expGet(k); if(p){ expAim(p); appPin(p.x,p.z,p.near?p.near.n:p.n); } };
-    if(a==='page'&&(v==='quiet'||PAS_P.some(q=>q[0]===v))){ PAS_S.p=v; sfx.click(); } else if(a==='stamp'&&PAS_ID[v]){ PAS_S.s=v; sfx.click(); }
-    else if(a==='route'&&PAS_ID[v]) go(PAS_ID[v].at); else if(a==='to') go(v); else if(a==='see'&&expGet(v)){ sfx.click(); EXP_S.p=v; PHONE.go('explore'); return; } PHONE.dirty=true; },
+    if(a==='page'&&(v==='quiet'||PAS_P.some(q=>q[0]===v))){ PAS_S.p=v; sfx.click(); } else if(a==='stamp'&&PAS_ID[v]){ PAS_S.y=expKeep(); PAS_S.s=v; sfx.click(); }
+    else if(a==='route'&&PAS_ID[v]) go(PAS_ID[v].at); else if(a==='to') go(v); else if(a==='see'&&expGet(v)){ sfx.click(); EXP_S.p=v; EXP_S.y=0; PHONE.go('explore'); return; } PHONE.dirty=true; },
   did(id){ const L=PAS_BY[id]; if(L) for(const s of L) pasStamp(s,GAME.day); },
   tick(dt){ if(GAME.state!=='play'||PL.dead||!PL.look) return; if(!PAS_S.ok) pasSync(); PAS_S.t-=dt; if(PAS_S.t<0){ PAS_S.t=1.5; if(!STORY.cur&&pasPay()) PAS_S.t=5; } },
   reset(){ Object.assign(PAS_S,{p:null,s:null,ok:false,t:4}); },
