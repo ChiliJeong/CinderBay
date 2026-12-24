@@ -21,7 +21,7 @@ const skyGap=(a,b)=>((b-a)%24+24)%24;
 function skyClock(dt){ if(GAME.state==='title'||GAME.state==='boot'){ skyAt=null; return; }
   if(!skyHost()){ skyAt=null; skyNew=false; const f=skyF; if(f){ f.t-=dt; while(f.t<0&&f.q.length) f.t+=f.q.shift()[3]; if(f.t<0) skyF=null; } return; }
   if(skyNew){ skyNew=false; skyLoad(); }
-  const h=NET.on&&NET.hr!==undefined?NET.hr:GAME.hour; if(skyAt!==null){ const d=skyGap(skyAt,h); if(d>.05&&d<23.9) skyCatch(d*40); } skyAt=h; }
+  const h=NET.on&&NET.hr!==undefined?NET.hr:GAME.hour; if(skyAt!==null){ const d=skyGap(skyAt,h); if(NET.on&&d>12&&d<23.9) return; /* already run on while the host's window was hidden (skyPack), and the clock is about to follow */ if(d>.05&&d<23.9) skyCatch(d*40); } skyAt=h; }
 // ---- in the save: the weather as it is, the hour it was that, and the list
 function skyKeep(){ const B=appBook('weather'); if(!skyHost()){ delete B.w; delete B.q; return; } if(skyAt===null) return; const W=WX; skyFill(SKY_AHEAD); B.w=[skyAt,W.cloud,W.rain,W.wet,W.fog,W.tCloud,W.tRain,W.tFog,W.timer].map(v=>round(v*1e3)/1e3); B.q=skyQ.flat(); }
 function skyRead(q){ const L=[]; if(Array.isArray(q)) for(let i=0;i+3<q.length&&L.length<14;i+=4) L.push([nNum(q[i],0,1,.4),nNum(q[i+1],0,1),nNum(q[i+2],0,1),nNum(q[i+3],60,420,200)]); return L; }
@@ -110,7 +110,7 @@ function skyPic(){ const S=SKY,h=GAME.hour,el=(h-SKY_UP)/(SKY_DOWN-SKY_UP),day=e
 // the next 24 hours, an hour at a time, with the sun coming up and going down in its place
 function skyHours(){ const P=skyAhead(),h=GAME.hour,cell=(t,i,b,x='')=>`<div class="hr${x}"><small>${t}</small>${skyIco(i)}<b>${b}</b></div>`; let s=cell('Now',skyKind(skyNow()),skyTemp(h,WX.rain)+'°',' on'); if(!P) return s;
   const sun=[[SKY_UP,'up','Sunrise'],[SKY_DOWN,'down','Sunset']].map(q=>[skyGap(h,q[0]),...q]); for(let n=1;n<=23;n++){ const a=floor(h)+n-h; for(const q of sun) if(q[0]>=a-1&&q[0]<a&&q[0]>0) s+=cell(appClock(q[1]),q[2],q[3],' sn'); const L=P.slice(round(a/SKY_DT),round((a+1)/SKY_DT)); if(!L.length) break; const part=f=>L.filter(f).length/L.length,H=(floor(h)+n)%24,r=part(q=>q[1]>.2)>=.25,w=r?'Rain':part(q=>q[2]>.5)>=.5?'Fog':part(q=>q[0]>.62)>=.5?'Cloudy':skyDark(H+.5)>.5?'Clear night':'Sunny'; s+=cell(String(H).padStart(2,'0'),skyKind(w),skyTemp(H+.5,r?1:0)+'°'); } return s; }
-function skyCurve(){ const w=320,X=h=>round(h/24*w*10)/10,Y=h=>round((62-24*skyTide(GAME.day,h))*10)/10,h=round(GAME.hour*8)/8; let d=''; for(let i=0;i<=48;i++) d+=(i?'L':'M')+X(i/2)+' '+Y(i/2);
+function skyCurve(){ const w=320,X=h=>round(h/24*w*10)/10,Y=h=>round((54-22*skyTide(GAME.day,h))*10)/10,h=round(GAME.hour*8)/8; let d=''; for(let i=0;i<=48;i++) d+=(i?'L':'M')+X(i/2)+' '+Y(i/2);
   const L=skyTurns(0,24).map(([t,hi])=>`<circle cx="${X(t)}" cy="${Y(t)}" r="3" fill="#1f6fd0"/><text x="${clamp(X(t),19,w-19)}" y="${Y(t)+(hi?-9:20)}">${appClock(t)}</text>`).join('');
   return `<svg class="td" viewBox="0 0 320 124" role="img" aria-label="The tide today"><path d="${d}L320 108L0 108z" fill="#2f7cf6" opacity=".16"/><path d="${d}" fill="none" stroke="#2f7cf6" stroke-width="2.5"/>${L}<path d="M${X(h)} ${Y(h)}V108" stroke="#e5483b" stroke-width="1.5" stroke-dasharray="3 3"/><circle cx="${X(h)}" cy="${Y(h)}" r="5.5" fill="#e5483b" stroke="#fff" stroke-width="2"/>${[0,6,12,18].map(q=>`<text class="ax" x="${clamp(X(q),12,300)}" y="121">${String(q).padStart(2,'0')}</text>`).join('')}</svg>`; }
 function skyTideSay(){ const h=GAME.hour,[t,hi]=skyTurns(h,h+13)[0],p=round((1-skyBite())*100); return `${hi?'Coming in':'Going out'}. ${hi?'High':'Low'} water at ${appClock(t)}. Fish and crabs bite ${abs(p)<4?'as quickly as usual':p>0?`about ${p}% sooner than usual`:`about ${-p}% slower than usual`} right now.`; }
@@ -205,7 +205,7 @@ APP.music={name:'Music',bg:'linear-gradient(160deg,#f2637e,#c22a62)',
     else if(a==='fav'){ const n=+v,B=musBook(); if(!ST[n]) return; sfx.click(); B.st=musAt(); if(B.fav===n) delete B.fav; else B.fav=n; PHONE.dirty=true; } },
   input(k,v,e){ if(k!=='vol') return; musBook().vol=clamp(round(+v)||0,0,100); mus.slid=GAME.t; this.fill(e); },
   fill(e){ e.style.setProperty('--v',musVol()+'%'); }, after(v){ const e=v.querySelector('input[data-k=vol]'); if(e){ e.value=musVol(); this.fill(e); } },
-  widget(){ if(!mus.on) return null; const h=musHold(),q=musSong(),s=ST[musAt()]; return h?{t:s.name,s:h==='car'?'Waits until you get out':h==='call'?'Waits for your call':'Waits until you lose the cops'}:{t:q?q.name:s.name,s:q?`${s.by} · ${s.name}`:s.tag}; },
+  widget(){ if(!mus.on) return null; const h=musHold(),q=musSong(),s=ST[musAt()]; return h?{t:s.name,s:h==='car'?'Waits until you get out':h==='call'?'Waits for your call':'Waits until you lose the cops'}:{t:q?q.name:s.name,s:q?s.name:s.tag}; },
   tick(dt){ if(!mus.on&&!PHONE.on) return; if(mus.on&&(PL.dead||ENDING.k)){ mus.on=false; PHONE.dirty=true; }
     const s=musOn(); if(s&&RADIO.cur===s&&RADIO.song) mus.k={s,song:RADIO.song,i:RADIO.i,rng:RADIO.rng};
     mus.ear*=exp(-dt*.9); mus.d=approach(mus.d,s&&musLive()?.3:1,dt*.5);
