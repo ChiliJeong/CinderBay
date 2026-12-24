@@ -102,7 +102,7 @@ const CONTACTS=[
   re:{hi:['Hello boss! Table for one?'],thanks:['Thank you boss, come again!'],where:[()=>{ pinTo('mamak'); return 'Near the twin towers, boss. Pinned it for you.'; }],food:['Open all night, boss! Come and sit, the waiter will take your order.'],
    any:['Boss, we don’t take orders by text. Come and sit!','Open all night, boss! Come.']},
   idle:['Tonight special: teh tarik, pulled extra long. Come, boss!'],
-  call:()=>['Bright Star, hello!','Take-away? No delivery, boss, sorry. Come and sit, we cook fresh.']},
+  call:()=>['Bright Star, hello!','Take-away? Order on Rantang, boss, a rider brings it. Or come and sit, we cook fresh.']},
  {id:'greb',name:'Greb',short:'Greb',sub:'Rides',num:'4732',col:GREB.css,ini:'leaf',bot:true,
   log:[['in','Welcome to Greb! Book a green car to anywhere on the island in the Greb app.']],
   quick:['Help','Thanks'],
