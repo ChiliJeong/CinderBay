@@ -209,7 +209,7 @@ h1 span{display:block}h1 span+span{margin-left:.62em;color:var(--sulfur)}
 #pbadge kbd{font-size:.72em;box-shadow:none;padding:.15em .35em}.touch #pbadge kbd{display:none}
 #pbadge.ride{background:#14a44fe6}
 .touch #pbadge{left:calc(var(--pad) + 86px);bottom:auto;top:calc(var(--pad) + var(--vit) - .2em)}
-#pnote{position:absolute;left:50%;top:var(--pad);width:min(24em,86vw);transform:translate(-50%,-160%);transition:transform .4s cubic-bezier(.2,.9,.25,1);display:flex;gap:.6em;align-items:center;padding:.55em .8em .6em .6em;background:#f4f5f2f2;color:#1d2327;border-radius:1.1em;box-shadow:0 8px 24px #0007;font:500 .86em/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-shadow:none}
+#pnote{position:absolute;left:50%;top:var(--pad);width:min(24em,86vw);transform:translate(-50%,calc(-160% - 1.5em));transition:transform .4s cubic-bezier(.2,.9,.25,1);display:flex;gap:.6em;align-items:center;padding:.55em .8em .6em .6em;background:#f4f5f2f2;color:#1d2327;border-radius:1.1em;box-shadow:0 8px 24px #0007;font:500 .86em/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-shadow:none}
 #pnote.on{transform:translate(-50%,0)}#pnote .av{width:2.4em;height:2.4em;font-size:1em}#pnote b{display:block;font-weight:700}#pnote span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 
 #phone{position:fixed;inset:0;font:500 15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:#1d2327;--g:#14a44f;--blue:#2f7cf6}
@@ -247,6 +247,8 @@ h1 span{display:block}h1 span+span{margin-left:.62em;color:var(--sulfur)}
 #phone #feed{left:0;right:0;top:auto;bottom:34px;max-width:none;align-items:center;gap:6px;padding:0 16px;z-index:10;pointer-events:none}
 #phone .toast{background:#1d2327f0;color:#fff;border-radius:14px;padding:10px 16px;font-size:14.5px;line-height:1.3;text-align:center;box-shadow:0 6px 18px #0004;animation-name:tup}
 @keyframes tup{from{opacity:0;transform:translateY(12px)}}
+/* not over what you are using at the bottom of the screen: tabs, the order button, the field you type in, the button that ends a call */
+#phone .view:has(.tabs,.tb2) ~ #feed{bottom:96px}#phone .view:has(.foot > *) ~ #feed{bottom:106px}#phone .view:has(.msgs) ~ #feed{bottom:142px}#phone .view:has(.call) ~ #feed{bottom:158px}
 #phone #pnote{top:44px;width:calc(100% - 20px);transform:translate(-50%,calc(-100% - 60px));z-index:10;font-size:14px;cursor:pointer;background:#fffffffa}#phone #pnote.on{transform:translate(-50%,0)}
 
 /* home screen */
@@ -267,7 +269,7 @@ h1 span{display:block}h1 span+span{margin-left:.62em;color:var(--sulfur)}
 #phone .app{white-space:nowrap}
 /* with something going on (a ride, an order, music) the clock makes room, so that every app stays in sight */
 #phone .home.w1 .grid,#phone .home.w2 .grid{row-gap:12px}#phone .home.w1 .wid .tm{font-size:36px}#phone .home.w1,#phone .home.w2{gap:18px}#phone .home.w1 .wid:first-child{padding:10px 18px}
-#phone .home.w2 .wid:first-child{display:flex;align-items:baseline;gap:12px;padding:8px 18px}#phone .home.w2 .wid .tm{font-size:28px}
+#phone .home.w2{gap:14px}#phone .home.w2 .grid{row-gap:8px}#phone .home.w2 .pages{margin:-6px 0;padding-block:6px}#phone .home.w2 .wid.line{margin-top:-6px;padding-block:8px}#phone .home.w2 .wid:first-child{display:flex;align-items:baseline;gap:12px;padding:8px 18px}#phone .home.w2 .wid .tm{font-size:28px}
 @media(max-height:620px){#phone.full .home{padding:44px 0 0}#phone.full .hs{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:6px 20px 44px;-webkit-mask-image:linear-gradient(#0000,#000 6px);mask-image:linear-gradient(#0000,#000 6px)}#phone.full .hs::-webkit-scrollbar{display:none}#phone.full .home .pages{flex:none;overflow:visible;margin:0}#phone.full .home .dock{margin-top:0}#phone.full .wid .tm{font-size:28px}#phone.full .wid{padding:8px 16px;border-radius:18px}#phone.full .wid.line{margin-top:0}#phone.full .home[class*=" w"] .wid:first-child{display:flex;align-items:baseline;gap:12px;padding:6px 16px}#phone.full .home[class*=" w"] .wid .tm{font-size:22px}}
 /* what the added apps share (91a_apps.js) */
 #phone .ap{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
@@ -320,8 +322,10 @@ h1 span{display:block}h1 span+span{margin-left:.62em;color:var(--sulfur)}
 #phone .call h3{font:600 30px/1.15 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 #phone .call p{opacity:.75;margin-top:6px;font-size:17px;font-variant-numeric:tabular-nums}
 #phone .call .say{margin-top:26px;font-size:16px;line-height:1.4;opacity:.95;min-height:4.2em;text-wrap:balance}
-#phone .hang{width:76px;height:76px;border-radius:50%;background:#ff3b30;color:#fff;display:grid;place-items:center;margin-top:auto}
+#phone .hang{flex:none;width:76px;height:76px;border-radius:50%;background:#ff3b30;color:#fff;display:grid;place-items:center;margin-top:auto}
 #phone .hang svg{transform:rotate(135deg)}
+/* a phone on its side: the whole call in view, the red button too */
+@media(max-height:620px){#phone.full .call{padding:52px 24px 40px}#phone.full .call .av{width:60px;height:60px;font-size:22px;margin-bottom:6px}#phone.full .call h3{font-size:22px}#phone.full .call p{margin-top:2px;font-size:15px}#phone.full .call .say{margin-top:8px;min-height:2.8em}#phone.full .hang{width:60px;height:60px}#phone.full .view:has(.call) ~ #feed{bottom:112px}#phone.full .view:has(.food .tabs) ~ #feed{bottom:78px}}
 
 /* Shoal, the photo feed */
 #phone .sh-top{flex:none;display:flex;align-items:center;gap:8px;padding:0 12px 8px 16px;border-bottom:1px solid #0000001a}

@@ -245,8 +245,8 @@ const PHONE={on:false,app:'home',dirty:true,held:false,calm:0,th:{},told:{},cloc
     this.$v.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(!b||!this.$v.contains(b)) return; if(b.getAttribute('aria-disabled')==='true') return; this.act(b.dataset.act,b.dataset.v,b,e); });
     // a finger on the screen, or a list still gliding: the screen is not rebuilt under it (update), or the list would stop dead and the tap would miss what it was meant for
     const V=this.$v,up=()=>{ if(this.held){ this.held=false; this.calm=.2; } },left=e=>{ if(![...e.touches].some(t=>V.contains(t.target))) up(); };
-    V.addEventListener('touchstart',()=>{ this.held=true; },{passive:true}); V.addEventListener('touchend',left); V.addEventListener('touchcancel',left);
-    V.addEventListener('pointerdown',e=>{ if(e.pointerType!=='touch') this.held=true; }); for(const k of ['pointerup','pointercancel']) addEventListener(k,e=>{ if(e.pointerType!=='touch') up(); }); addEventListener('blur',up);
+    V.addEventListener('touchstart',e=>{ this.held=true; for(const k of ['touchend','touchcancel']) e.target.addEventListener(k,left); /* asked of what was touched, not of the screen: when a photo or a list has come in its place meanwhile, its last word would never get here */ },{passive:true});
+    V.addEventListener('pointerdown',e=>{ if(e.pointerType!=='touch'&&!e.button) this.held=true; }); for(const k of ['pointerup','pointercancel']) addEventListener(k,e=>{ if(e.pointerType!=='touch') up(); }); addEventListener('blur',up);
     V.addEventListener('scroll',()=>{ this.calm=.2; },true);
     // a field you type in keeps every key. A slider only needs the ones that move it: the rest (T, M, Backspace) work as they do on any screen
     this.$v.addEventListener('keydown',e=>{ if(e.target.tagName!=='INPUT') return; if(e.target.type==='range'){ if(/^(Arrow|Home|End|Page|Tab)/.test(e.key)) e.stopPropagation(); return; } if(e.key==='Enter'){ e.preventDefault(); const s=this.$v.querySelector('[data-enter]'); if(s) s.click(); } else if(e.key==='Escape'){ e.preventDefault(); this.close(); } e.stopPropagation(); });
