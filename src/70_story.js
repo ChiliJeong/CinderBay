@@ -106,7 +106,7 @@ const SAVE={key:'cinder-bay-1',mem:null,mem2:null,
   // playing with friends has a save of its own, so nothing that happens there touches the solo game
   use(mp){ const k=mp?'cinder-bay-mp-1':'cinder-bay-1'; if(k===this.key) return; const m=this.mem; this.key=k; this.mem=this.mem2; this.mem2=m; },
   solo(){ const mp=this.key!=='cinder-bay-1'; this.use(false); const s=this.read(); this.use(mp); return s; },
-  read(){ let s=null; try{ s=JSON.parse(localStorage.getItem(this.key)||'null'); }catch(_){ } s=s||this.mem; return s&&s.v===1?s:null; },
+  read(){ let s=null; try{ s=JSON.parse(localStorage.getItem(this.key)||'null'); }catch(_){ } s=s||this.mem&&JSON.parse(JSON.stringify(this.mem)); /* a copy: what is loaded is changed as you play */ return s&&s.v===1?s:null; },
   data(){ const b=(PL.pass?null:PL.car)||PL.ride,c=b&&!b.boat&&!b.gone&&!b.dead&&!b.burn&&(b===PL.car||len2(b.x-PL.x,b.z-PL.z)<90)?b:null,w=PL.seat&&PL.seat.back||[PL.x,PL.z]; /* seated: where you would stand up. On the ferry that is the landing she is making for, not the open sea */ return {v:1,done:STORY.done,got:STORY.got,wish:STORY.wish,best:STORY.best,cash:round(PL.cash),hp:round(PL.hp),own:PL.own,mag:PL.mag,ammo:PL.ammo,wep:PL.wep,outfit:PL.outfit,hour:GAME.hour,day:GAME.day,x:PL.car?PL.car.x:INT.on?INT.out()[0]:w[0],z:PL.car?PL.car.z:INT.on?INT.out()[1]:w[1],yaw:INT.on?INT.door.yaw:PL.yaw,ride:c?[c.id,[...c.paint],c.boost||0,c.tough?1:0,round(c.hp/c.hp0*100)/100]:null,stat:STAT}; },
   // the save you play with friends belongs to the tab that opened it last (its name, NTAB, is in the save). An older tab that is still open must not write over it:
   // money it has sent, or that has come since, would be there twice or gone
