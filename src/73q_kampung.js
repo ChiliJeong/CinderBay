@@ -289,6 +289,7 @@ Object.assign(FURN,{
   // a thin mattress on the floor, with its pillow
   kam_tilam:{w:.8,d:1.85,h:.1,lie:true,col:false,seats:[[0,-.15,0,.1]],build(m,o){ const C_=fc(o.col||0x6a8a9a); m.box(0,0,0,.4,.08,.92,fc(0xe9e2d0)); m.box(0,.08,.25,.41,.02,.66,C_); for(let i=0;i<5;i++) m.box(0,.1,-.3+i*.27,.41,.003,.04,fc(mulc(C_.c,1.4)),0,16); m.box(0,.08,-.72,.27,.09,.15,FM.white); }},
 });
+const kamCookH=[[7,20]];
 function kamDotZ(m,x,y,z,r,mt){ m.q([x-r,y,z],[x,y-r,z],[x+r,y,z],[x,y+r,z],mt); }
 
 // ---- the four cloths in the chest, spread on the rail one at a time. Each is drawn motif by motif, 1.3 m wide and 1.45 long
@@ -342,7 +343,7 @@ VEN.kampung={name:'The Kampung House',ex:.86,hours:VL.open(6,22),floorName:()=>'
     for(const [i,k] of [0xb8321f,0xf3eee2,0x1c1a1c].entries()){ const y=2.52-i*.115; m.cyl(1.83,y,2.9,.125,.12,.1,8,C(k),false); m.box(1.955,y-.13,2.86+i*.04,.006,.16,.028,C(k),.1*(i-1),63); m.box(1.79+i*.04,y-.13,3.022,.028,.16,.006,C(k),.1*(i-1),63); } });
   for(const [x,z] of [[0,4.1],[1.3,1.15],[-3.0,.6],[-1.9,-2.9]]) c.put('kam_lamp',x,z,0,{y:2.56,off:!up});
   // ---- who is home. School till one, the boat till five; the aunt comes over in the day
-  const cook=h>=7&&h<20,alya=up&&!(h>=7.4&&h<13.4),long=h>=9&&h<17.5,pak=up&&(h<8||h>=17);
+  const cook=fesHours(h,kamCookH),alya=up&&!(h>=7.4&&h<13.4),long=h>=9&&h<17.5,pak=up&&(h<8||h>=17);
   const P_=(id,role,look,x,z,yaw,on,lines,o={})=>{ who.push(id); return c.npc({id,role,look:PEDLOOK[look],x,z,yaw,pose:'lie',h:.02,on,lines,label:o.label||`Talk to ${role}`,poseFn:kamSitP(o),...o.n}); };
   if(up){ P_('nenek','Nenek','kam_nenek',bx+.36,bz-.72,0,[{lap:0x5a2a3c},'specs'],KAM_SAY.nenek,{side:1}); if(alya) P_('alya','Alya','kam_alya',bx-.42,bz-.68,.12,[],KAM_SAY.alya);
     if(cook) P_('mak','Puan Rohana','kam_mak',-2.2,-3.5,0,[{tudung:0xc99a2e,trim:0xa87a1e},{lap:0x2a5f66}],KAM_SAY.mak,{side:1,hands(P,t,p){ const k=st.pound?0:p.kamP||0; P.tx=.3; P.ra=st.pound?-.8:lerp(-1.25,-.72,k); P.rf=st.pound?-1.0+.35*(st.tap||0):lerp(-1.1,-.75,k); P.ras=-.12; P.la=-.75; P.lf=-.5; P.hx=.3; P.hyw=0; }}); else P_('mak','Puan Rohana','kam_mak',1.3,.42,0,[{tudung:0xc99a2e,trim:0xa87a1e},{lap:0x2a5f66}],KAM_SAY.mak,{side:1});

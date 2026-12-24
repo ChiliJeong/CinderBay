@@ -538,7 +538,8 @@ function hwkSpiceGame(c,it){ const wall=()=>({title:'The spice wall',sub:'Ten ja
   VL.on(c,it,'The spice wall',{act:()=>UI.menu(wall),r:1.3}); }
 
 // ---- upstairs: Grandmother is eighty, and there are not enough garlands
-function hwkUpstairs(c){ const h=c.hour,X=c.x1,H=c.H,party=h>=11&&h<15||h>=18&&h<22,here=h>=8&&h<22; c.F.row=1; c.ext={front:true,back:false,left:false,right:false};
+const hwkFlowerH=[[8,22]];
+function hwkUpstairs(c){ const h=c.hour,X=c.x1,H=c.H,party=h>=11&&h<15||h>=18&&h<22,here=fesHours(h,hwkFlowerH); c.F.row=1; c.ext={front:true,back:false,left:false,right:false};
   const r=c.room(c.x0,c.z0,X,c.z1,{name:'The function room',floor:{c:hex(0x9a5a34),m:'FLOOR',p:4,a:.3},wall:{c:hex(0xe3b7a0)},light:{kind:'globe',col:'warm',k:here?1.35:.2,n:[2,3]}}); const S=hwkStaff(c,[]),st=S.st;
   const sw=c.put('hwk_oonjal',-2.0,c.z0+.95,0),ft=c.put('hwk_flowers',-4.55,1.6,PI/2),T=[]; for(const z of [-.4,2.0,4.5]) T.push(c.put('hwk_long',2.6,z,0)); T.push(c.put('hwk_long',-1.6,4.9,0)); c.put('hwk_kuthu',-3.6,c.z0+.7,0,{on:here}); c.put('hwk_kuthu',-.4,c.z0+.7,0,{on:here}); const cake=c.put('hwk_cake',1.3,c.z0+.6,0,{});
   c.build(m=>{ // a cloth and a name over the swing; marigold ropes to the middle of the ceiling; leaves laid along two tables
