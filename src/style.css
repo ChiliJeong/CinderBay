@@ -235,13 +235,19 @@ h1 span{display:block}h1 span+span{margin-left:.62em;color:var(--sulfur)}
 .av svg{width:62%;height:62%;fill:#fff}
 #phone .top{flex:none;display:flex;align-items:center;gap:10px;padding:4px 14px 10px;min-height:52px}
 #phone .top h2{font:800 28px/1.1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.02em;flex:1}
-#phone .top .nm{flex:1;min-width:0}#phone .top .nm b{display:block;font-size:16px;line-height:1.2}#phone .top .nm small{color:#6b747a;font-size:12.5px}
+#phone .top .nm{flex:1;min-width:0}#phone .top .nm b{display:block;font-size:16px;line-height:1.2}#phone .top .nm small{color:#626b71;font-size:13px}
 #phone .back{width:42px;height:42px;margin:-4px 0 -4px -6px;display:grid;place-items:center;border-radius:50%;color:var(--blue);flex:none}
 #phone .back svg,#phone .ico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #phone .ico{width:38px;height:38px;display:grid;place-items:center;border-radius:50%;color:var(--blue);flex:none}
 #phone .btn{display:block;width:100%;padding:13px 16px;border-radius:14px;background:var(--blue);color:#fff;font-weight:700;font-size:16px;text-align:center}
-#phone .btn.g{background:var(--g)}#phone .btn.ghost{background:#e4e7e4;color:#1d2327}#phone .btn.red{background:#e5483b}
+#phone .btn.g{background:#0d7f3d}#phone .btn.ghost{background:#e4e7e4;color:#1d2327}#phone .btn.red{background:#e5483b}
 #phone .btn[aria-disabled=true]{opacity:.45;cursor:default}
+
+/* the game's messages while the phone is up (PHONE.lines) */
+#phone #feed{left:0;right:0;top:auto;bottom:34px;max-width:none;align-items:center;gap:6px;padding:0 16px;z-index:10;pointer-events:none}
+#phone .toast{background:#1d2327f0;color:#fff;border-radius:14px;padding:10px 16px;font-size:14.5px;line-height:1.3;text-align:center;box-shadow:0 6px 18px #0004;animation-name:tup}
+@keyframes tup{from{opacity:0;transform:translateY(12px)}}
+#phone #pnote{top:44px;width:calc(100% - 20px);transform:translate(-50%,calc(-100% - 60px));z-index:10;font-size:14px;cursor:pointer;background:#fffffffa}#phone #pnote.on{transform:translate(-50%,0)}
 
 /* home screen */
 #phone .home{position:absolute;inset:-44px 0 -28px;padding:58px 20px 44px;background:var(--wall,radial-gradient(120% 70% at 50% 108%,#ff8a4c 0,#e2471f 22%,#6d2c4f 46%,#1c3f42 72%,#10262a 100%));display:flex;flex-direction:column;gap:22px;color:#fff}
@@ -250,7 +256,7 @@ h1 span{display:block}h1 span+span{margin-left:.62em;color:var(--sulfur)}
 #phone .wid .tm{font:800 58px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.03em}
 #phone .wid p{font-weight:600;opacity:.9;margin-top:4px}
 #phone .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 8px}
-#phone .app{display:grid;justify-items:center;gap:6px;font-size:12.5px;font-weight:500;color:#fff;position:relative}
+#phone .app{display:grid;justify-items:center;gap:6px;font-size:13px;font-weight:500;color:#fff;position:relative}
 #phone .app i{width:62px;height:62px;border-radius:16px;display:grid;place-items:center;box-shadow:0 3px 10px #0004}
 #phone .app i svg{width:36px;height:36px}
 #phone .app em{position:absolute;right:2px;top:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#ff3b30;font:700 13px/22px system-ui,sans-serif;text-align:center;font-style:normal}
@@ -277,7 +283,7 @@ h1 span{display:block}h1 span+span{margin-left:.62em;color:var(--sulfur)}
 #phone .rowl{display:flex;align-items:center;gap:12px;padding:10px 16px;width:100%;text-align:left}
 #phone .rowl:active,#phone .rowl:hover{background:#0000000a}
 #phone .rowl .tx{flex:1;min-width:0;border-bottom:1px solid #0000;}
-#phone .rowl .tx b{display:flex;justify-content:space-between;gap:8px;font-size:16px}#phone .rowl .tx b small{font-weight:500;color:#8a9298;font-size:13px}
+#phone .rowl .tx b{display:flex;justify-content:space-between;gap:8px;font-size:16px}#phone .rowl .tx b small{font-weight:500;color:#626b71;font-size:13px}
 #phone .rowl .tx span{display:block;color:#6b747a;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #phone .rowl .dot{width:10px;height:10px;border-radius:50%;background:var(--blue);flex:none}
 #phone .msgs{padding:8px 12px 10px;display:flex;flex-direction:column;gap:4px}

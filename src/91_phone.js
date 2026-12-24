@@ -165,7 +165,7 @@ function grebAd(){ const c=$h('canvas'); c.width=c.height=540; const g=c.getCont
 // ---- Greb: where it goes, what it costs, and the driver
 const FDEST=[['home','The Low Door','Home'],['mall','Twin Towers Mall and sky bridge'],['lake','Twin Towers lake park',()=>MY.lake&&[MY.lake.x,MY.lake.z]],
   ['lane','Lantern Street',()=>MY.lane&&[MY.lane.mx,MY.lane.mz]],['mamak','Bright Star Mamak'],['plaza','Kettle Square'],['vane','Vane Tower'],['clinic','St. Elmo Hospital'],['clinic2','St. Elmo Hospital'],
-  ['wardens','Police Department'],['hotel','Hotel Maremoto'],['church','The Sixth Bell'],['park','Cooper Green'],['market','The Night Market'],['beach','The beach'],['ferry','Ferry terminal'],['noodle','Sunday Noodles'],
+  ['wardens','Police Department'],['hotel','Hotel Maremoto'],['church','The Sixth Bell'],['park','Cooper Green'],['market','Beach stalls'],['beach','The beach'],['ferry','Old harbour dock'],['noodle','Sunday Noodles'],
   ['yardDoor','Tolliver Towing'],['garage','Spanner & Co.'],['garage2','Spanner & Co.'],['wash','Suds car wash'],['wash2','Suds car wash'],['wash3','Suds car wash'],['tackle','Bait & Tackle'],['tackle2','Bait & Tackle']];
 const fareFor=m=>max(5,round(4+m*.026));
 const DRIVERS=['Azlan','Mei Ling','Ravi','Siti','Kumar','Jun Wei','Farah','Arun','Nadia','Hafiz','Priya','Daniel'];
@@ -252,22 +252,24 @@ const PHONE={on:false,app:'home',dirty:true,held:false,calm:0,th:{},told:{},cloc
     this.$v.addEventListener('keydown',e=>{ if(e.target.tagName!=='INPUT') return; if(e.target.type==='range'){ if(/^(Arrow|Home|End|Page|Tab)/.test(e.key)) e.stopPropagation(); return; } if(e.key==='Enter'){ e.preventDefault(); const s=this.$v.querySelector('[data-enter]'); if(s) s.click(); } else if(e.key==='Escape'){ e.preventDefault(); this.close(); } e.stopPropagation(); });
     this.$v.addEventListener('input',e=>{ const t=e.target; const A=APP[this.app]; if(A){ if(A.input) A.input(t.dataset.k,t.value,t); return; } if(t.dataset.k==='q'){ this.q=t.value; this.fill(); } else if(t.dataset.k==='msg'){ const s=this.$v.querySelector('.send'); if(s) s.setAttribute('aria-disabled',String(!t.value.trim())); } else if(t.dataset.k==='cap') this.cap=t.value; });
     this.$note.addEventListener('click',()=>{ if(GAME.state==='play'&&this.noteGo) this.open(); });
-    addEventListener('resize',()=>{ if(this.on) this.fit(); }); appStyle(); this.reset(); },
+    addEventListener('resize',()=>{ if(!this.on) return; this.fit(); const A=APP[this.app]; if(A&&A.size) A.size(this.$v); }); appStyle(); this.reset(); },
   reset(){ if(this.on) this.away(); PL.pass=false; for(const p of [...(this.posts||[]),...(this.mine||[])]) if(p.url&&p.url.startsWith('blob:')) URL.revokeObjectURL(p.url); this.th={}; for(const c of CONTACTS) this.th[c.id]={c,m:c.log.map(([w,t])=>({me:w==='out',t})),un:0,typing:false,last:''}; this.told={}; this.posts=null; this.mine=[]; this.cl=null; this.app='home'; this.wake=0; this.jobT=25; this.idleT=rr(150,260,R); this.heatT=0; this.hurtT=0; RIDE.end(); appReset(); this.badge(); },
   get unread(){ let n=0; for(const k in this.th) n+=this.th[k].un; return n; },
   // the case and the home-screen picture bought at Gecko Gadgets in the twin towers' mall (79m_mall.js), kept in the save (STAT)
   skin(){ const c=PCASE[STAT.pcase|0]||PCASE[0],w=PWALL[STAT.pwall|0]||PWALL[0],s=this.$.style; s.setProperty('--case',c.bg); s.setProperty('--rim',c.rim); if(w.css) s.setProperty('--wall',w.css); else s.removeProperty('--wall'); },
   // the phone at the right size: drawn at 360 by 740, scaled to fit the window, or the whole screen on a small one
   fit(){ const k=min(1.15,(innerHeight-28)/744,(innerWidth*.92)/364); const full=k<.62; setC(this.$,'full',full); this.$.style.setProperty('--pk',full?1:k.toFixed(3)); },
+  // while the phone is up it covers the game's own messages, so they come up on its screen instead
+  lines(on){ (on?this.$s:el('hud')).append(UI.$feed,this.$note); },
   toggle(){ this.on?this.close():this.open(); },
   open(app){ if(GAME.state!=='play'||PL.dead||GAME.hold) return; const c=PL.car; if(c&&!PL.pass&&c.speed>3){ UI.toast('Pull over first. Eyes on the road.'); return; }
-    if(!this.on){ this.on=true; this.$.hidden=false; this.fit(); this.skin(); INP.fire=INP.aim=false; INP.k={}; try{ if(document.pointerLockElement) document.exitPointerLock(); }catch(_){ } sfx.click(); }
+    if(!this.on){ this.on=true; this.$.hidden=false; this.lines(true); this.fit(); this.skin(); INP.fire=INP.aim=false; INP.k={}; try{ if(document.pointerLockElement) document.exitPointerLock(); }catch(_){ } sfx.click(); }
     let fromNote=false; if(!app&&this.noteT>0&&this.noteGo){ app=this.noteGo; fromNote=true; setC(this.$note,'on',false); this.noteT=0; }
     if(app==='thread'){ if(fromNote&&this.noteTh) this.cur=this.noteTh; if(!this.cur) app='msgs'; }
     this.go(app||(RIDE.busy||RIDE.st==='done'&&!RIDE.rated?'greb':this.app==='call'&&!this.cl?'home':this.app)); },
   // put away; from a click or a key the pointer is locked to the game again
   close(){ if(!this.on) return; this.away(); if(GAME.state==='play') INP.grab&&INP.grab(); },
-  away(){ if(!this.on) return; this.on=this.held=false; this.calm=0; this.$.hidden=true; const a=document.activeElement; if(a&&this.$.contains(a)) a.blur(); if(this.cl) this.hang(); },
+  away(){ if(!this.on) return; this.on=this.held=false; this.calm=0; this.lines(false); this.$.hidden=true; const a=document.activeElement; if(a&&this.$.contains(a)) a.blur(); if(this.cl) this.hang(); },
   back(){ const a=this.app; if(APP[a]){ if(APP[a].back&&APP[a].back()) this.render(); else this.go('home'); } else if(a==='thread') this.go('msgs'); else if(a==='call') this.hang(); else if(a==='post') this.go('shoal'); else if(a==='greb'&&this.fq&&!RIDE.st){ const f=this.fq.from; this.fq=null; this.go(APP[f]?f:'greb'); /* a fare asked for from another app (appCab): back to the page it was on */ } else if(a==='home') this.close(); else this.go('home'); },
   go(app){ this.app=app; if(app==='thread'&&this.cur) { this.cur.un=0; this.badge(); } if(app==='shoal') this.feed(); this.render(); },
   // a text or alert arriving: a banner if you are not already looking at it
