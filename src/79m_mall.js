@@ -172,7 +172,7 @@ VEN.mall={name:'Twin Towers Mall',door:'the Twin Towers Mall',ex:.86,busy:h=>.25
   MALL.tree(c,0,zm); const benches=[[0,zm+2.4,0],[0,zm-2.4,PI],[2.4,zm,PI/2],[-2.4,zm,-PI/2]].map(([x,z,y])=>c.put('bench',x,z,y,{w:1.8,back:true,col:0x8a6a4a}));
   for(const [x,z] of [[-hw,zF+(z1-zF)/3*1],[hw,zF+13.5-2.05]]) benches.push(c.fit('bench',HALL,x<0?'left':'right',VL.tOf(c,HALL,x<0?'left':'right',x,z),{w:1.8,back:true,col:0x8a6a4a}));
   VL.seats(c,benches.filter(Boolean),1,'Sit on the bench');
-  const atm=c.fit('atm',HALL,'left',VL.tOf(c,HALL,'left',-hw,zF+(z1-zF)/3*2)); if(atm) VL.lookAt(c,atm,'Use the cash machine',MALL.SAY.atm);
+  const atm=c.fit('atm',HALL,'left',VL.tOf(c,HALL,'left',-hw,zF+(z1-zF)/3*2)); if(atm) VL.on(c,atm,'Use the cash machine',{menu:VL.menu('Cash machine','Touch the screen to begin.',()=>[VL.free('Check your balance','On screen',()=>`Your pocket: ${fmtMoney(PL.cash)}. ${pick(MALL.SAY.atm)}`),...bnkJarRow()])});
   const vm=c.fit('vending',HALL,'right',VL.tOf(c,HALL,'right',hw,zF+13.5),{col:0xc2452a}); if(vm) VL.on(c,vm,'Use the drinks machine',{menu:MALL.vend});
   c.build(m=>{ const gl={c:[.86,.94,1],m:MAT.WINDOW,p:2},fr={c:hex(0x6d747a)},L=z1-zF-7; m.box(0,H-.06,zm,3.1,.05,L/2,gl,0,63);
     for(let k=0;k<=8;k++) m.box(0,H-.09,zm-L/2+L*k/8,3.15,.05,.05,fr); for(const s of [-1,1]) m.box(s*3.15,H-.09,zm,.06,.06,L/2+.05,fr);

@@ -209,7 +209,7 @@ h1 span{display:block}h1 span+span{margin-left:.62em;color:var(--sulfur)}
 #pbadge kbd{font-size:.72em;box-shadow:none;padding:.15em .35em}.touch #pbadge kbd{display:none}
 #pbadge.ride{background:#14a44fe6}
 .touch #pbadge{left:calc(var(--pad) + 86px);bottom:auto;top:calc(var(--pad) + var(--vit) - .2em)}
-#pnote{position:absolute;left:50%;top:var(--pad);width:min(24em,86vw);transform:translate(-50%,-160%);transition:transform .4s cubic-bezier(.2,.9,.25,1);display:flex;gap:.6em;align-items:center;padding:.55em .8em .6em .6em;background:#f4f5f2f2;color:#1d2327;border-radius:1.1em;box-shadow:0 8px 24px #0007;font:500 .86em/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-shadow:none}
+#pnote{position:absolute;left:50%;top:var(--pad);width:min(24em,86vw);transform:translate(-50%,calc(-160% - 1.5em));transition:transform .4s cubic-bezier(.2,.9,.25,1);display:flex;gap:.6em;align-items:center;padding:.55em .8em .6em .6em;background:#f4f5f2f2;color:#1d2327;border-radius:1.1em;box-shadow:0 8px 24px #0007;font:500 .86em/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-shadow:none}
 #pnote.on{transform:translate(-50%,0)}#pnote .av{width:2.4em;height:2.4em;font-size:1em}#pnote b{display:block;font-weight:700}#pnote span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 
 #phone{position:fixed;inset:0;font:500 15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:#1d2327;--g:#14a44f;--blue:#2f7cf6}
@@ -235,26 +235,49 @@ h1 span{display:block}h1 span+span{margin-left:.62em;color:var(--sulfur)}
 .av svg{width:62%;height:62%;fill:#fff}
 #phone .top{flex:none;display:flex;align-items:center;gap:10px;padding:4px 14px 10px;min-height:52px}
 #phone .top h2{font:800 28px/1.1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.02em;flex:1}
-#phone .top .nm{flex:1;min-width:0}#phone .top .nm b{display:block;font-size:16px;line-height:1.2}#phone .top .nm small{color:#6b747a;font-size:12.5px}
-#phone .back{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;color:var(--blue);flex:none}
+#phone .top .nm{flex:1;min-width:0}#phone .top .nm b{display:block;font-size:16px;line-height:1.2}#phone .top .nm small{color:#626b71;font-size:13px}
+#phone .back{width:42px;height:42px;margin:-4px 0 -4px -6px;display:grid;place-items:center;border-radius:50%;color:var(--blue);flex:none}
 #phone .back svg,#phone .ico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #phone .ico{width:38px;height:38px;display:grid;place-items:center;border-radius:50%;color:var(--blue);flex:none}
 #phone .btn{display:block;width:100%;padding:13px 16px;border-radius:14px;background:var(--blue);color:#fff;font-weight:700;font-size:16px;text-align:center}
-#phone .btn.g{background:var(--g)}#phone .btn.ghost{background:#e4e7e4;color:#1d2327}#phone .btn.red{background:#e5483b}
+#phone .btn.g{background:#0d7f3d}#phone .btn.ghost{background:#e4e7e4;color:#1d2327}#phone .btn.red{background:#e5483b}
 #phone .btn[aria-disabled=true]{opacity:.45;cursor:default}
+
+/* the game's messages while the phone is up (PHONE.lines) */
+#phone #feed{left:0;right:0;top:auto;bottom:34px;max-width:none;align-items:center;gap:6px;padding:0 16px;z-index:10;pointer-events:none}
+#phone .toast{background:#1d2327f0;color:#fff;border-radius:14px;padding:10px 16px;font-size:14.5px;line-height:1.3;text-align:center;box-shadow:0 6px 18px #0004;animation-name:tup}
+@keyframes tup{from{opacity:0;transform:translateY(12px)}}
+/* not over what you are using at the bottom of the screen: tabs, the order button, the field you type in, the button that ends a call */
+#phone .view:has(.tabs,.tb2) ~ #feed{bottom:96px}#phone .view:has(.foot > *) ~ #feed{bottom:106px}#phone .view:has(.msgs) ~ #feed{bottom:142px}#phone .view:has(.call) ~ #feed{bottom:158px}
+#phone #pnote{top:44px;width:calc(100% - 20px);transform:translate(-50%,calc(-100% - 60px));z-index:10;font-size:14px;cursor:pointer;background:#fffffffa}#phone #pnote.on{transform:translate(-50%,0)}
 
 /* home screen */
 #phone .home{position:absolute;inset:-44px 0 -28px;padding:58px 20px 44px;background:var(--wall,radial-gradient(120% 70% at 50% 108%,#ff8a4c 0,#e2471f 22%,#6d2c4f 46%,#1c3f42 72%,#10262a 100%));display:flex;flex-direction:column;gap:22px;color:#fff}
+#phone .hs{display:contents}
 #phone .wid{padding:16px 18px;border-radius:24px;background:#ffffff26;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 #phone .wid .tm{font:800 58px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.03em}
 #phone .wid p{font-weight:600;opacity:.9;margin-top:4px}
 #phone .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 8px}
-#phone .app{display:grid;justify-items:center;gap:6px;font-size:12.5px;font-weight:500;color:#fff;position:relative}
+#phone .app{display:grid;justify-items:center;gap:6px;font-size:13px;font-weight:500;color:#fff;position:relative}
 #phone .app i{width:62px;height:62px;border-radius:16px;display:grid;place-items:center;box-shadow:0 3px 10px #0004}
 #phone .app i svg{width:36px;height:36px}
 #phone .app em{position:absolute;right:2px;top:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#ff3b30;font:700 13px/22px system-ui,sans-serif;text-align:center;font-style:normal}
 #phone .dock{margin-top:auto;padding:14px 12px;border-radius:30px;background:#ffffff26;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 #phone .dock .grid{gap:0}
+#phone .home .pages{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;margin:-8px 0;padding:8px 12px}#phone .home .pages::-webkit-scrollbar{display:none}#phone .home .dock,#phone .home .wid{flex:none}
+#phone .wid.line{display:flex;gap:12px;align-items:center;text-align:left;padding:10px 14px;margin-top:-10px;color:#fff}#phone .wid.line p{margin:0;font-size:13.5px}
+#phone .app{white-space:nowrap}
+/* with something going on (a ride, an order, music) the clock makes room, so that every app stays in sight */
+#phone .home.w1 .grid,#phone .home.w2 .grid{row-gap:12px}#phone .home.w1 .wid .tm{font-size:36px}#phone .home.w1,#phone .home.w2{gap:18px}#phone .home.w1 .wid:first-child{padding:10px 18px}
+#phone .home.w2{gap:14px}#phone .home.w2 .grid{row-gap:8px}#phone .home.w2 .pages{margin:-6px 0;padding-block:6px}#phone .home.w2 .wid.line{margin-top:-6px;padding-block:8px}#phone .home.w2 .wid:first-child{display:flex;align-items:baseline;gap:12px;padding:8px 18px}#phone .home.w2 .wid .tm{font-size:28px}
+@media(max-height:620px){#phone.full .home{padding:44px 0 0}#phone.full .hs{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:6px 20px 44px;-webkit-mask-image:linear-gradient(#0000,#000 6px);mask-image:linear-gradient(#0000,#000 6px)}#phone.full .hs::-webkit-scrollbar{display:none}#phone.full .home .pages{flex:none;overflow:visible;margin:0}#phone.full .home .dock{margin-top:0}#phone.full .wid .tm{font-size:28px}#phone.full .wid{padding:8px 16px;border-radius:18px}#phone.full .wid.line{margin-top:0}#phone.full .home[class*=" w"] .wid:first-child{display:flex;align-items:baseline;gap:12px;padding:6px 16px}#phone.full .home[class*=" w"] .wid .tm{font-size:22px}}
+/* what the added apps share (91a_apps.js) */
+#phone .ap{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+#phone .ai{width:42px;height:42px;border-radius:12px;flex:none;display:grid;place-items:center;background:var(--c);color:#fff;font:800 15px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}#phone .ai svg{width:26px;height:26px}
+#phone .rowl.off{opacity:.5}#phone .ap .chips button.on{background:#1d2327;color:#fff;border-color:#1d2327}
+#phone .ap .box{background:#fff;border-radius:18px;padding:14px 16px;box-shadow:0 1px 3px #0000000f}#phone .ap .box h3{font-size:16px;margin:0 0 4px}#phone .ap .box p{color:#5d666c;font-size:14.5px}
+#phone .ap .sec{padding:14px 16px 4px;color:#6b747a;font-weight:700;font-size:13px}
+#phone .ap .bar{height:8px;border-radius:4px;background:#dfe3e0;overflow:hidden}#phone .ap .bar i{display:block;height:100%;background:var(--g);border-radius:4px}
 .ic-msg{background:linear-gradient(#5aa2ff,#2a6fe6)}.ic-tel{background:linear-gradient(#5fe07a,#26b24a)}.ic-greb{background:#14a44f}.ic-shoal{background:linear-gradient(135deg,#19b3a6,#3a7bd5 55%,#ff7a59)}
 .ic-cam{background:linear-gradient(#e9ecef,#aeb5bb)}.ic-fm{background:linear-gradient(#2f6f73,#17343a)}
 
@@ -262,7 +285,7 @@ h1 span{display:block}h1 span+span{margin-left:.62em;color:var(--sulfur)}
 #phone .rowl{display:flex;align-items:center;gap:12px;padding:10px 16px;width:100%;text-align:left}
 #phone .rowl:active,#phone .rowl:hover{background:#0000000a}
 #phone .rowl .tx{flex:1;min-width:0;border-bottom:1px solid #0000;}
-#phone .rowl .tx b{display:flex;justify-content:space-between;gap:8px;font-size:16px}#phone .rowl .tx b small{font-weight:500;color:#8a9298;font-size:13px}
+#phone .rowl .tx b{display:flex;justify-content:space-between;gap:8px;font-size:16px}#phone .rowl .tx b small{font-weight:500;color:#626b71;font-size:13px}
 #phone .rowl .tx span{display:block;color:#6b747a;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #phone .rowl .dot{width:10px;height:10px;border-radius:50%;background:var(--blue);flex:none}
 #phone .msgs{padding:8px 12px 10px;display:flex;flex-direction:column;gap:4px}
@@ -299,8 +322,10 @@ h1 span{display:block}h1 span+span{margin-left:.62em;color:var(--sulfur)}
 #phone .call h3{font:600 30px/1.15 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 #phone .call p{opacity:.75;margin-top:6px;font-size:17px;font-variant-numeric:tabular-nums}
 #phone .call .say{margin-top:26px;font-size:16px;line-height:1.4;opacity:.95;min-height:4.2em;text-wrap:balance}
-#phone .hang{width:76px;height:76px;border-radius:50%;background:#ff3b30;color:#fff;display:grid;place-items:center;margin-top:auto}
+#phone .hang{flex:none;width:76px;height:76px;border-radius:50%;background:#ff3b30;color:#fff;display:grid;place-items:center;margin-top:auto}
 #phone .hang svg{transform:rotate(135deg)}
+/* a phone on its side: the whole call in view, the red button too */
+@media(max-height:620px){#phone.full .call{padding:52px 24px 40px}#phone.full .call .av{width:60px;height:60px;font-size:22px;margin-bottom:6px}#phone.full .call h3{font-size:22px}#phone.full .call p{margin-top:2px;font-size:15px}#phone.full .call .say{margin-top:8px;min-height:2.8em}#phone.full .hang{width:60px;height:60px}#phone.full .view:has(.call) ~ #feed{bottom:112px}#phone.full .view:has(.food .tabs) ~ #feed{bottom:78px}}
 
 /* Shoal, the photo feed */
 #phone .sh-top{flex:none;display:flex;align-items:center;gap:8px;padding:0 12px 8px 16px;border-bottom:1px solid #0000001a}

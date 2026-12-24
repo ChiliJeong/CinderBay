@@ -13,7 +13,7 @@ const MY_MENU=[
   {k:'noodles',n:'Fried Noodles',p:5,hp:40,d:'with egg, tofu and chilli'},
   {k:'tea',n:'Teh Tarik',p:2,hp:10,d:'and you sprint faster',drink:1,spice:30},
   {k:'coffee',n:'Black Coffee',p:1,hp:5,d:'and you sprint faster',drink:1,spice:40},
-  {k:'milo',n:'Iced Milo',p:2,hp:10,d:'chocolate malt on ice',drink:1},
+  {k:'milo',n:'Iced Malt',p:2,hp:10,d:'chocolate malt on ice',drink:1},
   {k:'lime',n:'Iced Lime',p:2,hp:8,d:'fresh lime juice on ice',drink:1}];
 const MY_MOST=4;                                                                    // things on one order
 // the people at work and eating, and your order. st, what the waiter is doing about it: '' nothing | call (your hand is up) | come |
@@ -168,7 +168,7 @@ function myEat(dt){ const D=MYD,o=D.ord; if(!o||o.st!=='served') return; const s
   if(o.left<=0){ if(s!==o.seat) D.ord=null; return; }   // the empty plates go once you get up
   if(s!==o.seat){ if((D.st===''||D.st==='eat')&&(s&&s.kind==='chair'||len2(o.seat.x-PL.x,o.seat.z-PL.z)>40)){ D.ord=null; D.st=''; } return; }
   const k=min(o.left,dt/o.dur),h0=PL.hp; o.left-=k; PL.hp=min(100,PL.hp+o.hp*k); o.got+=PL.hp-h0;
-  if(o.left<=1e-4){ o.left=0; const sp=max(0,...o.items.map(m=>m.spice||0)); if(sp) GAME.spice=max(GAME.spice||0,sp); UI.toast(o.got>=1?`That hit the spot · +${round(o.got)} health`:'That hit the spot'); if(D.st==='eat') D.st=''; } }
+  if(o.left<=1e-4){ o.left=0; for(const m of o.items) appDid('my_'+m.k); const sp=max(0,...o.items.map(m=>m.spice||0)); if(sp) GAME.spice=max(GAME.spice||0,sp); UI.toast(o.got>=1?`That hit the spot · +${round(o.got)} health`:'That hit the spot'); if(D.st==='eat') D.st=''; } }
 
 // ---- every picture: what's on the tables and in people's hands
 function myDineDraw(){ const D=MYD,M=MY.mamak; if(!D.on||!M||len2(M.o.x-CAM.x,M.o.z-CAM.z)>70) return;

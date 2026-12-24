@@ -1,4 +1,4 @@
-// ============================================================ the phone: texts, calls, Shoal (photos) and Greb (rides)
+// ============================================================ the phone: texts, calls, Shoal (photos) and Greb (rides). The other apps: 91a_apps.js
 // T, or the phone button on a touch screen, takes it out. The island keeps going while you use it, but you stand still.
 // Greb is a made-up ride company: its cars are green with a white fern leaf and the name on the front doors.
 // Shoal is a made-up photo app. Its pictures of the island are drawn by the game itself, from set spots, the first time you open it.
@@ -102,7 +102,7 @@ const CONTACTS=[
   re:{hi:['Hello boss! Table for one?'],thanks:['Thank you boss, come again!'],where:[()=>{ pinTo('mamak'); return 'Near the twin towers, boss. Pinned it for you.'; }],food:['Open all night, boss! Come and sit, the waiter will take your order.'],
    any:['Boss, we don’t take orders by text. Come and sit!','Open all night, boss! Come.']},
   idle:['Tonight special: teh tarik, pulled extra long. Come, boss!'],
-  call:()=>['Bright Star, hello!','Take-away? No delivery, boss, sorry. Come and sit, we cook fresh.']},
+  call:()=>['Bright Star, hello!','Take-away? Order on Rantang, boss, a rider brings it. Or come and sit, we cook fresh.']},
  {id:'greb',name:'Greb',short:'Greb',sub:'Rides',num:'4732',col:GREB.css,ini:'leaf',bot:true,
   log:[['in','Welcome to Greb! Book a green car to anywhere on the island in the Greb app.']],
   quick:['Help','Thanks'],
@@ -165,7 +165,7 @@ function grebAd(){ const c=$h('canvas'); c.width=c.height=540; const g=c.getCont
 // ---- Greb: where it goes, what it costs, and the driver
 const FDEST=[['home','The Low Door','Home'],['mall','Twin Towers Mall and sky bridge'],['lake','Twin Towers lake park',()=>MY.lake&&[MY.lake.x,MY.lake.z]],
   ['lane','Lantern Street',()=>MY.lane&&[MY.lane.mx,MY.lane.mz]],['mamak','Bright Star Mamak'],['plaza','Kettle Square'],['vane','Vane Tower'],['clinic','St. Elmo Hospital'],['clinic2','St. Elmo Hospital'],
-  ['wardens','Police Department'],['hotel','Hotel Maremoto'],['church','The Sixth Bell'],['park','Cooper Green'],['market','The Night Market'],['beach','The beach'],['ferry','Ferry terminal'],['noodle','Sunday Noodles'],
+  ['wardens','Police Department'],['hotel','Hotel Maremoto'],['church','The Sixth Bell'],['park','Cooper Green'],['market','Beach stalls'],['beach','The beach'],['ferry','Old harbour dock'],['noodle','Sunday Noodles'],
   ['yardDoor','Tolliver Towing'],['garage','Spanner & Co.'],['garage2','Spanner & Co.'],['wash','Suds car wash'],['wash2','Suds car wash'],['wash3','Suds car wash'],['tackle','Bait & Tackle'],['tackle2','Bait & Tackle']];
 const fareFor=m=>max(5,round(4+m*.026));
 const DRIVERS=['Azlan','Mei Ling','Ravi','Siti','Kumar','Jun Wei','Farah','Arun','Nadia','Hafiz','Priya','Daniel'];
@@ -239,30 +239,38 @@ const RIDE={st:null,cab:null,to:null,t:0,
   end(){ this.release(); if(this.st==='skip') GFX.fade=1; this.st=null; this.to=null; PHONE.dirty=true; } };
 
 // ---- the phone itself
-const PHONE={on:false,app:'home',dirty:true,th:{},told:{},clockT:0,tick:0,
+const PHONE={on:false,app:'home',dirty:true,held:false,calm:0,th:{},told:{},clockT:0,tick:0,
   init(){ const r=this.$=el('phone'); this.$v=r.querySelector('.view'); this.$s=r.querySelector('.scr'); this.$clk=r.querySelector('.clk'); this.$note=el('pnote'); this.$badge=el('pbadge');
     r.querySelector('.scrim').addEventListener('click',()=>this.close()); r.querySelector('.hb').addEventListener('click',()=>{ sfx.click(); this.go('home'); });
     this.$v.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(!b||!this.$v.contains(b)) return; if(b.getAttribute('aria-disabled')==='true') return; this.act(b.dataset.act,b.dataset.v,b,e); });
-    this.$v.addEventListener('keydown',e=>{ if(e.target.tagName!=='INPUT') return; if(e.key==='Enter'){ e.preventDefault(); const s=this.$v.querySelector('[data-enter]'); if(s) s.click(); } else if(e.key==='Escape'){ e.preventDefault(); this.close(); } e.stopPropagation(); });
-    this.$v.addEventListener('input',e=>{ const t=e.target; if(t.dataset.k==='q'){ this.q=t.value; this.fill(); } else if(t.dataset.k==='msg'){ const s=this.$v.querySelector('.send'); if(s) s.setAttribute('aria-disabled',String(!t.value.trim())); } else if(t.dataset.k==='cap') this.cap=t.value; });
+    // a finger on the screen, or a list still gliding: the screen is not rebuilt under it (update), or the list would stop dead and the tap would miss what it was meant for
+    const V=this.$v,up=()=>{ if(this.held){ this.held=false; this.calm=.2; } },left=e=>{ if(![...e.touches].some(t=>V.contains(t.target))) up(); };
+    V.addEventListener('touchstart',e=>{ this.held=true; for(const k of ['touchend','touchcancel']) e.target.addEventListener(k,left); /* asked of what was touched, not of the screen: when a photo or a list has come in its place meanwhile, its last word would never get here */ },{passive:true});
+    V.addEventListener('pointerdown',e=>{ if(e.pointerType!=='touch'&&!e.button) this.held=true; }); for(const k of ['pointerup','pointercancel']) addEventListener(k,e=>{ if(e.pointerType!=='touch') up(); }); addEventListener('blur',up);
+    V.addEventListener('scroll',()=>{ this.calm=.2; },true);
+    // a field you type in keeps every key. A slider only needs the ones that move it: the rest (T, M, Backspace) work as they do on any screen
+    this.$v.addEventListener('keydown',e=>{ if(e.target.tagName!=='INPUT') return; if(e.target.type==='range'){ if(/^(Arrow|Home|End|Page|Tab)/.test(e.key)) e.stopPropagation(); return; } if(e.key==='Enter'){ e.preventDefault(); const s=this.$v.querySelector('[data-enter]'); if(s) s.click(); } else if(e.key==='Escape'){ e.preventDefault(); this.close(); } e.stopPropagation(); });
+    this.$v.addEventListener('input',e=>{ const t=e.target; const A=APP[this.app]; if(A){ if(A.input) A.input(t.dataset.k,t.value,t); return; } if(t.dataset.k==='q'){ this.q=t.value; this.fill(); } else if(t.dataset.k==='msg'){ const s=this.$v.querySelector('.send'); if(s) s.setAttribute('aria-disabled',String(!t.value.trim())); } else if(t.dataset.k==='cap') this.cap=t.value; });
     this.$note.addEventListener('click',()=>{ if(GAME.state==='play'&&this.noteGo) this.open(); });
-    addEventListener('resize',()=>{ if(this.on) this.fit(); }); this.reset(); },
-  reset(){ if(this.on) this.away(); PL.pass=false; for(const p of [...(this.posts||[]),...(this.mine||[])]) if(p.url&&p.url.startsWith('blob:')) URL.revokeObjectURL(p.url); this.th={}; for(const c of CONTACTS) this.th[c.id]={c,m:c.log.map(([w,t])=>({me:w==='out',t})),un:0,typing:false,last:''}; this.told={}; this.posts=null; this.mine=[]; this.cl=null; this.app='home'; this.wake=0; this.jobT=25; this.idleT=rr(150,260,R); this.heatT=0; this.hurtT=0; RIDE.end(); this.badge(); },
+    addEventListener('resize',()=>{ if(!this.on) return; this.fit(); const A=APP[this.app]; if(A&&A.size) A.size(this.$v); }); appStyle(); this.reset(); },
+  reset(){ if(this.on) this.away(); PL.pass=false; for(const p of [...(this.posts||[]),...(this.mine||[])]) if(p.url&&p.url.startsWith('blob:')) URL.revokeObjectURL(p.url); this.th={}; for(const c of CONTACTS) this.th[c.id]={c,m:c.log.map(([w,t])=>({me:w==='out',t})),un:0,typing:false,last:''}; this.told={}; this.posts=null; this.mine=[]; this.cl=null; this.app='home'; this.wake=0; this.jobT=25; this.idleT=rr(150,260,R); this.heatT=0; this.hurtT=0; RIDE.end(); appReset(); this.badge(); },
   get unread(){ let n=0; for(const k in this.th) n+=this.th[k].un; return n; },
   // the case and the home-screen picture bought at Gecko Gadgets in the twin towers' mall (79m_mall.js), kept in the save (STAT)
   skin(){ const c=PCASE[STAT.pcase|0]||PCASE[0],w=PWALL[STAT.pwall|0]||PWALL[0],s=this.$.style; s.setProperty('--case',c.bg); s.setProperty('--rim',c.rim); if(w.css) s.setProperty('--wall',w.css); else s.removeProperty('--wall'); },
   // the phone at the right size: drawn at 360 by 740, scaled to fit the window, or the whole screen on a small one
   fit(){ const k=min(1.15,(innerHeight-28)/744,(innerWidth*.92)/364); const full=k<.62; setC(this.$,'full',full); this.$.style.setProperty('--pk',full?1:k.toFixed(3)); },
+  // while the phone is up it covers the game's own messages, so they come up on its screen instead
+  lines(on){ (on?this.$s:el('hud')).append(UI.$feed,this.$note); },
   toggle(){ this.on?this.close():this.open(); },
   open(app){ if(GAME.state!=='play'||PL.dead||GAME.hold) return; const c=PL.car; if(c&&!PL.pass&&c.speed>3){ UI.toast('Pull over first. Eyes on the road.'); return; }
-    if(!this.on){ this.on=true; this.$.hidden=false; this.fit(); this.skin(); INP.fire=INP.aim=false; INP.k={}; try{ if(document.pointerLockElement) document.exitPointerLock(); }catch(_){ } sfx.click(); }
+    if(!this.on){ this.on=true; this.$.hidden=false; this.lines(true); this.fit(); this.skin(); INP.fire=INP.aim=false; INP.k={}; try{ if(document.pointerLockElement) document.exitPointerLock(); }catch(_){ } sfx.click(); }
     let fromNote=false; if(!app&&this.noteT>0&&this.noteGo){ app=this.noteGo; fromNote=true; setC(this.$note,'on',false); this.noteT=0; }
     if(app==='thread'){ if(fromNote&&this.noteTh) this.cur=this.noteTh; if(!this.cur) app='msgs'; }
     this.go(app||(RIDE.busy||RIDE.st==='done'&&!RIDE.rated?'greb':this.app==='call'&&!this.cl?'home':this.app)); },
   // put away; from a click or a key the pointer is locked to the game again
   close(){ if(!this.on) return; this.away(); if(GAME.state==='play') INP.grab&&INP.grab(); },
-  away(){ if(!this.on) return; this.on=false; this.$.hidden=true; const a=document.activeElement; if(a&&this.$.contains(a)) a.blur(); if(this.cl) this.hang(); },
-  back(){ const a=this.app; if(a==='thread') this.go('msgs'); else if(a==='call') this.hang(); else if(a==='post') this.go('shoal'); else if(a==='greb'&&this.fq&&!RIDE.st){ this.fq=null; this.go('greb'); } else if(a==='home') this.close(); else this.go('home'); },
+  away(){ if(!this.on) return; this.on=this.held=false; this.calm=0; this.lines(false); this.$.hidden=true; const a=document.activeElement; if(a&&this.$.contains(a)) a.blur(); if(this.cl) this.hang(); },
+  back(){ const a=this.app; if(APP[a]){ if(APP[a].back&&APP[a].back()) this.render(); else this.go('home'); } else if(a==='thread') this.go('msgs'); else if(a==='call') this.hang(); else if(a==='post') this.go('shoal'); else if(a==='greb'&&this.fq&&!RIDE.st){ const f=this.fq.from; this.fq=null; this.go(APP[f]?f:'greb'); /* a fare asked for from another app (appCab): back to the page it was on */ } else if(a==='home') this.close(); else this.go('home'); },
   go(app){ this.app=app; if(app==='thread'&&this.cur) { this.cur.un=0; this.badge(); } if(app==='shoal') this.feed(); this.render(); },
   // a text or alert arriving: a banner if you are not already looking at it
   note(c,t,go){ const th=this.th[c.id]; if(th){ th.m.push({me:false,t}); th.last=t; } const looking=this.on&&this.app==='thread'&&this.cur===th; if(th&&!looking) th.un++; this.badge(); psfx.ping();
@@ -276,7 +284,7 @@ const PHONE={on:false,app:'home',dirty:true,th:{},told:{},clockT:0,tick:0,
     for(const k in this.th){ const t=this.th[k]; if(t.wait!=null){ t.wait-=dt; if(t.wait<=0){ if(!t.typing){ t.typing=true; t.wait=t.say.length*.03+rr(.9,1.8,R); } else { t.typing=false; t.wait=null; this.note(t.c,t.say); } if(this.on&&this.cur===t&&this.app==='thread') this.dirty=true; } } }
     if(this.cl) this.callStep(dt);
     if(!this.on) return; this.clockT-=dt; if(this.clockT<0){ this.clockT=.5; const t=this.time(); setT(this.$clk,t); if(this.app==='home'){ const w=this.$v.querySelector('.wid .tm'); if(w) setT(w,t); const r=RIDE.busy?this.rideLine():''; if(r!==this.rl){ this.rl=r; this.dirty=true; } } }
-    if(this.dirty) this.render(); if(this.app==='greb') this.map(); },
+    this.calm=max(0,this.calm-dt); if(this.dirty&&!this.held&&!this.calm) this.render(); if(this.app==='greb') this.map(); },
   time(){ const h=floor(GAME.hour),m=floor(GAME.hour%1*60); return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`; },
   // the island texting you: jobs as they open, the odd word when you are hurt or wanted, small talk now and then
   life(dt){ if(GAME.state!=='play') return; this.wake+=dt; RIDE.busy!==this.$badge._ride&&(this.$badge._ride=RIDE.busy,this.badge());
@@ -286,17 +294,18 @@ const PHONE={on:false,app:'home',dirty:true,th:{},told:{},clockT:0,tick:0,
     if(PL.hp<30&&!PL.dead&&GAME.t>this.hurtT){ this.hurtT=GAME.t+360; this.note(CON.sunday,'Somebody said you were limping. Bright Star does a good dal. Go and eat something.'); return; }
     this.idleT-=dt; if(this.idleT<0&&!STORY.cur&&!LAW.heat){ this.idleT=rr(200,340,R); const c=pick(CONTACTS.filter(q=>q.idle),R); this.note(c,pick(c.idle,R)); } },
   // ---- screens
-  render(){ this.dirty=false; const a=this.app,v=this.$v,h=this['v_'+a]?this['v_'+a]():''; if(h===this.html&&v.firstChild) return; this.html=h; setC(this.$s,'dark',a==='home'||a==='call'||a==='greb'&&!RIDE.st&&!this.fq);
-    const keep=v.querySelector('.scroll'),top=keep?keep.scrollTop:0,inp=v.querySelector('input'),val=inp?inp.value:'',foc=inp&&document.activeElement===inp;
-    v.innerHTML=h; const sc=v.querySelector('.scroll');
-    if(sc){ if(a==='thread'&&!this.keepTop) sc.scrollTop=sc.scrollHeight; else if(this.last===a+(this.sub||'')) sc.scrollTop=top; } this.keepTop=false;
+  render(){ this.dirty=false; const a=this.app,v=this.$v,A=APP[a]; if(A) this.sub=A.at?A.at():''; const h=A?`<div class="ap ${a}">${A.view()}</div>`:this['v_'+a]?this['v_'+a]():''; if(h===this.html&&v.firstChild) return; this.html=h; setC(this.$s,'dark',a==='home'||a==='call'||a==='greb'&&!RIDE.st&&!this.fq||!!A&&!!(typeof A.dark==='function'?A.dark():A.dark));
+    const roll=a==='home'?'.hs,.pages':'.scroll',tops=[...v.querySelectorAll(roll)].map(s=>s.scrollTop),inp=v.querySelector('input'),val=inp?inp.value:'',foc=inp&&document.activeElement===inp;
+    v.innerHTML=h; this.held=false; if(a==='greb') this.fill();
+    v.querySelectorAll(roll).forEach((s,i)=>{ if(a==='thread'&&!this.keepTop) s.scrollTop=s.scrollHeight; else if(this.last===a+(this.sub||'')&&tops[i]) s.scrollTop=tops[i]; }); this.keepTop=false;
     const ni=v.querySelector('input'); if(ni&&this.last===a+(this.sub||'')&&val){ ni.value=val; if(foc) ni.focus({preventScroll:true}); } this.last=a+(this.sub||'');
-    if(a==='shoal') this.pics(); if(a==='greb') this.map(true); },
+    if(a==='shoal') this.pics(); if(a==='greb') this.map(true); if(A&&A.after) A.after(v); },
   v_home(){ const W=SKY.rain>.2?'Rain':WX.fog>.5?'Fog':WX.cloud>.62?'Cloudy':SKY.night>.5?'Clear night':'Sunny',T=round(26+5*max(0,sin((GAME.hour-7)/12*PI))-(SKY.rain>.2?2:0)),n=this.unread;
-    const app=(id,name,cls,ico,badge)=>`<button type="button" class="app" data-act="go" data-v="${id}"><i class="${cls}">${ico}</i>${name}${badge?`<em>${badge}</em>`:''}</button>`;
-    return `<div class="home"><div class="wid"><div class="tm">${this.rl=RIDE.busy?this.rideLine():'',this.time()}</div><p>Day ${GAME.day} · ${W} · ${T}°</p></div>
+    const app=(id,name,cls,ico,badge,bg)=>`<button type="button" class="app" data-act="go" data-v="${id}"><i class="${cls}"${bg?` style="background:${bg}"`:''}>${ico}</i>${name}${badge?`<em>${badge}</em>`:''}</button>`;
+    const wd=appWidgets(),wn=(RIDE.st&&RIDE.st!=='done'?1:0)+(wd.match(/wid line/g)||[]).length; return `<div class="home${wn?` w${min(2,wn)}`:''}"><div class="hs"><div class="wid"><div class="tm">${this.rl=RIDE.busy?this.rideLine():'',this.time()}</div><p>Day ${GAME.day} · ${W} · ${T}°</p></div>
       ${RIDE.st&&RIDE.st!=='done'?`<button type="button" class="wid" data-act="go" data-v="greb" style="text-align:left;display:flex;gap:12px;align-items:center">${avH(GREB.css,'leaf')}<div><b>Greb</b><p style="margin:0">${esc(this.rideLine())}</p></div></button>`:''}
-      <div class="dock" style="margin-top:auto"><div class="grid">${app('msgs','Messages','ic-msg',PIC.bubble,n)}${app('tel','Phone','ic-tel',PIC.tel.replace('<svg','<svg fill="#fff"'))}${app('shoal','Shoal','ic-shoal',PIC.fish)}${app('greb','Greb','ic-greb',PIC.leaf.replace('<svg','<svg fill="#fff"'))}</div></div></div>`; },
+      ${wd}<div class="pages"><div class="grid">${appGrid(app)}</div></div>
+      <div class="dock"><div class="grid">${app('msgs','Messages','ic-msg',PIC.bubble,n)}${app('tel','Phone','ic-tel',PIC.tel.replace('<svg','<svg fill="#fff"'))}${app('shoal','Shoal','ic-shoal',PIC.fish)}${app('greb','Greb','ic-greb',PIC.leaf.replace('<svg','<svg fill="#fff"'))}</div></div></div></div>`; },
   // messages
   v_msgs(){ const rows=Object.values(this.th).sort((a,b)=>(b.un-a.un)||0).map(t=>{ const m=t.m[t.m.length-1]; return `<button type="button" class="rowl" data-act="thread" data-v="${t.c.id}">${avH(t.c.col,t.c.ini)}<div class="tx"><b>${esc(t.c.name)}<small>${t.typing?'typing…':''}</small></b><span>${m?esc((m.me?'You: ':'')+m.t):''}</span></div>${t.un?'<i class="dot"></i>':''}</button>`; }).join('');
     return `<div class="top"><h2>Messages</h2></div><div class="scroll">${rows}</div>`; },
@@ -381,9 +390,10 @@ const PHONE={on:false,app:'home',dirty:true,th:{},told:{},clockT:0,tick:0,
     dot(me[0],me[1],9,'#2f7cf6','#fff');
     if(c&&!c.gone){ const [X,Y]=dot(c.x,c.z,12,'#14a44f','#fff'); fernLeaf(g,X,Y,15*d,'#fff'); } },
   // ---- taps
-  act(a,v,b,e){ const P=()=>[...this.mine,...(this.posts||[])];
+  act(a,v,b,e){ this.calm=0; const P=()=>[...this.mine,...(this.posts||[])];
+    const A=APP[this.app]; if(A&&a!=='go'&&a!=='back'){ if(A.act) A.act(a,v,b,e); return; }
     switch(a){
-      case 'go': sfx.click(); if(v==='greb'){ this.fq=null; this.q=''; this.pl=null; } if(v==='tel') this.sub='con'; this.go(v); if(v==='greb'&&!RIDE.st) this.fill(); break;
+      case 'go': sfx.click(); if(APP[v]&&APP[v].open) APP[v].open(); if(v==='greb'){ this.fq=null; this.q=''; this.pl=null; } if(v==='tel') this.sub='con'; this.go(v); if(v==='greb'&&!RIDE.st) this.fill(); break;
       case 'back': sfx.click(); this.back(); if(this.app==='greb'&&!RIDE.st) this.fill(); break;
       case 'thread': sfx.click(); this.cur=this.th[v]; this.go('thread'); break;
       case 'say': this.send(v); break;

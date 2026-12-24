@@ -1029,16 +1029,16 @@ SRV.BK.menu=c=>VL.menu(c.name||'Harbor Credit','Window open. Please have your pa
   VL.free('Check your balance','She looks it up',SRV.BK.bal),
   VL.free('Order a chequebook','Six to eight weeks',()=>'“Six to eight weeks.” She says it like a weather forecast.'),
   VL.buy('Change a soggy note for a dry one',1,'A dollar fee. Your note was wet; this one is dry',()=>'She takes your soggy note with two fingers and gives you a crisp one. It is a very small kindness, and it costs a dollar'),
-  VL.info('Withdraw cash','“Everything you have is in your pocket, sir. That’s the account.”'),
+  VL.info('Withdraw cash','“Everything you have is in your pocket, sir. That’s the account.”'),...bnkJarRow(),
   VL.info('Open an account','“See the manager. Bring two letters with your address on, and a good reason.”')]);
 SRV.BK.mgr=c=>VL.menu('The manager','Harbor Credit, since 1887.',[
   VL.free('Ask about a loan','He steeples his fingers',()=>'“A loan. Of course. And what would you be offering as security? A boat? A house? A kidney?” He writes something down and underlines it twice.'),
-  VL.free('Open a savings account','Six forms, two signatures',()=>'You sign eleven times. He gives you a pen with the bank’s name on it. You may keep the pen.'),
+  VL.free('Open a savings account','Six forms, two signatures',()=>'You sign eleven times. He gives you a pen with the bank’s name on it. You may keep the pen. “For the saving itself, use the jar in the Bay Bank app. We pay it out here.”'),
   VL.info('An overdraft','“We don’t do overdrafts. We do disappointment, very politely.”')]);
-SRV.BK.atm=c=>VL.menu('Cash machine','PLEASE INSERT YOUR CARD. THANK YOU. PLEASE WAIT.',[
+SRV.BK.atm=c=>VL.menu('Cash machine','PLEASE INSERT YOUR CARD. THANK YOU. PLEASE WAIT.',()=>[
   VL.free('Check your balance','On screen',()=>`AVAILABLE BALANCE: $${PL.cash}. The machine thinks about this for a moment, then adds: HAVE A NICE DAY.`),
   VL.free('Print a mini statement','Small, curly, faintly warm',()=>`The machine prints a curl of paper: BALANCE $${PL.cash}. On the back, an advert for loans.`),
-  VL.info('Withdraw cash','SORRY. YOUR MONEY IS ALREADY IN YOUR POCKET.')]);
+  VL.info('Withdraw cash','SORRY. YOUR MONEY IS ALREADY IN YOUR POCKET.'),...bnkJarRow()]);
 
 VEN.bank={name:'Bank',door:'the bank',ex:.85,hours:VL.open(9,16.5),busy:h=>h<9||h>=16.5?.1:.35+.65*max(exp(-((h-9.6)**2)/1.0),exp(-((h-12.6)**2)/1.4),exp(-((h-16)**2)/.6)),build(c){
   const open=c.isOpen,h=c.hour,staff=!open&&(h>=8&&h<9||h>=16.5&&h<17.5),on=open||staff,S=SRV.BK,{x0,x1,z0,z1,W,D}=c;
