@@ -86,7 +86,7 @@ function drawStatic(p,vp,shadow,maxD,detD){
   gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uPV,false,vp);
   for(const c of CHUNKS){ if(shadow&&c.ns) continue; const dx=max(0,abs(c.cx-CAM.x)-c.h),dz=max(0,abs(c.cz-CAM.z)-c.h),d=len2(dx,dz); if(!shadow&&d>maxD&&!c.big) continue;
     if(!boxVis(c.b)) continue;
-    if(c.main&&c.main.n){ gl.bindVertexArray(c.main.vao); gl.drawElements(gl.TRIANGLES,c.main.n,gl.UNSIGNED_INT,0); GFX.draws++; GFX.tris+=c.main.n/3; }
+    if(c.main&&c.main.n){ const k=c.main.cut,n=!k||d<detD?c.main.n:k[d<GFX.detail*2.2?1:0]; /* far off, and for the coarse far shadow, only the big parts: see bySize */ if(n){ gl.bindVertexArray(c.main.vao); gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_INT,0); GFX.draws++; GFX.tris+=n/3; } }
     if(c.detail&&c.detail.n&&d<detD){ gl.bindVertexArray(c.detail.vao); gl.drawElements(gl.TRIANGLES,c.detail.n,gl.UNSIGNED_INT,0); GFX.draws++; GFX.tris+=c.detail.n/3; } }
 }
 function drawInst(p,vp,shadow,rad,cx,cz){
@@ -141,7 +141,7 @@ function renderFrame(time,focus){
   bindTex(0,null); bindTex(1,null); bindTex(6,null); bindTex(7,null); bindTex(9,null); bindTex(2,TEX.lamp); bindTex(3,TEX.noise); bindTex(4,TEX.atlas); bindTex(5,TEX.ao); bindTex(8,TEX.wave); if(!INV.black) INV.black=mkTex(1,1,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4),{lin:false}); bindTex(10,INV.tex||INV.black);
   gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2.2,4);
   if(doFar){ gl.bindFramebuffer(gl.FRAMEBUFFER,RT.s1.f); gl.viewport(0,0,RT.s1.s,RT.s1.s); gl.clear(gl.DEPTH_BUFFER_BIT); setFrustum(far.vp); drawStatic(P_.stD,far.vp,true,9e9,0); drawInst(P_.inD,far.vp,true,GFX.quality===2?230:120,far.x,far.z); }
-  gl.bindFramebuffer(gl.FRAMEBUFFER,RT.s0.f); gl.viewport(0,0,RT.s0.s,RT.s0.s); gl.clear(gl.DEPTH_BUFFER_BIT); setFrustum(SH.near.vp); drawStatic(P_.stD,SH.near.vp,true,9e9,90); drawInst(P_.inD,SH.near.vp,true,64,fx,fz); drawDyn(P_.dyD,SH.near.vp,true);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,RT.s0.f); gl.viewport(0,0,RT.s0.s,RT.s0.s); gl.clear(gl.DEPTH_BUFFER_BIT); setFrustum(SH.near.vp); drawStatic(P_.stD,SH.near.vp,true,9e9,[16,40,90][GFX.quality]); drawInst(P_.inD,SH.near.vp,true,64,fx,fz); drawDyn(P_.dyD,SH.near.vp,true);
   gl.disable(gl.POLYGON_OFFSET_FILL);
   // --- opaque
   bindTex(0,RT.s0.t); bindTex(1,RT.s1.t);

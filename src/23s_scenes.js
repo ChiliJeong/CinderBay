@@ -239,6 +239,8 @@ function scnMarket(){ const M=SCN_MK,o=mkObb((M.x0+M.x1)/2,M.z,(M.x1-M.x0)/2,5.6
   scnBuskers(S,-121.5,M.z+2.6); { const L=[]; for(let i=0;i<11;i++) L.push({}); S.walk=L; } S.walkN=()=>scnMkOpen()?11:2; S.lane=R=>[rr(M.x0+3,M.x1-3,R),M.z+(R()<.5?rr(-1.9,-.9,R):rr(.6,1.6,R)),R()<.5?0:PI]; S.carry=p=>R()<.55?(k=>({m:FES_EAT[k](),u:FES_UP[k]}))(pick(['scn_otak','scn_putu','scn_muah','scn_corn','scn_air'],R)):null; S.walkPose=(P,p)=>p.hold&&!p.umb?fesEating(P,p):fesWatch(P,p);
   S.murmur=['We said we would only look.','Who ate the last one? I had one left.','Walk slowly, there are more stalls.','Hold my cup, I need both hands for this.','That’s the same shirt you bought last week.','Mama, he got a balloon. Mama. A balloon.','I can’t feel my tongue. Get another.'];
   S.tick=(S,dt,d)=>scnMkTick(S,dt); S.draw=(S,d)=>scnMkDraw(S,d); S.leave=()=>{ SCN.fly=null; for(const c of S.cols) c.y1=c.y0+.1; S.up=false; }; scnMark(S,'scn_market');
+  // from further along the quay you see the stands and their bulbs already; the people come when you are nearer
+  PUL.live.push({x:S.x,z:S.z,r:190,draw:()=>{ if(!S.on) scnMkDraw(S,len2(S.x-CAM.x,S.z-CAM.z)); }});
   // the whirler in your hand, always a step away, so that anything nearer is offered first; the balloon goes wherever you go
   const w=S.wh={x:0,z:0,r:3,label:()=>`Shoot the whirler up · ${SCN.fly.n} left`,act:()=>scnWhirl(),when:()=>!!SCN.fly&&!SCN.fly.t&&!FES.act}; PUL.spots.push(w); PUL.live.push({x:0,z:0,r:1e9,update:scnBalTick,draw:scnBalDraw}); }
 // one stand: order, collect, look
@@ -250,9 +252,9 @@ function scnMkTick(S,dt){ const on=scnMkOpen(),J=SCN.job; if(on!==S.up){ S.up=on
   if(J&&J.S===S){ const v=J.st.w.p; if(!fesUp(v)||!on){ scnRefund(); if(on) UI.toast('Your money back. They have other things to think about'); } else if(!J.rdy){ J.t+=dt; J.st.D.snd&&J.st.D.snd(J.st,J); if(J.t>=J.dur){ J.rdy=true; v.say(J.st.D.give); sfx.click(); const q=fesAt(J.st,0,0,1.75); if(len2(q[0]-PL.x,q[2]-PL.z)<1.9&&!FES.food&&!PL.car){ SCN.job=null; fesTake(J.m); } } } }
   if(on) for(const st of S.st){ const p=st.w.p,d=len2(st.x-PL.x,st.z-PL.z); if(!fesUp(p)||p.path.length) continue; st.v=p; if(d<6&&(st.hiT-=dt)<0&&!(J&&J.st===st)&&!FES.act){ st.hiT=rr(35,70,R); p.say(pick(st.D.hi,R)); } if(st.D.fx&&d<48&&(st.fxT-=dt)<0){ const k=J&&J.st===st&&!J.rdy?.5:0; st.fxT=k?.09:.24; st.D.fx(st,k); } }
   scnBuskTick(S,dt); scnFlyTick(S,dt); }
-function scnMkDraw(S,d){ if(scnMkOpen()){ for(const st of S.st){ const q=len2(st.x-CAM.x,st.z-CAM.z); if(q>125||!inView(st.x,st.y+1.4,st.z,2.6)) continue; const g=drawMesh(st.m(),st.x,st.y,st.z,st.yaw,1,{rad:2.7,noSh:q>45}); if(q<45&&st.D.cook&&fesUp(st.w.p)) st.D.cook(st,SCN.job&&SCN.job.st===st&&!SCN.job.rdy?SCN.job.t/SCN.job.dur:0); }
-    const y=scnG(S.x,S.z,6); drawMesh(S.bulbs(),S.x,y,S.z,0,1,{rad:38,noSh:true}); if(scnDark()&&d<110) for(let i=0;i<6;i++) addLight(SCN_MK.x0+6+i*12.4,y+3,S.z,11,1.9,1.25,.66,0,-1,0,-2,-1.5,.25); if(S.st[6]&&!(FES.act&&FES.act.k==='scn_cans')&&len2(S.st[6].x-CAM.x,S.st[6].z-CAM.z)<40) scnCanDraw(S.st[6],SCN_CAN0()); }
-  scnBuskDraw(S,d); scnFlyDraw(); }
+function scnMkDraw(S,d){ if(scnMkOpen()){ for(const st of S.st){ const q=len2(st.x-CAM.x,st.z-CAM.z); if(q>220||!inView(st.x,st.y+1.4,st.z,2.6)) continue; const g=drawMesh(st.m(),st.x,st.y,st.z,st.yaw,1,{rad:2.7,noSh:q>45}); if(q<45&&st.D.cook&&fesUp(st.w.p)) st.D.cook(st,SCN.job&&SCN.job.st===st&&!SCN.job.rdy?SCN.job.t/SCN.job.dur:0); }
+    const y=scnG(S.x,S.z,6); drawMesh(S.bulbs(),S.x,y,S.z,0,1,{rad:38,noSh:true}); if(scnDark()&&d<220) for(let i=0;i<6;i++) addLight(SCN_MK.x0+6+i*12.4,y+3,S.z,11,1.9,1.25,.66,0,-1,0,-2,-1.5,.25); if(S.st[6]&&!(FES.act&&FES.act.k==='scn_cans')&&len2(S.st[6].x-CAM.x,S.st[6].z-CAM.z)<40) scnCanDraw(S.st[6],SCN_CAN0()); }
+  if(S.on){ scnBuskDraw(S,d); scnFlyDraw(); } }
 Object.assign(SCN_GLYPH,{ scn_market:[{d:'M-.6-.1L-.42-.52H.42L.6-.1ZM-.5 0H-.4V.5H-.5ZM.4 0H.5V.5H.4ZM-.4.16H.4V.28H-.4Z'},{d:'M0-.74A.09.09 0 1 0 0-.56A.09.09 0 1 0 0-.74ZM-.24.06A.07.07 0 1 0-.24.2ZM.24.06A.07.07 0 1 0 .24.2Z'}] });
 
 // ---- the tower of cans: A and D aim, the hand sways up and down, press to throw

@@ -93,6 +93,9 @@ function buildTerrain(){
     h=far?pulH(x,z):natH(x,z); let best=1e9,by=0; const l=EG.at(x,z);
     if(l) for(const e of l){ if(e.br) continue; const px=x-e.a.x,pz=z-e.a.z,s=clamp(px*e.dx+pz*e.dz,0,e.len),d=len2(px-e.dx*s,pz-e.dz*s)-e.hw-e.sw; if(d<best){ best=d; by=edgeY(e,s); } }
     if(best<.3) h=by-.35; else if(best<20){ const dg=degOf(x,z),sl=SLABS.some(q=>r>q.r0-1&&r<q.r1&&inDeg(dg,q.d0,q.d1)); if(!sl) h=lerp(by+.08,h,smooth(.3,19,best)); else h=min(h,by-.5); }
+    if(x===-168&&z===-1364) h-=1;   // the fork of the forest road: held up by the higher road, the ground came through the pavement of the lower one
+    // Old Quay climbs to the north: behind the houses on a street the ground keeps to that street's height, not to bury their back doors
+    if(far&&z<-1024&&z>-1080&&pulTown(x,z)) for(const e of PUL.E) if(e.town&&abs(e.dx)>.7){ const s=(x-e.a.x)*e.dx+(z-e.a.z)*e.dz,d=abs((x-e.a.x)*e.dz-(z-e.a.z)*e.dx)-e.hw-e.sw; if(s>=0&&s<e.len&&d<30) h=min(h,lerp(h,lerp(edgeY(e,s)+.08,h,smooth(16,30,d)),smooth(1,9,best))); }
     HM[j*HN+i]=h;
   }
   myTerrain();                                                                    // level the twin towers' site and dig their lake
