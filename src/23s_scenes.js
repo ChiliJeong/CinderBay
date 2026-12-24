@@ -59,8 +59,9 @@ const SCN_GLYPH={}, SCN_MARK=[];
 const scnMark=(S,ch,at)=>{ SCN_MARK.push({x:(at||[S.x])[0],z:(at||[0,S.z])[1],ch,c:'bone',label:S.name,her:true}); FDEST.push([S.k,S.name,()=>at||[S.x,S.z]]); };
 // ---- everything is set up here, once. The scenes themselves: Old Quay below, the farms and hills in 23t_scnfields.js, the forest and the cove in 23u_scnwild.js
 function pulScenes(){ for(const [k,g] of Object.entries(SCN_GLYPH)) if(!GLYPHS.has(k)) GLYPHS.set(k,g); const i=herIcons; herIcons=()=>[...i(),...SCN_MARK];
-  // off to the title: what you paid for and did not get comes back before the game is saved, and a new game starts with empty hands
-  const t=toTitle; toTitle=()=>{ if(GAME.state!=='title') scnRefund(); t(); }; const w=wipe; wipe=()=>{ SCN.job=SCN.bal=null; w(); };
+  // off to the title: whatever you are in the middle of ends first, as if you had stepped back, so that what it pays or gives back goes into this game and not the
+  // next one. What you paid for and did not get comes back before the game is saved, and a new game starts with empty hands
+  const t=toTitle; toTitle=()=>{ if(GAME.state!=='title'){ fesStop('left'); CRF.stop('left'); scnRefund(); } t(); }; const w=wipe; wipe=()=>{ SCN.job=SCN.bal=null; w(); };
   scnQuay(); if(typeof scnFields==='function') scnFields(); if(typeof scnWild==='function') scnWild(); }
 
 // ============================================================ Old Quay
