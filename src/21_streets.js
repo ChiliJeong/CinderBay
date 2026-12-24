@@ -2,7 +2,18 @@
 const CH=112, CHM={};
 function chunk(x,z){ const i=floor((x+HALF)/CH),j=floor((z+HALF)/CH),k=i+j*64; return CHM[k]||(CHM[k]={m:new MB(6000),d:new MB(3000),cx:(i+.5)*CH-HALF,cz:(j+.5)*CH-HALF}); }
 const mainAt=(x,z)=>chunk(x,z).m, detAt=(x,z)=>chunk(x,z).d;
-function finishChunks(){ for(const k in CHM){ const c=CHM[k]; if(!c.m.n&&!c.d.n) continue; const main=c.m.n?mkMesh(c.m):null,detail=c.d.n?mkMesh(c.d):null,b=[1e9,1e9,1e9,-1e9,-1e9,-1e9]; for(const q of [main,detail]) if(q) for(let i=0;i<3;i++){ b[i]=min(b[i],q.b[i]); b[i+3]=max(b[i+3],q.b[i+3]); } CHUNKS.push({main,detail,b,cx:c.cx,cz:c.cz,h:CH/2,big:c.big}); delete CHM[k]; } }
+// The island is carved much finer than the city, so its main meshes are put in order of size: whatever hangs together (corners in the same spot)
+// is one part, and the big parts come first. From afar drawStatic then draws only the front of the list. Returns how many corners the parts of
+// A square metres and more take up, and those of B and more. The two longest sides count, so a long thin rail is small
+function bySize(mb,A,B){ const n=mb.n,f=mb.f,ix=mb.ix,ni=mb.ni,P=new Int32Array(n),Q=new Int32Array(n*3),mask=(1<<32-Math.clz32(n*2))-1,H=new Int32Array(mask+1).fill(-1),b=new Float32Array(n*6),root=i=>{ while(P[i]!==i) i=P[i]=P[P[i]]; return i; };
+  for(let i=0,q=0;i<n;i++,q+=3){ const x=Q[q]=round(f[i*8]*256),y=Q[q+1]=round(f[i*8+1]*256),z=Q[q+2]=round(f[i*8+2]*256); let h=Math.imul(x,73856093)^Math.imul(y,19349663)^Math.imul(z,83492791),j; h=(h^h>>>15)&mask; while((j=H[h])>=0&&(Q[j*3]!==x||Q[j*3+1]!==y||Q[j*3+2]!==z)) h=h+1&mask; if(j<0){ H[h]=i; P[i]=i; } else P[i]=j; }
+  for(let i=0;i<ni;i+=3){ const r=root(ix[i]); for(let k=1;k<3;k++){ const t=root(ix[i+k]); if(t!==r) P[t]=r; } }
+  for(let i=0;i<n;i++) if(P[i]===i) for(let k=0;k<3;k++) b[i*6+k]=b[i*6+k+3]=f[i*8+k];
+  for(let i=0;i<n;i++){ const r=root(i)*6,o=i*8; for(let k=0;k<3;k++){ const v=f[o+k]; if(v<b[r+k]) b[r+k]=v; else if(v>b[r+k+3]) b[r+k+3]=v; } }
+  const K=new Uint8Array(n),at=[0,0,0]; for(let i=0;i<n;i++) if(P[i]===i){ const x=b[i*6+3]-b[i*6],y=b[i*6+4]-b[i*6+1],z=b[i*6+5]-b[i*6+2],a=max(x*y,y*z,x*z); K[i]=a>=A?0:a>=B?1:2; }
+  for(let i=0;i<ni;i+=3) at[K[root(ix[i])]]+=3; const cut=[at[0],at[0]+at[1]],out=new Uint32Array(ni); at[2]=cut[1]; at[1]=cut[0]; at[0]=0;
+  for(let i=0;i<ni;i+=3){ const k=K[root(ix[i])],w=at[k]; at[k]+=3; out[w]=ix[i]; out[w+1]=ix[i+1]; out[w+2]=ix[i+2]; } mb.ix=out; return cut; }
+function finishChunks(){ for(const k in CHM){ const c=CHM[k]; if(!c.m.n&&!c.d.n) continue; const cut=c.cz<PULZ&&c.m.n?bySize(c.m,6,.8):null,main=c.m.n?mkMesh(c.m):null,detail=c.d.n?mkMesh(c.d):null,b=[1e9,1e9,1e9,-1e9,-1e9,-1e9]; for(const q of [main,detail]) if(q) for(let i=0;i<3;i++){ b[i]=min(b[i],q.b[i]); b[i+3]=max(b[i+3],q.b[i+3]); } if(cut) main.cut=cut; CHUNKS.push({main,detail,b,cx:c.cx,cz:c.cz,h:CH/2,big:c.big}); delete CHM[k]; } }
 const frame=(x,y,z,yaw=0,pitch=0,roll=0,s=1)=>M4.trs(new Float32Array(16),x,y,z,yaw,pitch,roll,s);
 function withM(mb,M,fn){ const s=mb.M; mb.M=M; fn(mb); mb.M=s; }
 
