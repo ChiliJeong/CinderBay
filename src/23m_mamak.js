@@ -168,7 +168,7 @@ function myEat(dt){ const D=MYD,o=D.ord; if(!o||o.st!=='served') return; const s
   if(o.left<=0){ if(s!==o.seat) D.ord=null; return; }   // the empty plates go once you get up
   if(s!==o.seat){ if((D.st===''||D.st==='eat')&&(s&&s.kind==='chair'||len2(o.seat.x-PL.x,o.seat.z-PL.z)>40)){ D.ord=null; D.st=''; } return; }
   const k=min(o.left,dt/o.dur),h0=PL.hp; o.left-=k; PL.hp=min(100,PL.hp+o.hp*k); o.got+=PL.hp-h0;
-  if(o.left<=1e-4){ o.left=0; const sp=max(0,...o.items.map(m=>m.spice||0)); if(sp) GAME.spice=max(GAME.spice||0,sp); UI.toast(o.got>=1?`That hit the spot · +${round(o.got)} health`:'That hit the spot'); if(D.st==='eat') D.st=''; } }
+  if(o.left<=1e-4){ o.left=0; for(const m of o.items) appDid('my_'+m.k); const sp=max(0,...o.items.map(m=>m.spice||0)); if(sp) GAME.spice=max(GAME.spice||0,sp); UI.toast(o.got>=1?`That hit the spot · +${round(o.got)} health`:'That hit the spot'); if(D.st==='eat') D.st=''; } }
 
 // ---- every picture: what's on the tables and in people's hands
 function myDineDraw(){ const D=MYD,M=MY.mamak; if(!D.on||!M||len2(M.o.x-CAM.x,M.o.z-CAM.z)>70) return;

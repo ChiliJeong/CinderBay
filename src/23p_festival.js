@@ -269,7 +269,7 @@ function fesMenu(st){ const v=st.seller,D=st.D,o=fesMine(),no=FES.food?'finish w
 function fesTake(m){ FES.food={m,left:1,t:0,hp0:PL.hp,got:0,dur:6+m.hp*.12}; sfx.pickup(); UI.toast(`${m.n} · walk with it or sit at a table`); }
 function fesFoodEat(dt){ const f=FES.food; if(!f) return; if(PL.dead||PL.down||PL.swim||PL.car||INT.on){ FES.food=null; if(!PL.dead&&!PL.car) UI.toast(`You dropped your ${f.m.k==='cendol'?'cendol':'food'}`); return; } if(FES.act) return; f.t+=dt; if(f.t<.8) return;
   const k=min(f.left,dt/f.dur),h=PL.hp; f.left-=k; PL.hp=min(100,PL.hp+f.m.hp*k); f.got+=PL.hp-h; if(f.left>1e-4) return;
-  FES.food=null; if(f.m.spice) GAME.spice=max(GAME.spice||0,f.m.spice); if(f.m.smell){ FES.smell=45; } UI.toast(f.got>=1?`${f.m.smell?'You love it. Everyone can tell':f.m.cool?'Ice cold':'Every last bite'} · +${round(f.got)} health`:f.m.smell?'You love it. Everyone can tell':'Every last bite'); }
+  FES.food=null; appDid('eat_'+f.m.k); if(f.m.spice) GAME.spice=max(GAME.spice||0,f.m.spice); if(f.m.smell){ FES.smell=45; } UI.toast(f.got>=1?`${f.m.smell?'You love it. Everyone can tell':f.m.cool?'Ice cold':'Every last bite'} · +${round(f.got)} health`:f.m.smell?'You love it. Everyone can tell':'Every last bite'); }
 // durian breath: people you pass notice
 function fesSmell(dt){ if(FES.smell<=0) return; FES.smell-=dt; FES.smT=(FES.smT||0)-dt; if(FES.smT>0||PL.car||INT.on) return; FES.smT=1; const p=PEDS.find(q=>!q.down&&!q.foe&&!q.law&&q.fsm!==GAME.day&&len2(q.x-PL.x,q.z-PL.z)<3.5&&q.state!=='flee'); if(!p) return; p.fsm=GAME.day; FES.smT=3; p.say(pick(['Is that durian? Where? WHERE?','Somebody has been eating durian.','My eyes are watering. Is it a gas leak?','Oh, that takes me back to my grandmother’s house.','You’re walking home, I hope. No cab will have you.'],R)); }
 
@@ -291,6 +291,7 @@ const fesNo=p=>{ if(fesUp(p)) p.say(STORY.cur?'You look like you’re in the mid
 // L.m, what the lion is doing; the head and the tail are two dancers. Everything it does is a list of moves gone through once a show.
 const FES_SHOWS=[11,18,20,22], FES_LEN=1.3;                                         // when they begin (o'clock) and how many hours they last (a game hour is 40 s)
 const FES_MOVES=[['bow',4.2],['prance',9],['wary',3],['shake',2.6],['stand',4.4],['prance',8],['sleep',5],['shake',2],['wary',2.4],['stand',4.4],['bow',4]];
+const fesLionHours=[[9.5,23.9]];
 function fesLion(){ const e=MY.lane; if(!e) return; const s0=59,[x,z]=edgePt(e,s0,0),S=fesSite('lion',x,z,85,105,{e,lane:e}),P=(ds,w)=>edgePt(e,s0+ds,w); S.P=P; S.y=edgeY(e,s0); S.yaw=e.yaw; S.dir=(a,b)=>atan2(e.dx*a-e.dz*b,e.dz*a+e.dx*b);
   for(const sd of [-1,1]) for(let k=12;k<=15;k++){ const [a,b]=edgePt(e,9.9+3.6*k,sd*3.1),T=INST.stall,i=T.items.findIndex(q=>len2(q.x-a,q.z-b)<.8); if(i<0) continue; const it=T.items.splice(i,1)[0]; T.grid.drop(a-2,b-2,a+2,b+2,q=>q===it); if(it.col) COL.drop(a-3,b-3,a+3,b+3,q=>q===it.col); }
   // the drum on its stand, a board with the times, and benches' worth of room for the crowd
@@ -300,7 +301,7 @@ function fesLion(){ const e=MY.lane; if(!e) return; const s0=59,[x,z]=edgePt(e,s
   Object.assign(S,{enter:fesLionOn,leave(){ S.L=null; },tick:fesLionTick,draw:fesLionDraw,spots:fesLionSpots}); }
 const fesShow=h=>FES_SHOWS.some(a=>h>=a&&h<a+FES_LEN);
 const fesNextShow=h=>{ const n=FES_SHOWS.find(a=>a>h)??11; return n===11?'eleven in the morning':`${{18:'six',20:'eight',22:'ten'}[n]} o’clock`; };
-function fesLionOn(S){ const h=GAME.hour; S.here=false; S.rest=0; if(h>=9.5&&h<23.9) fesTroupe(S,true); }
+function fesLionOn(S){ const h=GAME.hour; S.here=false; S.rest=0; if(fesHours(h,fesLionHours)) fesTroupe(S,true); }
 function fesTroupe(S,any,q){ const D=S.drum,P=S.P,o={any,yr:S.y+1.5},red=(w,x={})=>makeLook({skin:pick(FES_SK,R),hair:0x17120f,top:0xb3261c,bot:0xb3261c,shoe:0x15130f,acc:0xe2b03c,wear:['trouser','sleeve',...w],...x}); S.here=true;
   const b=fesAt(D,0,0,-.78); S.dr=fesPerson(S,b[0],b[2],D.yaw,{look:red(['hairS']),hat:fesHat.band(0xe2b03c)},fesDrumPose,o); S.dr.hold={m:fesMesh('stick',m=>{ m.tube([0,-.08,0],[0,.26,0],.014,5,FES_W); }),p:1.1};
   S.cy=[[5.6,-4.1],[7.6,-1.2]].map(([s,w],i)=>{ const [x,z]=P(s,w); return fesPerson(S,x,z,S.dir(-1,i?.0:.6),{look:red([i?'bun':'hairS'])},fesCymPose,o); });
@@ -317,7 +318,7 @@ const FES_CROWD=[[-5.4,-2.6],[-5.9,-.9],[-5.6,.7],[-5.2,2.4],[-3.1,-4.5],[-.9,-4
 function fesCrowd(S,any){ const n=round(FES_CROWD.length*(GFX.crowd??1)); if(S.cr.length>=n) return; const i=FES_CROWD.findIndex((q,k)=>!S.cr.some(p=>p.ci===k)&&len2(...(([x,z])=>[x-PL.x,z-PL.z])(S.P(...q)))>.9); if(i<0) return; const [s,w]=FES_CROWD[i],[x,z]=S.P(s,w); if(!any&&len2(x-PL.x,z-PL.z)<25&&inView(x,S.y+1,z,1.3)){ const L=[S.P(-20,.5),S.P(9,3.8)].filter(q=>!inView(q[0],S.y+1,q[1],1.5)); if(!L.length) return; const f=pick(L,R),p=fesPerson(S,f[0]+rr(-.9,.9,R),f[1]+rr(-.9,.9,R),0,fesFolk(),fesCrowdPose); p.home=[x,z,S.dir(-s,-w)]; p.path=[[x,z]]; p.ci=i; S.cr.push(p); return; }
   const p=fesPerson(S,x,z,S.dir(-s,-w),fesFolk(),fesCrowdPose,{any,yr:S.y+1}); p.ci=i; S.cr.push(p); }
 const fesCrowdPose=(P,p)=>{ const S=FES.S.lion; if(S.cheer>GAME.t||S.L&&S.L.m==='stand'&&p.ph0>2) fesClap(P,p); else { fesWatch(P,p); if(p.ph0<1.3){ P.ra=-1.75; P.rf=-1.0; P.ras=-.1; } } };
-function fesLionTick(S,dt,d){ const h=GAME.hour,open=h>=9.5&&h<23.9,seen=inView(S.x,S.y+1,S.z,9)&&d<70;
+function fesLionTick(S,dt,d){ const h=GAME.hour,open=fesHours(h,fesLionHours),seen=inView(S.x,S.y+1,S.z,9)&&d<70;
   if(!S.here){ const q=open&&fesCue(S,dt,seen); if(q) fesTroupe(S,false,q); return; } if(!open&&!FES.act&&S.L.m==='rest'){ fesTroupeOff(S); return; }
   const L=S.L,fit=S.all.every(p=>fesUp(p)); const out=S.all.some(p=>p.gone||p.hp<=0||!S.peds.includes(p)); if(!fit){ if(!out||!(S.rest>0)) S.rest=9; if(FES.act&&FES.act.S===S) fesStop('left'); } if(S.rest>0){ S.rest-=dt; if(S.rest<=0&&out){ if(seen&&(S.lost=(S.lost||0)+1)<3) S.rest=5; else { if(seen) fesTroupeOff(S); S.here=false; S.rest=0; fesGiveUp(S,seen); } return; } }
   if(S.come&&L.m==='rest'&&fesThere([S.dr,...S.cy])){ S.come=false; S.dr.say('Drum first, tea after.'); }
