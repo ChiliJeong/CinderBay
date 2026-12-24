@@ -239,11 +239,17 @@ const RIDE={st:null,cab:null,to:null,t:0,
   end(){ this.release(); if(this.st==='skip') GFX.fade=1; this.st=null; this.to=null; PHONE.dirty=true; } };
 
 // ---- the phone itself
-const PHONE={on:false,app:'home',dirty:true,th:{},told:{},clockT:0,tick:0,
+const PHONE={on:false,app:'home',dirty:true,held:false,calm:0,th:{},told:{},clockT:0,tick:0,
   init(){ const r=this.$=el('phone'); this.$v=r.querySelector('.view'); this.$s=r.querySelector('.scr'); this.$clk=r.querySelector('.clk'); this.$note=el('pnote'); this.$badge=el('pbadge');
     r.querySelector('.scrim').addEventListener('click',()=>this.close()); r.querySelector('.hb').addEventListener('click',()=>{ sfx.click(); this.go('home'); });
     this.$v.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(!b||!this.$v.contains(b)) return; if(b.getAttribute('aria-disabled')==='true') return; this.act(b.dataset.act,b.dataset.v,b,e); });
-    this.$v.addEventListener('keydown',e=>{ if(e.target.tagName!=='INPUT') return; if(e.key==='Enter'){ e.preventDefault(); const s=this.$v.querySelector('[data-enter]'); if(s) s.click(); } else if(e.key==='Escape'){ e.preventDefault(); this.close(); } e.stopPropagation(); });
+    // a finger on the screen, or a list still gliding: the screen is not rebuilt under it (update), or the list would stop dead and the tap would miss what it was meant for
+    const V=this.$v,up=()=>{ if(this.held){ this.held=false; this.calm=.2; } },left=e=>{ if(![...e.touches].some(t=>V.contains(t.target))) up(); };
+    V.addEventListener('touchstart',()=>{ this.held=true; },{passive:true}); V.addEventListener('touchend',left); V.addEventListener('touchcancel',left);
+    V.addEventListener('pointerdown',e=>{ if(e.pointerType!=='touch') this.held=true; }); for(const k of ['pointerup','pointercancel']) addEventListener(k,e=>{ if(e.pointerType!=='touch') up(); }); addEventListener('blur',up);
+    V.addEventListener('scroll',()=>{ this.calm=.2; },true);
+    // a field you type in keeps every key. A slider only needs the ones that move it: the rest (T, M, Backspace) work as they do on any screen
+    this.$v.addEventListener('keydown',e=>{ if(e.target.tagName!=='INPUT') return; if(e.target.type==='range'){ if(/^(Arrow|Home|End|Page|Tab)/.test(e.key)) e.stopPropagation(); return; } if(e.key==='Enter'){ e.preventDefault(); const s=this.$v.querySelector('[data-enter]'); if(s) s.click(); } else if(e.key==='Escape'){ e.preventDefault(); this.close(); } e.stopPropagation(); });
     this.$v.addEventListener('input',e=>{ const t=e.target; const A=APP[this.app]; if(A){ if(A.input) A.input(t.dataset.k,t.value,t); return; } if(t.dataset.k==='q'){ this.q=t.value; this.fill(); } else if(t.dataset.k==='msg'){ const s=this.$v.querySelector('.send'); if(s) s.setAttribute('aria-disabled',String(!t.value.trim())); } else if(t.dataset.k==='cap') this.cap=t.value; });
     this.$note.addEventListener('click',()=>{ if(GAME.state==='play'&&this.noteGo) this.open(); });
     addEventListener('resize',()=>{ if(this.on) this.fit(); }); appStyle(); this.reset(); },
@@ -261,8 +267,8 @@ const PHONE={on:false,app:'home',dirty:true,th:{},told:{},clockT:0,tick:0,
     this.go(app||(RIDE.busy||RIDE.st==='done'&&!RIDE.rated?'greb':this.app==='call'&&!this.cl?'home':this.app)); },
   // put away; from a click or a key the pointer is locked to the game again
   close(){ if(!this.on) return; this.away(); if(GAME.state==='play') INP.grab&&INP.grab(); },
-  away(){ if(!this.on) return; this.on=false; this.$.hidden=true; const a=document.activeElement; if(a&&this.$.contains(a)) a.blur(); if(this.cl) this.hang(); },
-  back(){ const a=this.app; if(APP[a]){ if(APP[a].back&&APP[a].back()) this.render(); else this.go('home'); } else if(a==='thread') this.go('msgs'); else if(a==='call') this.hang(); else if(a==='post') this.go('shoal'); else if(a==='greb'&&this.fq&&!RIDE.st){ this.fq=null; this.go('greb'); } else if(a==='home') this.close(); else this.go('home'); },
+  away(){ if(!this.on) return; this.on=this.held=false; this.calm=0; this.$.hidden=true; const a=document.activeElement; if(a&&this.$.contains(a)) a.blur(); if(this.cl) this.hang(); },
+  back(){ const a=this.app; if(APP[a]){ if(APP[a].back&&APP[a].back()) this.render(); else this.go('home'); } else if(a==='thread') this.go('msgs'); else if(a==='call') this.hang(); else if(a==='post') this.go('shoal'); else if(a==='greb'&&this.fq&&!RIDE.st){ const f=this.fq.from; this.fq=null; this.go(APP[f]?f:'greb'); /* a fare asked for from another app (appCab): back to the page it was on */ } else if(a==='home') this.close(); else this.go('home'); },
   go(app){ this.app=app; if(app==='thread'&&this.cur) { this.cur.un=0; this.badge(); } if(app==='shoal') this.feed(); this.render(); },
   // a text or alert arriving: a banner if you are not already looking at it
   note(c,t,go){ const th=this.th[c.id]; if(th){ th.m.push({me:false,t}); th.last=t; } const looking=this.on&&this.app==='thread'&&this.cur===th; if(th&&!looking) th.un++; this.badge(); psfx.ping();
@@ -276,7 +282,7 @@ const PHONE={on:false,app:'home',dirty:true,th:{},told:{},clockT:0,tick:0,
     for(const k in this.th){ const t=this.th[k]; if(t.wait!=null){ t.wait-=dt; if(t.wait<=0){ if(!t.typing){ t.typing=true; t.wait=t.say.length*.03+rr(.9,1.8,R); } else { t.typing=false; t.wait=null; this.note(t.c,t.say); } if(this.on&&this.cur===t&&this.app==='thread') this.dirty=true; } } }
     if(this.cl) this.callStep(dt);
     if(!this.on) return; this.clockT-=dt; if(this.clockT<0){ this.clockT=.5; const t=this.time(); setT(this.$clk,t); if(this.app==='home'){ const w=this.$v.querySelector('.wid .tm'); if(w) setT(w,t); const r=RIDE.busy?this.rideLine():''; if(r!==this.rl){ this.rl=r; this.dirty=true; } } }
-    if(this.dirty) this.render(); if(this.app==='greb') this.map(); },
+    this.calm=max(0,this.calm-dt); if(this.dirty&&!this.held&&!this.calm) this.render(); if(this.app==='greb') this.map(); },
   time(){ const h=floor(GAME.hour),m=floor(GAME.hour%1*60); return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`; },
   // the island texting you: jobs as they open, the odd word when you are hurt or wanted, small talk now and then
   life(dt){ if(GAME.state!=='play') return; this.wake+=dt; RIDE.busy!==this.$badge._ride&&(this.$badge._ride=RIDE.busy,this.badge());
@@ -287,17 +293,17 @@ const PHONE={on:false,app:'home',dirty:true,th:{},told:{},clockT:0,tick:0,
     this.idleT-=dt; if(this.idleT<0&&!STORY.cur&&!LAW.heat){ this.idleT=rr(200,340,R); const c=pick(CONTACTS.filter(q=>q.idle),R); this.note(c,pick(c.idle,R)); } },
   // ---- screens
   render(){ this.dirty=false; const a=this.app,v=this.$v,A=APP[a]; if(A) this.sub=A.at?A.at():''; const h=A?`<div class="ap ${a}">${A.view()}</div>`:this['v_'+a]?this['v_'+a]():''; if(h===this.html&&v.firstChild) return; this.html=h; setC(this.$s,'dark',a==='home'||a==='call'||a==='greb'&&!RIDE.st&&!this.fq||!!A&&!!(typeof A.dark==='function'?A.dark():A.dark));
-    const keep=v.querySelector('.scroll'),top=keep?keep.scrollTop:0,inp=v.querySelector('input'),val=inp?inp.value:'',foc=inp&&document.activeElement===inp;
-    v.innerHTML=h; const sc=v.querySelector('.scroll');
-    if(sc){ if(a==='thread'&&!this.keepTop) sc.scrollTop=sc.scrollHeight; else if(this.last===a+(this.sub||'')) sc.scrollTop=top; } this.keepTop=false;
+    const roll=a==='home'?'.hs,.pages':'.scroll',tops=[...v.querySelectorAll(roll)].map(s=>s.scrollTop),inp=v.querySelector('input'),val=inp?inp.value:'',foc=inp&&document.activeElement===inp;
+    v.innerHTML=h; this.held=false; if(a==='greb') this.fill();
+    v.querySelectorAll(roll).forEach((s,i)=>{ if(a==='thread'&&!this.keepTop) s.scrollTop=s.scrollHeight; else if(this.last===a+(this.sub||'')&&tops[i]) s.scrollTop=tops[i]; }); this.keepTop=false;
     const ni=v.querySelector('input'); if(ni&&this.last===a+(this.sub||'')&&val){ ni.value=val; if(foc) ni.focus({preventScroll:true}); } this.last=a+(this.sub||'');
     if(a==='shoal') this.pics(); if(a==='greb') this.map(true); if(A&&A.after) A.after(v); },
   v_home(){ const W=SKY.rain>.2?'Rain':WX.fog>.5?'Fog':WX.cloud>.62?'Cloudy':SKY.night>.5?'Clear night':'Sunny',T=round(26+5*max(0,sin((GAME.hour-7)/12*PI))-(SKY.rain>.2?2:0)),n=this.unread;
     const app=(id,name,cls,ico,badge,bg)=>`<button type="button" class="app" data-act="go" data-v="${id}"><i class="${cls}"${bg?` style="background:${bg}"`:''}>${ico}</i>${name}${badge?`<em>${badge}</em>`:''}</button>`;
-    const wd=appWidgets(),wn=(RIDE.st&&RIDE.st!=='done'?1:0)+(wd.match(/wid line/g)||[]).length; return `<div class="home${wn?` w${min(2,wn)}`:''}"><div class="wid"><div class="tm">${this.rl=RIDE.busy?this.rideLine():'',this.time()}</div><p>Day ${GAME.day} · ${W} · ${T}°</p></div>
+    const wd=appWidgets(),wn=(RIDE.st&&RIDE.st!=='done'?1:0)+(wd.match(/wid line/g)||[]).length; return `<div class="home${wn?` w${min(2,wn)}`:''}"><div class="hs"><div class="wid"><div class="tm">${this.rl=RIDE.busy?this.rideLine():'',this.time()}</div><p>Day ${GAME.day} · ${W} · ${T}°</p></div>
       ${RIDE.st&&RIDE.st!=='done'?`<button type="button" class="wid" data-act="go" data-v="greb" style="text-align:left;display:flex;gap:12px;align-items:center">${avH(GREB.css,'leaf')}<div><b>Greb</b><p style="margin:0">${esc(this.rideLine())}</p></div></button>`:''}
       ${wd}<div class="pages"><div class="grid">${appGrid(app)}</div></div>
-      <div class="dock"><div class="grid">${app('msgs','Messages','ic-msg',PIC.bubble,n)}${app('tel','Phone','ic-tel',PIC.tel.replace('<svg','<svg fill="#fff"'))}${app('shoal','Shoal','ic-shoal',PIC.fish)}${app('greb','Greb','ic-greb',PIC.leaf.replace('<svg','<svg fill="#fff"'))}</div></div></div>`; },
+      <div class="dock"><div class="grid">${app('msgs','Messages','ic-msg',PIC.bubble,n)}${app('tel','Phone','ic-tel',PIC.tel.replace('<svg','<svg fill="#fff"'))}${app('shoal','Shoal','ic-shoal',PIC.fish)}${app('greb','Greb','ic-greb',PIC.leaf.replace('<svg','<svg fill="#fff"'))}</div></div></div></div>`; },
   // messages
   v_msgs(){ const rows=Object.values(this.th).sort((a,b)=>(b.un-a.un)||0).map(t=>{ const m=t.m[t.m.length-1]; return `<button type="button" class="rowl" data-act="thread" data-v="${t.c.id}">${avH(t.c.col,t.c.ini)}<div class="tx"><b>${esc(t.c.name)}<small>${t.typing?'typing…':''}</small></b><span>${m?esc((m.me?'You: ':'')+m.t):''}</span></div>${t.un?'<i class="dot"></i>':''}</button>`; }).join('');
     return `<div class="top"><h2>Messages</h2></div><div class="scroll">${rows}</div>`; },
@@ -382,7 +388,7 @@ const PHONE={on:false,app:'home',dirty:true,th:{},told:{},clockT:0,tick:0,
     dot(me[0],me[1],9,'#2f7cf6','#fff');
     if(c&&!c.gone){ const [X,Y]=dot(c.x,c.z,12,'#14a44f','#fff'); fernLeaf(g,X,Y,15*d,'#fff'); } },
   // ---- taps
-  act(a,v,b,e){ const P=()=>[...this.mine,...(this.posts||[])];
+  act(a,v,b,e){ this.calm=0; const P=()=>[...this.mine,...(this.posts||[])];
     const A=APP[this.app]; if(A&&a!=='go'&&a!=='back'){ if(A.act) A.act(a,v,b,e); return; }
     switch(a){
       case 'go': sfx.click(); if(APP[v]&&APP[v].open) APP[v].open(); if(v==='greb'){ this.fq=null; this.q=''; this.pl=null; } if(v==='tel') this.sub='con'; this.go(v); if(v==='greb'&&!RIDE.st) this.fill(); break;

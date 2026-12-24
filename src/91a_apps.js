@@ -13,7 +13,7 @@
 //     input(k,v,el)   something typed or slid in an <input data-k="…">. Don't redraw the input itself on every letter: fill the list below it instead
 //     after(v)  the screen is in the page (v is its element): draw canvases, fill lists
 //     dark      true (or a function) for white letters in the status bar, on a dark screen
-//     live      redraw this many seconds apart while it is on the screen (nothing is touched when the HTML comes out the same)
+//     live      redraw this many seconds apart while it is on the screen (nothing is touched when the HTML comes out the same, and it waits while a finger is down)
 //     open()    you have just opened it from the home screen
 //     badge()   a number for the red dot on the icon
 //     widget()  {t,s} for a line on the home screen while something is going on (an order on its way), or null
@@ -33,9 +33,9 @@ const appWhy=()=>PL.dead?'Not now.':STORY.cur?'Finish or give up what you are do
 // start a side job (a STORY job with side:true) from the phone: puts the phone away. Gives back why not, or null
 function appStart(job){ const w=appWhy()||(INT.on?'Step outside first.':null); if(w){ sfx.dry(); UI.toast(w); return w; } PHONE.close(); STORY.start(job); return null; }
 const appFar=(x,z)=>len2(x-PL.x,z-PL.z), appKm=m=>m<950?`${max(10,round(m/10)*10)} m`:`${(m/1000).toFixed(1)} km`;
-// a pin on the map with a route to it, and a Greb there
+// a pin on the map with a route to it, and a Greb there (from: the app that asked, so that back returns to it)
 function appPin(x,z,name){ MAP.set(x,z); UI.toast(`Route set to ${name}`); }
-function appCab(x,z,name,sub){ PHONE.fq=RIDE.quote({k:'app',name,sub:sub||districtAt(x,z),x,z}); PHONE.go('greb'); }
+function appCab(x,z,name,sub){ PHONE.fq=RIDE.quote({k:'app',from:PHONE.app,name,sub:sub||districtAt(x,z),x,z}); PHONE.go('greb'); }
 // 17.5 -> 17:30
 const appClock=h=>{ const m=round(h*60)%1440; return `${String(floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`; };
 // ---- the shared look. t: title, o: {back:true, sub, right: HTML at the right end}

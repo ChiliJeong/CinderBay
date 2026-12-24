@@ -245,6 +245,7 @@ h1 span{display:block}h1 span+span{margin-left:.62em;color:var(--sulfur)}
 
 /* home screen */
 #phone .home{position:absolute;inset:-44px 0 -28px;padding:58px 20px 44px;background:var(--wall,radial-gradient(120% 70% at 50% 108%,#ff8a4c 0,#e2471f 22%,#6d2c4f 46%,#1c3f42 72%,#10262a 100%));display:flex;flex-direction:column;gap:22px;color:#fff}
+#phone .hs{display:contents}
 #phone .wid{padding:16px 18px;border-radius:24px;background:#ffffff26;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 #phone .wid .tm{font:800 58px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.03em}
 #phone .wid p{font-weight:600;opacity:.9;margin-top:4px}
@@ -261,7 +262,7 @@ h1 span{display:block}h1 span+span{margin-left:.62em;color:var(--sulfur)}
 /* with something going on (a ride, an order, music) the clock makes room, so that every app stays in sight */
 #phone .home.w1 .grid,#phone .home.w2 .grid{row-gap:12px}#phone .home.w1 .wid .tm{font-size:36px}#phone .home.w1,#phone .home.w2{gap:18px}#phone .home.w1 .wid:first-child{padding:10px 18px}
 #phone .home.w2 .wid:first-child{display:flex;align-items:baseline;gap:12px;padding:8px 18px}#phone .home.w2 .wid .tm{font-size:28px}
-@media(max-height:620px){#phone.full .home{gap:12px;padding-top:50px;overflow-y:auto;scrollbar-width:none}#phone.full .home .pages{flex:none;overflow:visible;margin:0}#phone.full .home .dock{margin-top:0}#phone.full .wid .tm{font-size:28px}#phone.full .wid{padding:8px 16px;border-radius:18px}#phone.full .wid.line{margin-top:0}#phone.full .home[class*=" w"] .wid:first-child{display:flex;align-items:baseline;gap:12px;padding:6px 16px}#phone.full .home[class*=" w"] .wid .tm{font-size:22px}}
+@media(max-height:620px){#phone.full .home{padding:44px 0 0}#phone.full .hs{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:6px 20px 44px;-webkit-mask-image:linear-gradient(#0000,#000 6px);mask-image:linear-gradient(#0000,#000 6px)}#phone.full .hs::-webkit-scrollbar{display:none}#phone.full .home .pages{flex:none;overflow:visible;margin:0}#phone.full .home .dock{margin-top:0}#phone.full .wid .tm{font-size:28px}#phone.full .wid{padding:8px 16px;border-radius:18px}#phone.full .wid.line{margin-top:0}#phone.full .home[class*=" w"] .wid:first-child{display:flex;align-items:baseline;gap:12px;padding:6px 16px}#phone.full .home[class*=" w"] .wid .tm{font-size:22px}}
 /* what the added apps share (91a_apps.js) */
 #phone .ap{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
 #phone .ai{width:42px;height:42px;border-radius:12px;flex:none;display:grid;place-items:center;background:var(--c);color:#fff;font:800 15px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}#phone .ai svg{width:26px;height:26px}

@@ -19,7 +19,7 @@ function skyCatch(t){ if(!(t>0)) return; skyFill(t+SKY_AHEAD); const s=skyCopy()
 const skyGap=(a,b)=>((b-a)%24+24)%24;
 // once a step, before the weather moves (updateWeather)
 function skyClock(dt){ if(GAME.state==='title'||GAME.state==='boot'){ skyAt=null; return; }
-  if(!skyHost()){ skyAt=null; skyNew=false; const f=skyF; if(f){ f.t-=dt; while(f.t<0&&f.q.length) f.t+=f.q.shift()[3]; if(f.t<0) skyF=null; } return; }
+  if(!skyHost()){ skyAt=null; skyNew=false; const f=skyF; if(f){ f.t-=dt; while(f.t<0&&f.q.length){ const e=f.q.shift(); [WX.tCloud,WX.tRain,WX.tFog]=e; f.t+=e[3]; } f.t=max(0,f.t); } return; } /* the host may be away for a while and say nothing: his list goes on by itself, as it does on his side when he is back */
   if(skyNew){ skyNew=false; skyLoad(); }
   const h=NET.on&&NET.hr!==undefined?NET.hr:GAME.hour; if(skyAt!==null){ const d=skyGap(skyAt,h); if(NET.on&&d>12&&d<23.9) return; /* already run on while the host's window was hidden (skyPack), and the clock is about to follow */ if(d>.05&&d<23.9) skyCatch(d*40); } skyAt=h; }
 // ---- in the save: the weather as it is, the hour it was that, and the list
@@ -34,7 +34,9 @@ function skyLone(){ if(WX.timer>1e6){ skyQ.length=0; if(skyF){ WX.timer=skyF.t; 
 
 // ---- looking ahead: what it will be like every 2 seconds (.05 of an hour) for the next 24 hours, or null when only the host knows
 const SKY_DT=.05;
-function skyAhead(){ if(!skyHost()&&!skyF) return null; const m=skyMemo; if(m&&GAME.t-m.t<2&&GAME.t>=m.t&&m.me===NET.me&&m.on===NET.on) return m.L; const s=skyCopy(),L=[[s.cloud,s.rain,s.fog]]; for(let i=1;i<=480;i++){ skyStep(s,1); skyStep(s,1); L.push([s.cloud,s.rain,s.fog]); } skyMemo={t:GAME.t,me:NET.me,on:NET.on,L}; return L; }
+// the list a friend has ends where the host's last word ended. It only gets that short while the host is away from the game
+const skyOut=()=>!!skyF&&!skyF.t&&!skyF.q.length, SKY_AWAY='The host is away from the game';
+function skyAhead(){ if(!skyHost()&&(!skyF||skyOut())) return null; const m=skyMemo; if(m&&GAME.t-m.t<2&&GAME.t>=m.t&&m.me===NET.me&&m.on===NET.on) return m.L; const s=skyCopy(),L=[[s.cloud,s.rain,s.fog]],n=skyHost()?480:min(480,floor(skyF.q.reduce((a,e)=>a+e[3],skyF.t)/2)); for(let i=1;i<=n;i++){ skyStep(s,1); skyStep(s,1); L.push([s.cloud,s.rain,s.fog]); } skyMemo={t:GAME.t,me:NET.me,on:NET.on,L}; return L; }
 // the words and the thermometer of the home screen (v_home in 91_phone.js), for any hour. SKY.night as in updateSky
 const SKY_UP=5.6, SKY_DOWN=19.9, skyDark=h=>h<12?1-smooth(5,6.6,h):smooth(19.3,21,h);
 const skyWord=(c,r,f,h)=>r>.2?'Rain':f>.5?'Fog':c>.62?'Cloudy':skyDark(h)>.5?'Clear night':'Sunny';
@@ -43,8 +45,8 @@ const skyNow=()=>skyWord(WX.cloud,WX.rain,WX.fog,GAME.hour);
 const skyTime=h=>appClock(round((h%24)*12)/12), skyLong=h=>{ const m=round(h*12)*5; return m<55?`${max(5,m)} minutes`:m<75?'an hour':m<105?'an hour and a half':`${round(m/30)/2} hours`; };
 // when it next starts to rain, and when that stops, in hours from now (or null)
 function skyRain(){ const L=skyAhead(); if(!L) return null; let a=L[0][1]>.2?0:L.findIndex(q=>q[1]>.2); if(a<0) return {none:true}; let b=L.findIndex((q,i)=>i>a&&q[1]<=.2); return {from:a*SKY_DT,to:b<0?null:b*SKY_DT}; }
-function skySay(){ const q=skyRain(),h=GAME.hour; if(!q) return ['No forecast','The host’s game is an older one and only tells us the weather as it is now. It sends no list of what comes next.']; if(q.none) return ['No rain for a day','Not a drop in the next 24 hours. Hang the washing out.'];
-  if(q.from===0) return ['Raining now',q.to===null?'It will rain for a long time yet.':`It stops at about ${skyTime(h+q.to)}.`]; const e=q.to===null?'':` for about ${skyLong(q.to-q.from)}`; return q.from<.4?['Rain any minute',`It starts at about ${skyTime(h+q.from)} and stays${e||' a while'}.`]:[`Dry until about ${skyTime(h+q.from)}`,`Then rain${e}.`]; }
+function skySay(){ const q=skyRain(),h=GAME.hour; if(!q) return skyF?['No forecast right now',`${SKY_AWAY}. The forecast comes back when they do.`]:['No forecast','The host’s game is an older one and only tells us the weather as it is now. It sends no list of what comes next.']; const n=skyAhead().length-1; if(q.none) return n<480?[`No rain before ${skyTime(h+n*SKY_DT)}`,`${SKY_AWAY}, so the forecast ends there for now.`]:['No rain for a day','Not a drop in the next 24 hours. Hang the washing out.'];
+  if(q.from===0) return ['Raining now',q.to===null?n<480?`${SKY_AWAY}. When it stops, nobody can say yet.`:'It will rain for a long time yet.':`It stops at about ${skyTime(h+q.to)}.`]; const e=q.to===null?'':` for about ${skyLong(q.to-q.from)}`; return q.from<.4?['Rain any minute',`It starts at about ${skyTime(h+q.from)} and stays${e||' a while'}.`]:[`Dry until about ${skyTime(h+q.from)}`,`Then rain${e}.`]; }
 
 // ---------------------------------------------------------------- the tide. High water comes every 12 hours and 28 minutes: 06:12 and 18:40 on the first day, as the boatyard's wall has it, and nearly an hour later every day
 const SKY_TIDE=6.2, SKY_TURN=12.4667, skyTide=(day=GAME.day,h=GAME.hour)=>cos(((day-1)*24+h-SKY_TIDE)/SKY_TURN*TAU);
@@ -123,7 +125,7 @@ function skyAlert(){ const B=appBook('weather'); if(WX.rain>.2){ skyWarn.told=tr
 APP.weather={name:'Weather',bg:'linear-gradient(160deg,#6fb8f2,#2a6fc4)',
   ico:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.6" fill="#fff"/><path d="M8 18.5h8.6a3.4 3.4 0 0 0 .3-6.8 4.7 4.7 0 0 0-9-.4A3.7 3.7 0 0 0 8 18.5z" fill="#fff" stroke="#4a93da"/></svg>',
   live:3,sl:0,
-  view(){ const P=skyAhead(),h=GAME.hour,[a,b]=skySay(),off=!!appBook('weather').off; let hi=skyTemp(h,WX.rain),lo=hi; if(P) for(let i=0;i<=480;i+=10){ const t=skyTemp((h+i*SKY_DT)%24,P[i][1]); hi=max(hi,t); lo=min(lo,t); }
+  view(){ const P=skyAhead(),h=GAME.hour,[a,b]=skySay(),off=!!appBook('weather').off; let hi=skyTemp(h,WX.rain),lo=hi; if(P) for(let i=0;i<P.length;i+=10){ const t=skyTemp((h+i*SKY_DT)%24,P[i][1]); hi=max(hi,t); lo=min(lo,t); }
     const best=skyBest().map(({o,at,w,wet})=>`<button type="button" class="bt" data-act="pin" data-v="${o.k}"><i class="ai" style="--c:${o.col}">${skyIco(o.ico)}</i><div><b>${esc(o.n)}<small>${appKm(appFar(...at))}</small></b><em class="${w.on?'on':''}">${w.on?`Now, until ${appClock(h+w.b)}`:`${h+w.a>=24?'Tomorrow, ':''}${appClock(h+w.a)} to ${appClock(h+w.b)}`}</em><span>${esc(o.s())}${wet?'. <u>Rain for some of it</u>':''}</span></div></button>`).join('');
     return appTop(this.name)+`<div class="scroll"><div class="in"><div class="hero">${skyPic()}<div class="hd"><strong>${skyTemp(h,WX.rain)}°</strong><p>${skyNow()}</p><small>Day ${GAME.day}${P?` · High ${hi}° Low ${lo}°`:''}</small></div></div>
       <div class="box"><h3>${esc(a)}</h3><p>${esc(b)}</p><div class="strip">${skyHours()}</div></div>
