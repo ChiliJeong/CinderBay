@@ -46,7 +46,7 @@ const NET={V:1,on:false,mp:false,st:null,err:'',me:0,code:'',pvp:false,want:fals
   begin(m){ if(this.again&&GAME.state!=='title'){ this.again=false; this.on=true; /* everything still has the name it had before the line went, so nothing is there twice: others' things go back to them, and what you drive (or the cops after you) stays yours */ for(const e of [...FLEET,...PEDS]) if(e.nid&&!e.gone&&!e.mate){ if(!e.was&&this.locked(e)) e.ep=(e.ep+2)&255; else if(e.was===1&&e===PL.car&&!PL.pass) e.ep=(e.ep+3)&255; e.own=this.me; this.E.set(e.nid,e); } this.came=nNow(); this.adopt(m); this.redo(); UI.toast('Back in the room'); return; } this.again=false;
     const s=(SAVE.use(true),SAVE.read()); let p=null; if(m){ const e=nKerb(m.x,m.z); if(e){ const t=clamp(nearestEdge.s+(this.me-2)*1.6,e.sa+1,e.sb-1),w=(m.z-e.a.z)*e.dx-(m.x-e.a.x)*e.dz>0?1:-1; p=edgePt(e,t,w*(e.hw+e.sw*.55)); } if(s&&p){ s.x=p[0]; s.z=p[1]; } }
     this.mp=true; this.on=true; this.wipeE(); this.came=nNow(); play(s,true); if(p) PL.place(p[0],p[1],atan2(m.x-p[0],m.z-p[1])); this.adopt(m); },
-  adopt(m){ this.st=null; this.tries=0; this.look=null; this.sayT=0; this.seq=floor(R()*1e7)+1; this.hr=GAME.hour; this.dy=GAME.day; if(!m) return; this.pvp=!!m.pvp; for(const q of m.P||[]) this.add(q.s,q); this.clock(m,true); },
+  adopt(m){ this.st=null; this.didK=''; this.tries=0; this.look=null; this.sayT=0; this.seq=floor(R()*1e7)+1; this.hr=GAME.hour; this.dy=GAME.day; if(!m) return; this.pvp=!!m.pvp; for(const q of m.P||[]) this.add(q.s,q); this.clock(m,true); },
   quit(){ if(this.on) this.bye(); if(this.mp){ WX.timer=min(WX.timer,120); MAP.clear(); } this.gen++; clearTimeout(this.reT); clearTimeout(this.hiT); this.wire.stop(); for(const c of this.C) if(c){ c.onclose=null; c.close(); } this.C.fill(null); for(let i=0;i<4;i++) this.rid(i); this.on=this.mp=false; this.st=null; this.n=0; this.again=false; this.tries=0; this.ban.clear(); this.wipeE(); PL.with=null; SAVE.use(false); },
   bye(){ try{ this.post({k:'bye'}); }catch(_){ } },
   wipeE(){ this.E.clear(); this.unk.clear(); this.hq.length=this.sh.length=0; this.nc=0; this.ck.fill(0); },
@@ -95,6 +95,7 @@ const NET={V:1,on:false,mp:false,st:null,err:'',me:0,code:'',pvp:false,want:fals
       case 'po': { const r=nNow()-nNum(m.t,0,1e9); if(r>=0&&r<20) this.rtt=this.rtt?lerp(this.rtt,r,.3):r; break; }
       case 'away': if(M){ M.away=!!m.on; if(M.away) M.sp=0; } break;
       case 'look': if(M) M.look=this.openLook(m.l); break;
+      case 'do': if(M){ M.did=Array.isArray(m.p)?[nNum(m.p[0],-3000,3000),nNum(m.p[1],-3000,3000)]:null; M.beca=!!m.b; } break;
       case 'say': if(M){ const s=NSAY[floor(nNum(m.i,0,NSAY.length-1))]; UI.bark(M,s); UI.toast(`${M.name}: ${s}`); sfx.move(); } break;
       case 'q': if(Array.isArray(m.i)){ const D=[]; for(const i of m.i.slice(0,24)){ const e=this.E.get(i); if(e&&!e.rem&&!e.gone) D.push(this.def(e)); } if(D.length) this.post({k:'def',d:D},true,f); } break;
       case 'def': if(Array.isArray(m.d)) for(const q of m.d.slice(0,24)) this.build(q,f); break;
@@ -118,11 +119,11 @@ const NET={V:1,on:false,mp:false,st:null,err:'',me:0,code:'',pvp:false,want:fals
   openLook(q){ if(!q||!Array.isArray(q.c)||q.c.length!==18) return this.stockLook(); const pal=new Float32Array(32); for(let i=0;i<18;i++) pal[floor(i/3)*4+i%3]=nNum(q.c[i],0,1500)/1000; return {pal,mask:(nNum(q.m,0,2**21-1)>>>0)&~vm('pistol','smg','shotgun'),s:nNum(q.s,85,115,100)/100}; },
   id(){ return (max(0,this.me)*0x10000000+(this.seq++&0xfffffff))>>>0; },
   tagE(e){ if(!e.nid||this.E.get(e.nid)!==e){ if(!e.nid||this.E.has(e.nid)) e.nid=this.id(); e.ep=e.ep|0; this.E.set(e.nid,e); } e.own=this.me; return e.nid; },
-  def(e){ if(e instanceof Car) return {i:e.nid,c:e.id,p:[...e.pal.slice(0,3)].map(v=>round(v*1000)),q:[...e.pal.slice(4,7)].map(v=>round(v*1000)),h:round(e.hp0),b:e.boost||0,dt:round(e.dirt*100),r:e.rider?this.packLook(e.rider):0,x:e.x,z:e.z,yw:e.yaw,y:e.gy,ow:e.owned?1:0}; return {i:e.nid,l:this.packLook(e.look),x:e.x,z:e.z,y:e.y,yw:e.yaw,sp:round(e.spd*100),lw:e.law?1:0}; },
+  def(e){ if(e instanceof Car) return {i:e.nid,c:e.id,p:[...e.pal.slice(0,3)].map(v=>round(v*1000)),q:[...e.pal.slice(4,7)].map(v=>round(v*1000)),h:round(e.hp0),b:e.boost||0,dt:round(e.dirt*100),r:e.rider?this.packLook(e.rider):0,x:e.x,z:e.z,yw:e.yaw,y:e.gy,ow:e.owned?1:0}; return {i:e.nid,l:this.packLook(e.look),...(e.hat&&e.hat.fk?{t:e.hat.fk}:{}),x:e.x,z:e.z,y:e.y,yw:e.yaw,sp:round(e.spd*100),lw:e.law?1:0}; },
   paint(c,m){ const P=a=>Array.isArray(a)&&a.length===3?a.map(v=>nNum(v,0,1500)/1000):null,p=P(m.p),q=P(m.q); if(p){ this.rx=true; c.setPaint(p,q||undefined); this.rx=false; } },
   build(q,f){ if(!q||typeof q!=='object') return; const i=floor(nNum(q.i,1,0xffffffff)); if(this.E.has(i)||this.E.size>420) return; const u=this.unk.get(i); this.unk.delete(i); const x=nNum(q.x,-1300,1300),z=nNum(q.z,-2200,1300),y=nNum(q.y,-30,300),yw=nNum(q.yw,-10,10); let e;
     if(typeof q.c==='string'){ if(!Object.prototype.hasOwnProperty.call(VEH,q.c)||q.c==='heli') return; e=new Car(q.c,x,z,yw,{y,dirt:nNum(q.dt,0,100)/100}); this.paint(e,q); e.hp0=e.hp=nNum(q.h,20,2000,e.hp0); e.boost=nNum(q.b,0,1.6)||undefined; if(q.r) e.rider=this.openLook(q.r); e.owned=!!q.ow; e.fade=.02; e.ai=null; e.asleep=false; }
-    else { e=new Ped(x,z,this.openLook(q.l),{y,yaw:yw,amb:true}); e.y=y; e.spd=nNum(q.sp,50,300,140)/100; if(q.lw){ e.law=true; e.amb=false; } }
+    else { e=new Ped(x,z,this.openLook(q.l),{y,yaw:yw,amb:true}); e.y=y; e.spd=nNum(q.sp,50,300,140)/100; if(q.lw){ e.law=true; e.amb=false; } const t=fesHatBy(q.t); if(t){ e.hat=t; e.draw=fesPedDraw; } }
     e.nid=i; e.ep=0; e.own=f; e.nf=0; e.rem={b:[],t:nNow(),fix:false}; this.E.set(i,e); if(u){ e.ep=u.ep; this.report(e,u.s,f,u.ep,u.nf); } },
   // ---------------------------------------------------------------- whose is it
   locked(e){ return e instanceof Car?!!(e.driver==='player'||e.job||e.fare||e.locked||e.block||e.ai&&!(e.ai instanceof Driver)||e.dead||e.burn>0):!!(e.law||e.foe||e.fixed||e.think); },
@@ -164,8 +165,8 @@ const NET={V:1,on:false,mp:false,st:null,err:'',me:0,code:'',pvp:false,want:fals
   // out of this player's sight for good: is a friend near enough to look after it?
   release(e){ if(!this.live()||e.rem||!e.nid) return; const r=e instanceof Car?225:115; if(this.by(e.x,e.z,r)) e.handed=true; },
   drop(e){ if(!e.nid||this.E.get(e.nid)!==e) return; this.E.delete(e.nid); if(this.on&&!e.rem) this.post({k:e.handed?'rel':'gone',i:e.nid,ep:e.ep|0}); },
-  // is a friend in this seat?
-  sat(s){ return this.M.some(m=>m&&m.here&&(m.x-s.x)**2+(m.z-s.z)**2<.12&&abs(m.y-(s.y??m.y))<1.6); },
+  // is a friend in this seat, or busy with what is done from this spot (which may have taken them metres away from it)?
+  sat(s){ return this.M.some(m=>m&&m.here&&((m.x-s.x)**2+(m.z-s.z)**2<.12||m.did&&len2(m.did[0]-s.x,m.did[1]-s.z)<.03)&&abs(m.y-(s.y??m.y))<1.6); },
   by(x,z,r){ for(const m of this.M) if(m&&!m.away&&(m.x-x)**2+(m.z-z)**2<r*r) return true; return false; },
   // the car in bay (or at jetty) number i has the same name in every game, so when two games both put one there they agree it is one car
   fix(c,i){ if(!this.mp||this.E.has(i)) return; for(const e of FLEET) if(e!==c&&e.nid===i) e.nid=undefined; c.nid=i; c.ep=0; c.own=this.me; if(this.on) this.E.set(i,c); },
@@ -187,7 +188,8 @@ const NET={V:1,on:false,mp:false,st:null,err:'',me:0,code:'',pvp:false,want:fals
     if((this.tS-=dt)<0){ this.tS=.5; this.nc=0; for(const e of [...this.E.values()]){ if(e.gone) continue; if(e.rem){ if(e instanceof Car&&e.traffic&&len2(e.x-PL.x,e.z-PL.z)<200) this.nc++; const own=this.M[e.own],q=t-e.rem.t; if(PL.car!==e&&(q>4.5&&!(own&&own.away&&own.car===e.nid)||len2(e.x-PL.x,e.z-PL.z)>(e instanceof Car?246:134))) e.gone=true; } } for(const [i,u] of this.unk) if(t-u.t>6) this.unk.delete(i);
       if(this.look!==PL.look){ this.look=PL.look; this.post({k:'look',l:this.packLook(PL.look)}); } }
     if((this.tK-=dt)<0){ this.tK=2; if(this.me===0) this.post({k:'time',...this.now()}); else this.post({k:'pi',t:nNow(),r:round(this.rtt*1000)},true,0); const q=UI.top; if(UI.modal&&q&&q.fn===roomMenu){ const n=roomMenu(); if(h_(n)!==h_(q.m)){ /* the same row stays picked, whoever comes or goes */ const k=q.m.items[q.sel],i=k?n.items.findIndex(x=>x.t===k.t):-1; q.sel=max(0,i); UI.refresh(); } } }
-    if(!this.live()) return; const G=1/14; if((this.tP-=dt)<0){ this.tP=max(-.05,this.tP+G); this.flushP(); } if((this.tC-=dt)<0){ this.tC=max(-.05,this.tC+.1); this.flushC(); } if((this.tH-=dt)<0){ this.tH=max(-.05,this.tH+.16); this.flushH(); }
+    if(!this.live()) return; { /* the spot of the activity we are at, or that we are out on the trishaw: told again when somebody new is here */ const u=INT.on&&INT.busy()&&INT.did,b=SCN.ride&&SCN.ride.me?1:0,k=u||b?`${b},${u&&u.x},${u&&u.z},${this.n}`:''; if(k!==this.didK){ this.didK=k; this.post({k:'do',p:u?[u.x,u.z]:0,b}); } }
+    const G=1/14; if((this.tP-=dt)<0){ this.tP=max(-.05,this.tP+G); this.flushP(); } if((this.tC-=dt)<0){ this.tC=max(-.05,this.tC+.1); this.flushC(); } if((this.tH-=dt)<0){ this.tH=max(-.05,this.tH+.16); this.flushH(); }
     if(this.sh.length){ this.post({k:'sh',s:this.sh.splice(0,12)},false); this.sh.length=0; }
     if((this.tQ-=dt)<0){ this.tQ=.15; const Q=[[],[],[],[]]; for(const [i,u] of this.unk) if(t-u.a>.8&&Q[u.f].length<20){ u.a=t; Q[u.f].push(i); } Q.forEach((L,f)=>{ if(L.length) this.post({k:'q',i:L},true,f); }); } },
   flushP(){ const b=new DataView(new ArrayBuffer(48+POSEK.length*2)); let p=0; const u8=v=>{ b.setUint8(p,v); p++; },i16=v=>{ b.setInt16(p,clamp(round(v),-32767,32767)); p+=2; },f32=v=>{ b.setFloat32(p,v); p+=4; }; u8(1); u8(max(0,this.me)); b.setFloat64(p,nNow()); p+=8; const c=PL.car; if(c) this.tagE_(c); b.setUint16(p,(PL.down||PL.rise>0?MF.down:0)|(PL.dead?MF.dead:0)|(PL.swim?MF.swim:0)|(PL.aiming?MF.aim:0)|(PL.pass?MF.pass:0)|(document.hidden?MF.away:0)|(INP.k.KeyH&&c?MF.low:0)); p+=2;
@@ -225,7 +227,7 @@ class Mate extends Ped{
     this.down=this.nf&MF.down?max(.5,this.down):0; const room=NET.room(),here=this.room===room&&(!room||this.fl===(INT.fl||0)); this.here=here; const show=here&&!c,i=PEDS.indexOf(this); if(show&&i<0) PEDS.push(this); else if(!show&&i>=0) PEDS.splice(i,1); }
   update(){ } scare(){ } resume(){ } say(){ }
   hit(d,vx,vz,by){ if(by!=='player') return; if(!NET.pvp){ NET.peace(); return; } if(this.nf&MF.dead||this.away) return; this.flash=.7; NET.post({k:'hit',d:round(d),x:round(vx*10)/10,z:round(vz*10)/10},true,this.slot); }
-  draw(){ if(len2(this.x-CAM.x,this.z-CAM.z)>170||!sphVis(this.x,this.y+1,this.z,1.6)) return; drawPerson(this.look,this.x,this.y,this.z,this.yaw,this.P,{mask:this.wep?1<<(VB[WEP[this.wep].key]-1):0,flash:this.flash*.5}); }
+  draw(){ if(len2(this.x-CAM.x,this.z-CAM.z)>170||!sphVis(this.x,this.y+1,this.z,1.6)) return; if(this.beca) scnMateRide(this); drawPerson(this.look,this.x,this.y,this.z,this.yaw,this.P,{mask:this.wep?1<<(VB[WEP[this.wep].key]-1):0,flash:this.flash*.5}); }
   // on a scooter or in a boat you can be seen; in a car the roof hides you
   drawRide(){ const c=this.ride(); if(!c||!this.here||!(c.V.bike||c.boat)||len2(c.x-CAM.x,c.z-CAM.z)>150) return; const P=this.rP||(this.rP=newPose()); nRidePose(c,this.sn,P,this.look); }
 }

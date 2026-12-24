@@ -697,7 +697,8 @@ INT.spot=()=>{ if(!INT.on) return null; let best=null,bs=1e9; const fx=sin(PL.ya
     const s=pickScore(d,dx,dz,fx,fz,u.seat)+(fresh(u)?USED_LAG:0); if(s<bs){ bs=s; best=u; } } return best; };
 // (a recipe's action that throws must not take the rest of the game with it)
 const useAct=u=>{ try{ u.act(); }catch(e){ console.error('use',u.label,e); } };
-INT.use=u=>{ if(!u.seat) u.usedT=GAME.t; if(u.seat){ const s=u.seat; PL.seat={...s,back:[PL.x,PL.z]}; PL.x=s.x; PL.z=s.z; PL.yaw=s.yaw; PL.vx=PL.vz=0; INT.seat=s; if(u.act) useAct(u); return; } if(u.menu){ UI.menu(u.menu); return; } if(u.act) useAct(u); };
+INT.busy=()=>!!(CRF.A||INT.ctx&&INT.ctx._act&&!INT.ctx._act.o.hwkT); // an activity of your own is on (a shared table in the hawker centre is not one)
+INT.use=u=>{ if(!INT.busy()) INT.did=u; /* what the activity that may follow was started from: friends are told (NET.tick) */ if(!u.seat) u.usedT=GAME.t; if(u.seat){ const s=u.seat; PL.seat={...s,back:[PL.x,PL.z]}; PL.x=s.x; PL.z=s.z; PL.yaw=s.yaw; PL.vx=PL.vz=0; INT.seat=s; if(u.act) useAct(u); return; } if(u.menu){ UI.menu(u.menu); return; } if(u.act) useAct(u); };
 // once a frame before drawing: tell the shaders about the room and let the eye adjust
 const GLASS_M=M4.id();
 INT.frame=dt=>{ const u=INV.u; if(!INT.on){ INT.k=0; return; } INT.k=min(1,INT.k+dt*1.6); const R=INT.R,S=SKY,L=INT.lit||{avg:1,day:.2},dl=(1-S.night*.92),day=[(S.ambU[0]*.85+S.sunC[0]*.10)*dl,(S.ambU[1]*.85+S.sunC[1]*.10)*dl,(S.ambU[2]*.85+S.sunC[2]*.10)*dl],fs=INT.fs;

@@ -13,7 +13,7 @@ const FES={S:{},L:[],M:{},act:null,food:null,smell:0,gt:0,stalls:[],seats:[]};
 const fesR=mulberry(60861);
 
 // ---------------------------------------------------------------- small helpers
-const fesMesh=(k,f)=>FES.M[k]||(FES.M[k]=(()=>{ const m=new MB(512); f(m); return mkMesh(m); })());
+const fesMesh=(k,f)=>FES.M[k]||(FES.M[k]=(()=>{ const m=new MB(512); f(m); return Object.assign(mkMesh(m),{fk:k}); })());
 const fesG=(c,a=.35)=>({c:hex(c),m:MAT.GLOSS,a}), fesP=c=>({c:hex(c),m:MAT.PLANK});
 const FES_W=fesP(0x8a5f3a), FES_W2=fesP(0x6a4528), FES_STEEL=fesG(0xb9bec2,.5), FES_DK={c:hex(0x26292b)}, FES_CREAM={c:hex(0xf6ecd6)};
 const FES_BULB={c:[1,.72,.36],m:MAT.LAMP}, FES_GOLD=fesG(0xe2b03c,.35), FES_RED={c:hex(0xb3261c)};
@@ -56,6 +56,8 @@ const fesHat={
   band:c=>fesMesh('band'+c,m=>m.cyl(0,.17,0,.122,.122,.035,12,{c:hex(c)},false)),
   // the big round smiling mask that teases the lion
   bigface:()=>fesMesh('bigface',m=>{ m.blob(0,.16,0,.29,.31,.28,{c:hex(0xf0b59a)},1,0,2,1); m.blob(0,.34,-.05,.25,.17,.24,{c:hex(0x2a1c18)},2,0,1,1); for(const s of [-1,1]){ m.blob(s*.13,.09,.235,.07,.055,.05,{c:hex(0xe58a78)},3,0,0,1); m.box(s*.1,.22,.262,.05,.014,.012,FES_DK,s*.35,63); m.box(s*.1,.275,.25,.055,.012,.012,FES_DK,s*.35,63); m.blob(s*.29,.15,0,.045,.09,.05,{c:hex(0xf0b59a)},4,0,0,1); } m.blob(0,.15,.28,.04,.035,.035,{c:hex(0xeba58c)},5,0,0,1); for(let i=-3;i<=3;i++) m.box(i*.032,.045+i*i*.005,.272-abs(i)*.008,.018,.018,.012,{c:hex(0xb3261c)},i*.08,63); }) };
+// headgear by the name of its mesh, as another player's game sends it (92_net.js). Only what passers-by wear, and never more than some dozens of colours made on their word
+const fesHatBy=k=>{ if(typeof k!=='string') return null; if(FES.M[k]&&/^(tud|turban|band)\d+$|^(songkok|farmer)$/.test(k)) return FES.M[k]; const q=/^(tud|turban|band|songkok|farmer)(\d{0,8})$/.exec(k); if(!q||!q[2]!==/^[sf]/.test(k)||+q[2]>0xffffff||fesHatBy.n>60) return null; fesHatBy.n++; return q[1]==='tud'?fesTudung(+q[2]):fesHat[q[1]](+q[2]); }; fesHatBy.n=0;
 const FES_SK=[0xc98f62,0xa9704a,0x8a5a3a,0x6a4128,0xe0b48c,0xb98258,0x573422];
 // somebody from the town: d 'm' or 'w', with their own colours. Not everybody covers their head, and nobody is dressed like the next one.
 function fesFolk(i=ri(0,11,R)){ const s=pick(FES_SK,R),c=pick([0x2f6f73,0xc9502f,0xe9dcc2,0x3d4d6a,0xd9a62e,0x6d7f4a,0x8a3f4a,0x5a4a6a,0x9cb8b0,0xd98a96],R),b=pick([0x2e3440,0x4a4136,0x3f5568,0x6b5a45,0x23262b],R),g=R()<.2?0x8d8d8a:0x17120f,L=(w,x={})=>({look:makeLook({skin:s,hair:g,top:c,bot:b,acc:pick([0x2f6f73,0xc9502f,0xe9dcc2,0x2b2b2d],R),wear:w,...x})});
