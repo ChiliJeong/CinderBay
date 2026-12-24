@@ -224,9 +224,9 @@ const mktLent=e=>{ const o=mktOut.get(e.u); if(!o||!NET.on||mktLive(e)||!NET.mat
 // it is home again: a friend's city may still have it standing somewhere
 const mktHome=e=>{ const o=mktOut.get(e.u); if(o){ mktOut.delete(e.u); appPost('cars',{home:o.nid}); } };
 // somebody new in the room (or you are): they hear what has been sold today, or the same car would be for sale again for them. Once their game has the time of day.
-// (old: just the list. It can have in it what they bought themselves a moment ago, and that is not somebody being faster)
+// (old: heard from others. It can be what they bought themselves a moment ago, and that is not somebody being faster. What you bought yourself is really gone)
 const mktMet=new WeakMap();
-function mktTell(){ if(NET.on) for(const m of NET.mates()){ const n=(mktMet.get(m)||0)+1; if(n<5) mktMet.set(m,n); if(n===4) for(const k of new Set([...mktBook().b,...mktGone])) if(mktDay().some(q=>q.k===k)) appPost('cars',{lot:k,old:1},m.slot); } }
+function mktTell(){ if(NET.on) for(const m of NET.mates()){ const n=(mktMet.get(m)||0)+1; if(n<5) mktMet.set(m,n); if(n===4) { const b=mktBook().b; for(const k of new Set([...b,...mktGone])) if(mktDay().some(q=>q.k===k)) appPost('cars',{lot:k,old:b.includes(k)?0:1},m.slot); } } }
 function mktUnmark(){ const i=MARKS.indexOf(mktMark); if(i>=0) MARKS.splice(i,1); mktMark=null; }
 // when you leave a room your cars go with you: they are in your lock-up, not left standing in your friends' city (99_main.js, before the room is closed)
 function mktAway(){ for(const e of mktBook().l) if(!mktLent(e)) mktHome(e); for(const [u,c] of mktObj){ if(c.gone||c.dead||NET.mates().some(m=>m.car===c.nid)) continue; if(c.rem){ appPost('cars',{home:c.nid}); continue; } NET.drop(c); c.gone=true; } }
