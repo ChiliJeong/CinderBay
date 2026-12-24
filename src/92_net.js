@@ -50,7 +50,7 @@ const NET={V:1,on:false,mp:false,st:null,err:'',me:0,code:'',pvp:false,want:fals
   quit(){ if(this.on) this.bye(); if(this.mp){ WX.timer=min(WX.timer,120); MAP.clear(); } this.gen++; clearTimeout(this.reT); clearTimeout(this.hiT); this.wire.stop(); for(const c of this.C) if(c){ c.onclose=null; c.close(); } this.C.fill(null); for(let i=0;i<4;i++) this.rid(i); this.on=this.mp=false; this.st=null; this.n=0; this.again=false; this.tries=0; this.ban.clear(); this.wipeE(); PL.with=null; SAVE.use(false); },
   bye(){ try{ this.post({k:'bye'}); }catch(_){ } },
   wipeE(){ this.E.clear(); this.unk.clear(); this.hq.length=this.sh.length=0; this.nc=0; this.ck.fill(0); },
-  add(s,q){ s=q.s=floor(nNum(s,0,3)); if(s===this.me||this.M[s]) return; const m=new Mate(s,q); if(typeof q.z==='number'){ m.x=nNum(q.x,-1300,1300); m.y=nNum(q.y,-40,300); m.z=nNum(q.z,-2200,1300); m.away=!!q.aw; } this.M[s]=m; this.ck[s]=0; this.n=this.mates().length; return m; },
+  add(s,q){ s=q.s=floor(nNum(s,0,3)); if(s===this.me||this.M[s]) return; const m=new Mate(s,q); if(typeof q.z==='number'){ m.x=nNum(q.x,-1300,1300); m.y=nNum(q.y,-40,300); m.z=nNum(q.z,-2200,1300); m.away=!!q.aw; } this.M[s]=m; this.ck[s]=0; this.didK=null; /* tell them too what you are at (tick) */ this.n=this.mates().length; return m; },
   rid(s){ const m=this.M[s]; if(!m) return; this.M[s]=null; m.gone=true; m.tag.remove(); const i=PEDS.indexOf(m); if(i>=0) PEDS.splice(i,1); this.n=this.mates().length; },
   // host: somebody is at the door
   knock(c){ const t=setTimeout(()=>c.close(),12000),no=w=>{ c.send(JSON.stringify({k:'no',w}),true); setTimeout(()=>c.close(),600); };
