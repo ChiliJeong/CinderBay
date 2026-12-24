@@ -96,7 +96,7 @@ const NET={V:1,on:false,mp:false,st:null,err:'',me:0,code:'',pvp:false,want:fals
       case 'away': if(M){ M.away=!!m.on; if(M.away) M.sp=0; } break;
       case 'look': if(M) M.look=this.openLook(m.l); break;
       case 'do': if(M){ M.did=Array.isArray(m.p)?[nNum(m.p[0],-3000,3000),nNum(m.p[1],-3000,3000)]:null; M.beca=!!m.b; } break;
-      case 'say': if(M){ const s=NSAY[floor(nNum(m.i,0,NSAY.length-1))]; UI.bark(M,s); UI.toast(`${M.name}: ${s}`); sfx.move(); } break;
+      case 'say': if(M){ const s=NSAY[floor(nNum(m.i,0,NSAY.length-1))]; UI.bark(M,s); UI.toast(`${M.name}: ${s}`); sfx.move(); frdHeard(M,s); } break;
       case 'q': if(Array.isArray(m.i)){ const D=[]; for(const i of m.i.slice(0,24)){ const e=this.E.get(i); if(e&&!e.rem&&!e.gone) D.push(this.def(e)); } if(D.length) this.post({k:'def',d:D},true,f); } break;
       case 'def': if(Array.isArray(m.d)) for(const q of m.d.slice(0,24)) this.build(q,f); break;
       case 'gone': { const e=this.E.get(m.i); if(e&&e.rem&&e.own===f){ e.gone=true; } break; }
@@ -177,7 +177,7 @@ const NET={V:1,on:false,mp:false,st:null,err:'',me:0,code:'',pvp:false,want:fals
   bay(i){ let s=(i*7919+GAME.day*104729+13)>>>0; return ()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; }; },
   room(){ if(!INT.on||!INT.door) return 0; const d=INT.door; if(this._rd!==d){ this._rd=d; this._rn=DOORS.findIndex(q=>q.b===d.b&&q.u===d.u)+1; } return this._rn; },
   go(m){ if(PL.dead||GAME.hold){ return; } if(LAW.heat){ UI.toast('Not with the cops after you'); sfx.dry(); return; } if(STORY.cur){ UI.toast('Finish or give up what you are doing first'); sfx.dry(); return; } if(RIDE.busy) RIDE.cancel(true); const e=nKerb(m.x,m.z); if(!e) return; const s=clamp(nearestEdge.s,e.sa+1,e.sb-1),w=(m.z-e.a.z)*e.dx-(m.x-e.a.x)*e.dz>0?1:-1,p=edgePt(e,s,w*(e.hw+e.sw*.55)); let [x,z]=len2(p[0]-m.x,p[1]-m.z)<2?edgePt(e,clamp(s+3,e.sa+1,e.sb-1),w*(e.hw+e.sw*.55)):p; UI.close(); PL.place(x,z,atan2(m.x-x,m.z-z)); PL.seat=null; GAME.fadeIn=.9; },
-  say(i){ this.post({k:'say',i}); UI.bark({get x(){ return PL.x; },get y(){ return PL.y; },get z(){ return PL.z; }},NSAY[i]); },
+  say(i){ this.post({k:'say',i}); UI.bark({get x(){ return PL.x; },get y(){ return PL.y; },get z(){ return PL.z; }},NSAY[i]); frdHeard(null,NSAY[i]); },
   // ---------------------------------------------------------------- once a step
   // before the world moves: what others did to you since the last step
   pre(){ for(const q of this.hq.splice(0)){ if(q[0]==='car'){ if(PL.car===q[1]) PL.blownUp(q[1]); continue; } PL.damage(q[0],q[1],q[2],q[3]); } },
