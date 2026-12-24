@@ -26,7 +26,7 @@ const GIG_SRC={taxi:'Greb driving',trial:'Time trials',mags:'Mags’ wanted cars
 let gigFrom=null, gigDid=null;
 function gigPaid(n,why){ if(!(n>0)) return; let k=null; if(gigFrom){ const m=gigFrom; k=!m.side?'big':TRIALS.some(T=>T.id===m.id)?'trial':m.id==='taxi'?'taxi':String(m.name||m.id).slice(0,28); } else if(why==='fare') k='taxi'; else if(typeof why==='string'&&/wish list/.test(why)) k='mags'; else if(gigDid&&GAME.t-gigDid.t<5&&GAME.t>=gigDid.t){ k='isle'; gigDid=null; } if(!k) return;
   const b=gigBook(),d=GAME.day; if(!(k in b.t)&&Object.keys(b.t).length>15) k='Other work'; b.t[k]=round((b.t[k]||0)+n); for(const q of Object.keys(b.w)) if(!(abs(q-d)<7)) delete b.w[q]; const w=b.w[d]||(b.w[d]={}); w[k]=round((w[k]||0)+n); }
-{ const pay=PL.pay,win=STORY.win; PL.pay=function(n,why){ gigPaid(n,why); return pay.call(this,n,why); }; STORY.win=function(){ gigFrom=this.cur&&this.cur.m; try{ return win.call(this); }finally{ gigFrom=null; } }; }
+{ const pay=PL.pay,win=STORY.win; PL.pay=function(n,why,as){ gigPaid(n,why); return pay.call(this,n,why,as); }; STORY.win=function(){ gigFrom=this.cur&&this.cur.m; try{ return win.call(this); }finally{ gigFrom=null; } }; }
 const gigWeek=()=>{ const b=gigBook(),L=[]; for(let i=6;i>=0;i--){ const d=GAME.day-i; L.push([d,Object.values(b.w[d]||{}).reduce((a,v)=>a+v,0)]); } return L; };
 
 // ---- paid work people offer on the spot, once a day. pay: the function that hands the money over and how the sum looks in it, so the board shows what is really paid

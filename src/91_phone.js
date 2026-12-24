@@ -294,9 +294,9 @@ const PHONE={on:false,app:'home',dirty:true,th:{},told:{},clockT:0,tick:0,
     if(a==='shoal') this.pics(); if(a==='greb') this.map(true); if(A&&A.after) A.after(v); },
   v_home(){ const W=SKY.rain>.2?'Rain':WX.fog>.5?'Fog':WX.cloud>.62?'Cloudy':SKY.night>.5?'Clear night':'Sunny',T=round(26+5*max(0,sin((GAME.hour-7)/12*PI))-(SKY.rain>.2?2:0)),n=this.unread;
     const app=(id,name,cls,ico,badge,bg)=>`<button type="button" class="app" data-act="go" data-v="${id}"><i class="${cls}"${bg?` style="background:${bg}"`:''}>${ico}</i>${name}${badge?`<em>${badge}</em>`:''}</button>`;
-    return `<div class="home"><div class="wid"><div class="tm">${this.rl=RIDE.busy?this.rideLine():'',this.time()}</div><p>Day ${GAME.day} · ${W} · ${T}°</p></div>
+    const wd=appWidgets(),wn=(RIDE.st&&RIDE.st!=='done'?1:0)+(wd.match(/wid line/g)||[]).length; return `<div class="home${wn?` w${min(2,wn)}`:''}"><div class="wid"><div class="tm">${this.rl=RIDE.busy?this.rideLine():'',this.time()}</div><p>Day ${GAME.day} · ${W} · ${T}°</p></div>
       ${RIDE.st&&RIDE.st!=='done'?`<button type="button" class="wid" data-act="go" data-v="greb" style="text-align:left;display:flex;gap:12px;align-items:center">${avH(GREB.css,'leaf')}<div><b>Greb</b><p style="margin:0">${esc(this.rideLine())}</p></div></button>`:''}
-      ${appWidgets()}<div class="pages"><div class="grid">${appGrid(app)}</div></div>
+      ${wd}<div class="pages"><div class="grid">${appGrid(app)}</div></div>
       <div class="dock"><div class="grid">${app('msgs','Messages','ic-msg',PIC.bubble,n)}${app('tel','Phone','ic-tel',PIC.tel.replace('<svg','<svg fill="#fff"'))}${app('shoal','Shoal','ic-shoal',PIC.fish)}${app('greb','Greb','ic-greb',PIC.leaf.replace('<svg','<svg fill="#fff"'))}</div></div></div>`; },
   // messages
   v_msgs(){ const rows=Object.values(this.th).sort((a,b)=>(b.un-a.un)||0).map(t=>{ const m=t.m[t.m.length-1]; return `<button type="button" class="rowl" data-act="thread" data-v="${t.c.id}">${avH(t.c.col,t.c.ini)}<div class="tx"><b>${esc(t.c.name)}<small>${t.typing?'typing…':''}</small></b><span>${m?esc((m.me?'You: ':'')+m.t):''}</span></div>${t.un?'<i class="dot"></i>':''}</button>`; }).join('');
