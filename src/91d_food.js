@@ -73,7 +73,7 @@ const RAN={o:null,S:null,L:null,pg:'list',bk:null,B:[],nib:null,eatT:0,
     const quick=B.nice>0; B.nice=0; const l=L.map(k=>[k.i.n,k.c]); B.last=[{s:q.p.id,l},...(B.last||[]).filter(k=>k.s!==q.p.id||JSON.stringify(k.l)!==JSON.stringify(l))].slice(0,5);
     this.o={st:'cook',id:q.p.id,n:q.p.n,L:L.flatMap(k=>Array(k.c).fill(k.i)),food,fee,x:q.x,z:q.z,to:[x,z],path:r,len:max(1,r.len),s:0,t:(9+L.reduce((a,k)=>a+k.c,0)*3)*(quick?.6:1),age:0,rt:0,again:0,who:{name:pick(RAN_RIDERS,R),rate:(4.6+R()*.4).toFixed(1),plate:`CB${'ADFGHJKLMNPRTW'[floor(R()*14)]} ${1000+floor(R()*9000)}`}}; this.t0=this.o.t; this.look=ranLook(); this.bk=null; this.hr=GAME.hour; PHONE.dirty=true; return null; },
   // your own money, given back: not money earned
-  refund(msg){ const B=this.book(),n=B.due||0; B.due=0; this.end(); if(n>0){ PL.pay(n,'Rantang, given back'); STAT.earned-=n; } this.tell(`${msg} ${fmtMoney(n)} is back in your pocket.`); },
+  refund(msg){ const B=this.book(),n=B.due||0; B.due=0; this.end(); if(n>0){ bnkMove(n,'Rantang, given back'); } this.tell(`${msg} ${fmtMoney(n)} is back in your pocket.`); },
   tell(t){ if(this.o&&!(PHONE.on&&PHONE.app==='food')) this.pg='track'; PHONE.banner('#dd6a14','R','Rantang',t,'food'); PHONE.dirty=true; },
   mark(m){ const i=MARKS.indexOf(this.mk); if(i>=0) MARKS.splice(i,1); this.mk=m; if(m) MARKS.push(m); },
   // the scooter goes back to being ordinary traffic; the rider, if he is on foot, gets on first when nobody is looking

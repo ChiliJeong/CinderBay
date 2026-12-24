@@ -26,7 +26,7 @@ function bnkHear(n,why,as){ n=round(n); if(!n||GAME.state==='title'||GAME.state=
   if(l&&l[0]===GAME.day&&l[3]===w&&(w==='Stunt driving'||w==='Cash picked up')&&h-l[1]>=0&&h-l[1]<2){ l[2]+=n; l[1]=h; l[4]=p; } else { B.L.unshift([GAME.day,h,n,w,p]); if(B.L.length>BNK.keep) B.L.length=BNK.keep; }
   let d=B.D.find(q=>q[0]===GAME.day); if(!d){ d=[GAME.day,0,0]; B.D.push(d); if(B.D.length>9) B.D.shift(); } d[n>0?1:2]+=abs(n); if(PHONE.on&&PHONE.app==='bank') PHONE.dirty=true; }
 // moving your own money, or a friend's, is not money earned
-function bnkMove(n,why,as){ const e=STAT.earned; PL.pay(n,why,as); if(e===undefined) delete STAT.earned; else STAT.earned=e; }
+function bnkMove(n,why,as){ const e=STAT.earned; bnk.mv=true; try{ PL.pay(n,why,as); }finally{ bnk.mv=false; } if(e===undefined) delete STAT.earned; else STAT.earned=e; }
 const bnkDay=d=>{ const q=bnkB().D.find(q=>q[0]===d); return q?[q[1],q[2]]:[0,0]; };
 const bnkWeek=()=>{ let a=0,b=0; for(const [d,i,o] of bnkB().D) if(d>GAME.day-7&&d<=GAME.day){ a+=i; b+=o; } return [a,b]; };
 const bnkInt=(s,m=1e9)=>{ const n=parseInt(String(s||'').replace(/[^\d]/g,'').slice(0,9),10); return n>0?min(n,m):0; };
@@ -74,14 +74,14 @@ function bnkBack(id){ const B=bnkB(),i=B.P.findIndex(q=>q[0]===id),q=B.P[i]; if(
 function bnkOwed(q,M){ const B=bnkB(),n=min(PL.cash,q[1]); if(n<=0||!bnkSafe()||!SAVE.ours()) return; if((q[1]-=n)<=0) B.X.splice(B.X.indexOf(q),1); B.G+=n; bnkMove(-n,'',`To ${q[3]}`); SAVE.write(); PHONE.banner('#1f8a6d','$','Bay Bank',`${M.name} did get the money you took back. ${fmtMoney(n)} has gone out for it.`,'bank'); }
 const bnkHad=(M,id)=>{ const q=bnkB().S.find(q=>q[0]===id); if(q) appPost('bank',{t:'got',id,c:q[1]},M.slot); return !!q; };
 function bnkPaid(M,m){ if(bnkHad(M,m.id)) return; const B=bnkB(),i=B.A.findIndex(q=>q[0]===m.id),a=B.A[i],n=bnkSum(m.n); if(!a||!n||a[1]!==n||!bnkSafe()||!SAVE.ours()) return; let h=null; for(const [k,q] of bnk.hold) if(q.id===m.id) h=k; if(!h&&bnkIn()<n) return; /* not now: it comes again in a few seconds */
-    if(h) bnk.hold.delete(h); B.A.splice(i,1); B.S.push([a[0],a[2]]); if(B.S.length>120) B.S.shift(); B.I.push([round(B.clk),n]); B.T+=n; bnkMove(n,`from ${M.name}`,`From ${M.name}`); SAVE.write(); PHONE.banner('#1f8a6d','$','Bay Bank',`${M.name} sent you ${fmtMoney(n)}.`,'bank'); bnkHad(M,a[0]); }
+    if(h) bnk.hold.delete(h); B.A.splice(i,1); B.S.push([a[0],a[2]]); if(B.S.length>120) B.S.shift(); B.I.push([floor(B.clk),n]); B.T+=n; bnkMove(n,`from ${M.name}`,`From ${M.name}`); SAVE.write(); PHONE.banner('#1f8a6d','$','Bay Bank',`${M.name} sent you ${fmtMoney(n)}.`,'bank'); bnkHad(M,a[0]); }
 NET_APP.bank=(M,m)=>{ if(!bnk.hold) return; const x=bnk.tx,B=bnkB();
   switch(m.t){
     case 'ask': { if(!bnkOkId(m.id)) return; const n=bnkSum(m.n),no=w=>appPost('bank',{t:'no',id:m.id,w},M.slot); if(B.A.some(q=>q[0]===m.id)||B.S.some(q=>q[0]===m.id)) return; if(frdMuch(M.paid||(M.paid=[]),8,20)) return no('wait'); if(!n) return no('bad'); if(m.u===bnkHash(NET.uid)) return no('same'); if(!bnkSafe()) return no('busy'); if(!SAVE.ours()) return no('tab');
       bnk.hold.delete(M); if(bnkIn()<n) return no(bnkIn()+bnkHeld()<n?'full':'wait'); const k=nRnd(10); bnk.hold.set(M,{id:m.id,n,t:nNow()}); B.A.push([m.id,n,k]); if(B.A.length>60) B.A.shift(); SAVE.write(); appPost('bank',{t:'ok',id:m.id,b:B.me,c:k},M.slot); break; }
     case 'no': if(x&&x.st==='ask'&&x.id===m.id&&x.m===M) bnkEnd('no',`${x.name} ${typeof m.w==='string'&&bnkSayNo.hasOwnProperty(m.w)?bnkSayNo[m.w]:bnkSayNo.bad}.`); break;
     case 'ok': { if(!x||x.st!=='ask'||x.id!==m.id||x.m!==M) return; if(typeof m.b!=='string'||!/^[A-Z0-9]{8}$/.test(m.b)||m.b===B.me) return bnkEnd('no',`${x.name} ${bnkSayNo.same}.`); if(!bnkOkId(m.c)||!bnkSafe()||!SAVE.ours()||LAW.heat||x.n>bnkCan()) return bnkEnd('no','Something changed on your side.');
-      const q=[x.id,x.n,m.c,x.name,round(B.clk)]; B.P.push(q); B.O.push([round(B.clk),x.n]); B.G+=x.n; bnkMove(-x.n,`to ${x.name}`,`To ${x.name}`); SAVE.write(); x.st='way'; bnk.at=BNK.again; bnkCarry(q,M.slot); PHONE.dirty=true; break; }
+      const q=[x.id,x.n,m.c,x.name,round(B.clk)]; B.P.push(q); B.O.push([floor(B.clk),x.n]); B.G+=x.n; bnkMove(-x.n,`to ${x.name}`,`To ${x.name}`); SAVE.write(); x.st='way'; bnk.at=BNK.again; bnkCarry(q,M.slot); PHONE.dirty=true; break; }
     case 'take': bnkPaid(M,m); break;
     case 'had': bnkHad(M,m.id); break;
     case 'got': { const o=q=>q[0]===m.id&&q[2]===m.c,w=B.X.find(o); if(w) return bnkOwed(w,M); const i=B.P.findIndex(o); if(i<0) return; const q=B.P.splice(i,1)[0]; SAVE.write(); if(x&&x.id===m.id) bnkEnd('done'); else { UI.toast(`${q[3]} has your ${fmtMoney(q[1])}`); PHONE.dirty=true; } sfx.cash(); break; } } };

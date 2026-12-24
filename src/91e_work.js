@@ -24,7 +24,7 @@ function gigKerb(x,z,min_=0,far=40){ const e=nearestEdge(x,z,q=>roadOK(q)&&!q.br
 // ---- what you earned from work, by kind, from now on. PL.pay is told every sum but not always what it was for, so a finished job says whose money the next one is
 const GIG_SRC={taxi:'Greb driving',trial:'Time trials',mags:'Mags’ wanted cars',isle:'Paid work around the island',big:'Jobs for Mags and friends'};
 let gigFrom=null, gigDid=null;
-function gigPaid(n,why){ if(!(n>0)) return; let k=null; if(gigFrom){ const m=gigFrom; k=!m.side?'big':TRIALS.some(T=>T.id===m.id)?'trial':m.id==='taxi'?'taxi':String(m.name||m.id).slice(0,28); } else if(why==='fare') k='taxi'; else if(STORY.cur&&STORY.cur.m===ranJob&&/^(delivery|cancelled order)/.test(why)) k=ranJob.name; /* paid at every door, not when the shift is over */ else if(typeof why==='string'&&/wish list/.test(why)) k='mags'; else if(gigDid&&GAME.t-gigDid.t<5&&GAME.t>=gigDid.t){ k='isle'; gigDid=null; } if(!k) return;
+function gigPaid(n,why){ if(!(n>0)||bnk.mv) return; /* (mv: your own money on the move, or a friend's) */ let k=null; if(gigFrom){ const m=gigFrom; k=!m.side?'big':TRIALS.some(T=>T.id===m.id)?'trial':m.id==='taxi'?'taxi':String(m.name||m.id).slice(0,28); } else if(why==='fare') k='taxi'; else if(STORY.cur&&STORY.cur.m===ranJob&&/^(delivery|cancelled order)/.test(why)) k=ranJob.name; /* paid at every door, not when the shift is over */ else if(typeof why==='string'&&/wish list/.test(why)) k='mags'; else if(gigDid&&GAME.t-gigDid.t<5&&GAME.t>=gigDid.t){ k='isle'; gigDid=null; } if(!k) return;
   const b=gigBook(),d=GAME.day; if(!(k in b.t)&&Object.keys(b.t).length>15) k='Other work'; b.t[k]=round((b.t[k]||0)+n); for(const q of Object.keys(b.w)) if(!(abs(q-d)<7)) delete b.w[q]; const w=b.w[d]||(b.w[d]={}); w[k]=round((w[k]||0)+n); }
 { const pay=PL.pay,win=STORY.win; PL.pay=function(n,why,as){ gigPaid(n,why); return pay.call(this,n,why,as); }; STORY.win=function(){ gigFrom=this.cur&&this.cur.m; try{ return win.call(this); }finally{ gigFrom=null; } }; }
 const gigWeek=()=>{ const b=gigBook(),L=[]; for(let i=6;i>=0;i--){ const d=GAME.day-i; L.push([d,Object.values(b.w[d]||{}).reduce((a,v)=>a+v,0)]); } return L; };
@@ -223,9 +223,10 @@ function mktTick(dt){ if(GAME.state!=='play') return; if(mktFresh) mktBind(); co
 const mktLent=e=>{ const o=mktOut.get(e.u); if(!o||!NET.on||mktLive(e)||!NET.mates().length) return false; if(NET.mates().some(m=>m.car===o.nid)) o.t=GAME.t+180; return o.t>GAME.t; };
 // it is home again: a friend's city may still have it standing somewhere
 const mktHome=e=>{ const o=mktOut.get(e.u); if(o){ mktOut.delete(e.u); appPost('cars',{home:o.nid}); } };
-// somebody new in the room (or you are): they hear what has been sold today, or the same car would be for sale again for them. Once their game has the time of day
+// somebody new in the room (or you are): they hear what has been sold today, or the same car would be for sale again for them. Once their game has the time of day.
+// (old: just the list. It can have in it what they bought themselves a moment ago, and that is not somebody being faster)
 const mktMet=new WeakMap();
-function mktTell(){ if(NET.on) for(const m of NET.mates()){ const n=(mktMet.get(m)||0)+1; if(n<5) mktMet.set(m,n); if(n===4) for(const k of new Set([...mktBook().b,...mktGone])) if(mktDay().some(q=>q.k===k)) appPost('cars',{lot:k},m.slot); } }
+function mktTell(){ if(NET.on) for(const m of NET.mates()){ const n=(mktMet.get(m)||0)+1; if(n<5) mktMet.set(m,n); if(n===4) for(const k of new Set([...mktBook().b,...mktGone])) if(mktDay().some(q=>q.k===k)) appPost('cars',{lot:k,old:1},m.slot); } }
 function mktUnmark(){ const i=MARKS.indexOf(mktMark); if(i>=0) MARKS.splice(i,1); mktMark=null; }
 // when you leave a room your cars go with you: they are in your lock-up, not left standing in your friends' city (99_main.js, before the room is closed)
 function mktAway(){ for(const e of mktBook().l) if(!mktLent(e)) mktHome(e); for(const [u,c] of mktObj){ if(c.gone||c.dead||NET.mates().some(m=>m.car===c.nid)) continue; if(c.rem){ appPost('cars',{home:c.nid}); continue; } NET.drop(c); c.gone=true; } }
@@ -250,7 +251,7 @@ function mktScrap(e){ const b=mktBook(); if(!e.w||!b.l.includes(e)) return false
 // two of you bought the same one in the same second: it goes to the one who came into the room first, the other gets the money back
 let mktLast=null;
 function mktLate(mate){ const {e}=mktLast,b=mktBook(); mktLast=null; if(!b.l.includes(e)||mktTake(e)) return; b.l.splice(b.l.indexOf(e),1); STAT.bought=max(0,(STAT.bought||0)-1); bnkMove(e.c,'car money back'); SAVE.write(); UI.toast(`${mate.name} was a second faster. You get your ${fmtMoney(e.c)} back`,5000); PHONE.dirty=true; }
-NET_APP.cars=(mate,m)=>{ const k=m.lot; if(mktLast&&mktLast.k===k&&mate.slot<NET.me&&GAME.t-mktLast.t<4) mktLate(mate);
+NET_APP.cars=(mate,m)=>{ const k=m.lot; if(mktLast&&!m.old&&mktLast.k===k&&mate.slot<NET.me&&GAME.t-mktLast.t<4) mktLate(mate);
   if(Number.isInteger(m.home)){ const c=NET.E.get(m.home); if(c instanceof Car&&!c.rem&&!c.gone&&!c.driver&&c.gift&&!c.mk&&!(gigCab&&gigCab.c===c)&&!NET.mates().some(q=>q.car===c.nid)){ if(PL.ride===c||len2(c.x-PL.x,c.z-PL.z)<60) UI.toast(`${mate.name} took the ${c.V.name} home`); if(PL.ride===c) PL.ride=null; const i=TR.cars.indexOf(c); if(i>=0) TR.cars.splice(i,1); c.gone=true; } }
   if(Number.isInteger(k)&&mktDay().some(q=>q.k===k)&&!mktGone.has(k)){ mktGone.add(k); PHONE.dirty=true; } };
 
