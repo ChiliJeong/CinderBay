@@ -1,4 +1,4 @@
-// ============================================================ the phone: texts, calls, Shoal (photos) and Greb (rides)
+// ============================================================ the phone: texts, calls, Shoal (photos) and Greb (rides). The other apps: 91a_apps.js
 // T, or the phone button on a touch screen, takes it out. The island keeps going while you use it, but you stand still.
 // Greb is a made-up ride company: its cars are green with a white fern leaf and the name on the front doors.
 // Shoal is a made-up photo app. Its pictures of the island are drawn by the game itself, from set spots, the first time you open it.
@@ -244,10 +244,10 @@ const PHONE={on:false,app:'home',dirty:true,th:{},told:{},clockT:0,tick:0,
     r.querySelector('.scrim').addEventListener('click',()=>this.close()); r.querySelector('.hb').addEventListener('click',()=>{ sfx.click(); this.go('home'); });
     this.$v.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(!b||!this.$v.contains(b)) return; if(b.getAttribute('aria-disabled')==='true') return; this.act(b.dataset.act,b.dataset.v,b,e); });
     this.$v.addEventListener('keydown',e=>{ if(e.target.tagName!=='INPUT') return; if(e.key==='Enter'){ e.preventDefault(); const s=this.$v.querySelector('[data-enter]'); if(s) s.click(); } else if(e.key==='Escape'){ e.preventDefault(); this.close(); } e.stopPropagation(); });
-    this.$v.addEventListener('input',e=>{ const t=e.target; if(t.dataset.k==='q'){ this.q=t.value; this.fill(); } else if(t.dataset.k==='msg'){ const s=this.$v.querySelector('.send'); if(s) s.setAttribute('aria-disabled',String(!t.value.trim())); } else if(t.dataset.k==='cap') this.cap=t.value; });
+    this.$v.addEventListener('input',e=>{ const t=e.target; const A=APP[this.app]; if(A){ if(A.input) A.input(t.dataset.k,t.value,t); return; } if(t.dataset.k==='q'){ this.q=t.value; this.fill(); } else if(t.dataset.k==='msg'){ const s=this.$v.querySelector('.send'); if(s) s.setAttribute('aria-disabled',String(!t.value.trim())); } else if(t.dataset.k==='cap') this.cap=t.value; });
     this.$note.addEventListener('click',()=>{ if(GAME.state==='play'&&this.noteGo) this.open(); });
-    addEventListener('resize',()=>{ if(this.on) this.fit(); }); this.reset(); },
-  reset(){ if(this.on) this.away(); PL.pass=false; for(const p of [...(this.posts||[]),...(this.mine||[])]) if(p.url&&p.url.startsWith('blob:')) URL.revokeObjectURL(p.url); this.th={}; for(const c of CONTACTS) this.th[c.id]={c,m:c.log.map(([w,t])=>({me:w==='out',t})),un:0,typing:false,last:''}; this.told={}; this.posts=null; this.mine=[]; this.cl=null; this.app='home'; this.wake=0; this.jobT=25; this.idleT=rr(150,260,R); this.heatT=0; this.hurtT=0; RIDE.end(); this.badge(); },
+    addEventListener('resize',()=>{ if(this.on) this.fit(); }); appStyle(); this.reset(); },
+  reset(){ if(this.on) this.away(); PL.pass=false; for(const p of [...(this.posts||[]),...(this.mine||[])]) if(p.url&&p.url.startsWith('blob:')) URL.revokeObjectURL(p.url); this.th={}; for(const c of CONTACTS) this.th[c.id]={c,m:c.log.map(([w,t])=>({me:w==='out',t})),un:0,typing:false,last:''}; this.told={}; this.posts=null; this.mine=[]; this.cl=null; this.app='home'; this.wake=0; this.jobT=25; this.idleT=rr(150,260,R); this.heatT=0; this.hurtT=0; RIDE.end(); appReset(); this.badge(); },
   get unread(){ let n=0; for(const k in this.th) n+=this.th[k].un; return n; },
   // the case and the home-screen picture bought at Gecko Gadgets in the twin towers' mall (79m_mall.js), kept in the save (STAT)
   skin(){ const c=PCASE[STAT.pcase|0]||PCASE[0],w=PWALL[STAT.pwall|0]||PWALL[0],s=this.$.style; s.setProperty('--case',c.bg); s.setProperty('--rim',c.rim); if(w.css) s.setProperty('--wall',w.css); else s.removeProperty('--wall'); },
@@ -262,7 +262,7 @@ const PHONE={on:false,app:'home',dirty:true,th:{},told:{},clockT:0,tick:0,
   // put away; from a click or a key the pointer is locked to the game again
   close(){ if(!this.on) return; this.away(); if(GAME.state==='play') INP.grab&&INP.grab(); },
   away(){ if(!this.on) return; this.on=false; this.$.hidden=true; const a=document.activeElement; if(a&&this.$.contains(a)) a.blur(); if(this.cl) this.hang(); },
-  back(){ const a=this.app; if(a==='thread') this.go('msgs'); else if(a==='call') this.hang(); else if(a==='post') this.go('shoal'); else if(a==='greb'&&this.fq&&!RIDE.st){ this.fq=null; this.go('greb'); } else if(a==='home') this.close(); else this.go('home'); },
+  back(){ const a=this.app; if(APP[a]){ if(APP[a].back&&APP[a].back()) this.render(); else this.go('home'); } else if(a==='thread') this.go('msgs'); else if(a==='call') this.hang(); else if(a==='post') this.go('shoal'); else if(a==='greb'&&this.fq&&!RIDE.st){ this.fq=null; this.go('greb'); } else if(a==='home') this.close(); else this.go('home'); },
   go(app){ this.app=app; if(app==='thread'&&this.cur) { this.cur.un=0; this.badge(); } if(app==='shoal') this.feed(); this.render(); },
   // a text or alert arriving: a banner if you are not already looking at it
   note(c,t,go){ const th=this.th[c.id]; if(th){ th.m.push({me:false,t}); th.last=t; } const looking=this.on&&this.app==='thread'&&this.cur===th; if(th&&!looking) th.un++; this.badge(); psfx.ping();
@@ -286,17 +286,18 @@ const PHONE={on:false,app:'home',dirty:true,th:{},told:{},clockT:0,tick:0,
     if(PL.hp<30&&!PL.dead&&GAME.t>this.hurtT){ this.hurtT=GAME.t+360; this.note(CON.sunday,'Somebody said you were limping. Bright Star does a good dal. Go and eat something.'); return; }
     this.idleT-=dt; if(this.idleT<0&&!STORY.cur&&!LAW.heat){ this.idleT=rr(200,340,R); const c=pick(CONTACTS.filter(q=>q.idle),R); this.note(c,pick(c.idle,R)); } },
   // ---- screens
-  render(){ this.dirty=false; const a=this.app,v=this.$v,h=this['v_'+a]?this['v_'+a]():''; if(h===this.html&&v.firstChild) return; this.html=h; setC(this.$s,'dark',a==='home'||a==='call'||a==='greb'&&!RIDE.st&&!this.fq);
+  render(){ this.dirty=false; const a=this.app,v=this.$v,A=APP[a]; if(A) this.sub=A.at?A.at():''; const h=A?`<div class="ap ${a}">${A.view()}</div>`:this['v_'+a]?this['v_'+a]():''; if(h===this.html&&v.firstChild) return; this.html=h; setC(this.$s,'dark',a==='home'||a==='call'||a==='greb'&&!RIDE.st&&!this.fq||!!A&&!!(typeof A.dark==='function'?A.dark():A.dark));
     const keep=v.querySelector('.scroll'),top=keep?keep.scrollTop:0,inp=v.querySelector('input'),val=inp?inp.value:'',foc=inp&&document.activeElement===inp;
     v.innerHTML=h; const sc=v.querySelector('.scroll');
     if(sc){ if(a==='thread'&&!this.keepTop) sc.scrollTop=sc.scrollHeight; else if(this.last===a+(this.sub||'')) sc.scrollTop=top; } this.keepTop=false;
     const ni=v.querySelector('input'); if(ni&&this.last===a+(this.sub||'')&&val){ ni.value=val; if(foc) ni.focus({preventScroll:true}); } this.last=a+(this.sub||'');
-    if(a==='shoal') this.pics(); if(a==='greb') this.map(true); },
+    if(a==='shoal') this.pics(); if(a==='greb') this.map(true); if(A&&A.after) A.after(v); },
   v_home(){ const W=SKY.rain>.2?'Rain':WX.fog>.5?'Fog':WX.cloud>.62?'Cloudy':SKY.night>.5?'Clear night':'Sunny',T=round(26+5*max(0,sin((GAME.hour-7)/12*PI))-(SKY.rain>.2?2:0)),n=this.unread;
-    const app=(id,name,cls,ico,badge)=>`<button type="button" class="app" data-act="go" data-v="${id}"><i class="${cls}">${ico}</i>${name}${badge?`<em>${badge}</em>`:''}</button>`;
+    const app=(id,name,cls,ico,badge,bg)=>`<button type="button" class="app" data-act="go" data-v="${id}"><i class="${cls}"${bg?` style="background:${bg}"`:''}>${ico}</i>${name}${badge?`<em>${badge}</em>`:''}</button>`;
     return `<div class="home"><div class="wid"><div class="tm">${this.rl=RIDE.busy?this.rideLine():'',this.time()}</div><p>Day ${GAME.day} · ${W} · ${T}°</p></div>
       ${RIDE.st&&RIDE.st!=='done'?`<button type="button" class="wid" data-act="go" data-v="greb" style="text-align:left;display:flex;gap:12px;align-items:center">${avH(GREB.css,'leaf')}<div><b>Greb</b><p style="margin:0">${esc(this.rideLine())}</p></div></button>`:''}
-      <div class="dock" style="margin-top:auto"><div class="grid">${app('msgs','Messages','ic-msg',PIC.bubble,n)}${app('tel','Phone','ic-tel',PIC.tel.replace('<svg','<svg fill="#fff"'))}${app('shoal','Shoal','ic-shoal',PIC.fish)}${app('greb','Greb','ic-greb',PIC.leaf.replace('<svg','<svg fill="#fff"'))}</div></div></div>`; },
+      ${appWidgets()}<div class="pages"><div class="grid">${appGrid(app)}</div></div>
+      <div class="dock"><div class="grid">${app('msgs','Messages','ic-msg',PIC.bubble,n)}${app('tel','Phone','ic-tel',PIC.tel.replace('<svg','<svg fill="#fff"'))}${app('shoal','Shoal','ic-shoal',PIC.fish)}${app('greb','Greb','ic-greb',PIC.leaf.replace('<svg','<svg fill="#fff"'))}</div></div></div>`; },
   // messages
   v_msgs(){ const rows=Object.values(this.th).sort((a,b)=>(b.un-a.un)||0).map(t=>{ const m=t.m[t.m.length-1]; return `<button type="button" class="rowl" data-act="thread" data-v="${t.c.id}">${avH(t.c.col,t.c.ini)}<div class="tx"><b>${esc(t.c.name)}<small>${t.typing?'typing…':''}</small></b><span>${m?esc((m.me?'You: ':'')+m.t):''}</span></div>${t.un?'<i class="dot"></i>':''}</button>`; }).join('');
     return `<div class="top"><h2>Messages</h2></div><div class="scroll">${rows}</div>`; },
@@ -382,8 +383,9 @@ const PHONE={on:false,app:'home',dirty:true,th:{},told:{},clockT:0,tick:0,
     if(c&&!c.gone){ const [X,Y]=dot(c.x,c.z,12,'#14a44f','#fff'); fernLeaf(g,X,Y,15*d,'#fff'); } },
   // ---- taps
   act(a,v,b,e){ const P=()=>[...this.mine,...(this.posts||[])];
+    const A=APP[this.app]; if(A&&a!=='go'&&a!=='back'){ if(A.act) A.act(a,v,b,e); return; }
     switch(a){
-      case 'go': sfx.click(); if(v==='greb'){ this.fq=null; this.q=''; this.pl=null; } if(v==='tel') this.sub='con'; this.go(v); if(v==='greb'&&!RIDE.st) this.fill(); break;
+      case 'go': sfx.click(); if(APP[v]&&APP[v].open) APP[v].open(); if(v==='greb'){ this.fq=null; this.q=''; this.pl=null; } if(v==='tel') this.sub='con'; this.go(v); if(v==='greb'&&!RIDE.st) this.fill(); break;
       case 'back': sfx.click(); this.back(); if(this.app==='greb'&&!RIDE.st) this.fill(); break;
       case 'thread': sfx.click(); this.cur=this.th[v]; this.go('thread'); break;
       case 'say': this.send(v); break;

@@ -255,6 +255,18 @@ h1 span{display:block}h1 span+span{margin-left:.62em;color:var(--sulfur)}
 #phone .app em{position:absolute;right:2px;top:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#ff3b30;font:700 13px/22px system-ui,sans-serif;text-align:center;font-style:normal}
 #phone .dock{margin-top:auto;padding:14px 12px;border-radius:30px;background:#ffffff26;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 #phone .dock .grid{gap:0}
+#phone .home .pages{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;margin:-8px 0;padding:8px 12px}#phone .home .pages::-webkit-scrollbar{display:none}#phone .home .dock,#phone .home .wid{flex:none}
+#phone .wid.line{display:flex;gap:12px;align-items:center;text-align:left;padding:10px 14px;margin-top:-10px;color:#fff}#phone .wid.line p{margin:0;font-size:13.5px}
+#phone .app{white-space:nowrap}
+@media(max-height:620px){#phone.full .home{gap:12px;padding-top:50px;overflow-y:auto;scrollbar-width:none}#phone.full .home .pages{flex:none;overflow:visible;margin:0}#phone.full .home .dock{margin-top:0}#phone.full .wid .tm{font-size:28px}#phone.full .wid{padding:8px 16px;border-radius:18px}#phone.full .wid.line{margin-top:0}}
+/* what the added apps share (91a_apps.js) */
+#phone .ap{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+#phone .ai{width:42px;height:42px;border-radius:12px;flex:none;display:grid;place-items:center;background:var(--c);color:#fff;font:800 15px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}#phone .ai svg{width:26px;height:26px}
+#phone .rowl.off{opacity:.5}#phone .ap .chips button.on{background:#1d2327;color:#fff;border-color:#1d2327}
+#phone .ap .pad{padding:4px 16px 18px;display:flex;flex-direction:column;gap:12px}
+#phone .ap .box{background:#fff;border-radius:18px;padding:14px 16px;box-shadow:0 1px 3px #0000000f}#phone .ap .box h3{font-size:16px;margin:0 0 4px}#phone .ap .box p{color:#5d666c;font-size:14.5px}
+#phone .ap .sec{padding:14px 16px 4px;color:#6b747a;font-weight:700;font-size:13px}
+#phone .ap .bar{height:8px;border-radius:4px;background:#dfe3e0;overflow:hidden}#phone .ap .bar i{display:block;height:100%;background:var(--g);border-radius:4px}
 .ic-msg{background:linear-gradient(#5aa2ff,#2a6fe6)}.ic-tel{background:linear-gradient(#5fe07a,#26b24a)}.ic-greb{background:#14a44f}.ic-shoal{background:linear-gradient(135deg,#19b3a6,#3a7bd5 55%,#ff7a59)}
 .ic-cam{background:linear-gradient(#e9ecef,#aeb5bb)}.ic-fm{background:linear-gradient(#2f6f73,#17343a)}
 

@@ -228,7 +228,7 @@ function herTravel(key,p={}){ const o=herSite(key),d=o&&o.door; if(!d||INT.fade|
 // ---------------------------------------------------------------- once a day
 const herBook=()=>STAT.her&&typeof STAT.her==='object'?STAT.her:(STAT.her={});
 const herDone=id=>!!STAT.her&&STAT.her[id]===GAME.day;
-const herMark=id=>{ herBook()[id]=GAME.day; };
+const herMark=id=>{ herBook()[id]=GAME.day; appDid(id); };
 const herOnce=(id,fn)=>{ if(herDone(id)) return false; herMark(id); if(fn) fn(); return true; };
 
 // ---------------------------------------------------------------- notes
