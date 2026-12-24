@@ -202,6 +202,6 @@ function updateSky(hour){
   GFX.exposure=lerp(a[7],b[7],t)*(1+ov*.22);
 }
 function updateWeather(dt){
-  const W=WX; W.timer-=dt; if(W.timer<0){ const r=R(); if(r<.46){ W.tCloud=.25+R()*.3; W.tRain=0; W.tFog=0; W.timer=160+R()*200; } else if(r<.64){ W.tCloud=.62+R()*.14; W.tRain=0; W.tFog=.15; W.timer=110+R()*120; } else if(r<.88){ W.tCloud=.95; W.tRain=.5+R()*.5; W.tFog=.22; W.timer=90+R()*90; } else { W.tCloud=.55; W.tRain=0; W.tFog=.85; W.timer=90+R()*60; } }
+  const W=WX; skyClock(dt); W.timer-=dt; if(W.timer<0) skyNext(W); // what comes is rolled a day ahead, so the Weather app can tell you (91c_sky.js)
   W.cloud=approach(W.cloud,W.tCloud,dt*.02); W.rain=approach(W.rain,W.cloud>.8?W.tRain:0,dt*.06); W.fog=approach(W.fog,W.tFog,dt*.02); W.wet=approach(W.wet,W.rain>.1?1:0,dt*(W.rain>.1?.05:.012));
 }

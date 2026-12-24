@@ -241,7 +241,7 @@ const HER_VOICE={
   bell(to,f,d,g,t){ for(const [k,a,l] of [[.5,.18,1],[1,.42,.9],[1.19,.2,.7],[2,.24,.5],[2.74,.12,.35],[4.1,.07,.2]]) AUD.tone(to,{t,d:d*l,f:f*k,g:g*a,a:.002}); },
   wood(to,f,d,g,t){ AUD.tone(to,{t,d:.07,f,f2:f*.92,g:g*.6,type:'triangle',a:.001}); AUD.tone(to,{t,d:.04,f:f*2.6,g:g*.2,a:.001}); AUD.noise(to,{t,d:.03,f:f*2,q:4,g:g*.4,a:.001}); },
   flute(to,f,d,g,t){ AUD.tone(to,{t,d,f,g:g*.4,a:.06}); AUD.tone(to,{t,d:d*.9,f:f*2,g:g*.07,a:.08,type:'triangle'}); AUD.noise(to,{t,d:d*.8,f:f*2,q:3,g:g*.05,a:.05}); } };
-function herNote(freq,dur=1,voice='gamelan',gain=1,p={}){ if(!AUD.on||!(freq>0)) return; let to=AUD.fxG,g=.32*gain; if(p.x!==undefined){ const q=AUD.at(p.x,p.y??PL.y,p.z,16); if(q.g<.006) return; to=AUD.out(q.g,q.p); } (HER_VOICE[voice]||HER_VOICE.gamelan)(to,freq,dur,g,p.t||0); }
+function herNote(freq,dur=1,voice='gamelan',gain=1,p={}){ if(!AUD.on||!(freq>0)) return; let to=AUD.fxG,g=.32*gain; if(p.x!==undefined){ const q=AUD.at(p.x,p.y??PL.y,p.z,16); if(q.g<.006) return; musEar(q.g*gain,dur); to=AUD.out(q.g,q.p); } (HER_VOICE[voice]||HER_VOICE.gamelan)(to,freq,dur,g,p.t||0); }
 function herTune(L,{voice='gamelan',bpm=96,gain=1,t=0,...p}={}){ const b=60/bpm; let at=t; for(const [f,n] of L){ if(f) herNote(f,max(.25,n*b*1.6),voice,gain,{...p,t:at}); at+=n*b; } return at; }
 
 // ---------------------------------------------------------------- name boards, painted into the free foot of the sign atlas (mySigns calls this)
