@@ -24,16 +24,22 @@ const jnIn=(o,n)=>len2(o.c.x-n.x,o.c.z-n.z)<(n.jr||(n.jr=4+max(...n.e.map(e=>e.a
 function jnSweep(n){ const q=n.q; n.qt=JN.t; for(let i=q.length-1;i>=0;i--){ const o=q[i],c=o.c,m=o.m,f=(c.x-m.ex)*m.ux+(c.z-m.ez)*m.uz; if(c.gone||c.dead||c.ai!==o.d||JN.t-o.d.at>.4||(o.go?f>c.hz-.4&&abs((c.x-m.ex)*m.uz-(c.z-m.ez)*m.ux)<7||JN.t-o.at>.4&&!jnIn(o,n):JN.t-o.at>.4)) q.splice(i,1); else if(o.go&&c.speed<.5) o.st+=JN.t-(o.sw||JN.t); else o.st=0; o.sw=JN.t; } }
 // someone who has been standing inside for a while is only an obstacle: does he stand in the way of this move?
 function jnBody(m,o,hx){ const P=m.pts,co=o.fz,si=o.fx; for(let i=0;i<P.length-2;i+=2) for(let k=0;k<4;k++){ const t=k/4,x=lerp(P[i],P[i+2],t)-o.x,z=lerp(P[i+1],P[i+3],t)-o.z; if(abs(x*si+z*co)<o.hz+hx&&abs(x*co-z*si)<o.hx+hx) return true; } return false; }
+// A friend's cars have their turns in his game, and here we only see them drive: is this one before us? What is in there or on its way across goes first. And if it stands at its line
+// just as we do only one of us may start: for a moment the lower number goes first, and he who turns off across a green light after the one who comes towards him
+function jnFriend(n,o,b){ const c=o.c,m=o.m,P=m.pts,npc=b.driver==='npc'; if(!b.rem||!b.driver||jnOther(b,c)) return false; jnIn(o,n); const x=n.x-b.x,z=n.z-b.z,l=len2(x,z),a=x*b.fx+z*b.fz,k=b.fx*c.fx+b.fz*c.fz,T=JN.t-o.fr,ins=l<n.jr||a>0&&l-b.hz<n.jr+.4;
+  if(b.speed<1.2) return npc&&(ins?T<20&&jnBody(m,b,c.hx+.3):T<2.5&&l<18&&a>l*.8&&(n.tl?m.cross&&k<-.7:b.nid<c.nid&&k<.7));
+  if(b.fx*m.e.dx+b.fz*m.e.dz>.8===(c.fx*m.e.dx+c.fz*m.e.dz>.8)&&len2(b.x-c.x,b.z-c.z)<12) return false; if(npc&&ins&&k<.8){ const f=b.hz+3+b.speed*.8; for(let i=0;i<P.length-2;i+=2) if(jnSeg(P[i],P[i+1],P[i+2],P[i+3],b.x-b.fx*b.hz,b.z-b.fz*b.hz,b.x+b.fx*f,b.z+b.fz*f)<2.4) return true; }
+  for(let q=0;q<4;q++){ const x=b.x+b.vx*q*.4,z=b.z+b.vz*q*.4; for(let i=0;i<P.length;i+=2) if(len2(P[i]-x,P[i+1]-z)<2.4) return true; } return false; }
 // may this driver go in? s: metres from his nose to the line
 function jnAsk(d,S,s){ const c=d.c,n=S.n,m=S.m,q=n.q||(n.q=[]); if(n.qt!==JN.t) jnSweep(n); let o=null; for(const p of q) if(p.d===d){ o=p; break; }
   if(!o) q.push(o={d,c,m,t:JN.t+(n.tl&&m.cross?3:0)-(m.e.kind>1&&!n.tl?1.5:0),go:false,st:0,by:0}); else if(o.m!==m){ o.m=m; if(s>-1) o.go=false; } o.at=JN.t; o.s=s;
   if(o.go){ if(s>-1.5&&o.st>4){ o.go=false; o.st=0; o.t=JN.t; } else return true; } // let in, but something else keeps him from going: the next one, please
-  if(s<-2.4) return o.go=true; if(o.ask>JN.t) return false; o.ask=JN.t+.1;
+  if(s<-2.4) return o.go=true; if(o.ask>JN.t) return false; o.ask=JN.t+.1; const fr=o.fr; o.fr=0; /* since when nobody here is in his way */
   const r=jnRoom(c,m,q); o.shut=r===2; o.full=r===0&&!(jnSent(d)&&d.keep>16)||r===2&&d.keep<5; if(o.full) return false;
   let ok=true; for(const p of q){ if(p===o) continue; if(p.m.e===m.e&&p.m.li===m.li&&!p.go&&p.s<s){ return false; } if(!jnClash(n,p.m,m)) continue;
     if(p.go){ if(p.st>5&&jnIn(p,n)){ if(!jnBody(m,p.c,c.hx+.3)) continue; } ok=false; o.by=JN.t; }
     else if(!p.full&&(p.t<o.t||p.t===o.t&&p.c.n<c.n)&&!(JN.t-p.by<.3&&JN.t-p.t<7)) ok=false; }
-  if(ok&&NET.nc) ok=!VG.each(n.x-22,n.z-22,n.x+22,n.z+22,b=>{ /* a friend's cars have their turns in his game: here we only see them drive, so what is on its way across goes first */ if(!b.rem||!b.driver||b.speed<1.2||jnOther(b,c)) return; for(let k=0;k<4;k++){ const x=b.x+b.vx*k*.4,z=b.z+b.vz*k*.4,P=m.pts; if(b.fx*m.e.dx+b.fz*m.e.dz>.8===(c.fx*m.e.dx+c.fz*m.e.dz>.8)&&len2(b.x-c.x,b.z-c.z)<12) return; for(let i=0;i<P.length;i+=2) if(len2(P[i]-x,P[i+1]-z)<2.4) return true; } });
+  if(ok) o.fr=fr||JN.t; if(ok&&NET.nc) ok=!VG.each(n.x-22,n.z-22,n.x+22,n.z+22,b=>jnFriend(n,o,b));
   return o.go=ok; }
 // has he been sent somewhere, so that he may not just go another way?
 const jnSent=d=>!!(d.dest||d.goal||d.route&&d.route.length);
@@ -60,6 +66,10 @@ function jnRound(d,b){ const c=d.c,on=jnOut(d),e=on||nearestEdge(c.x,c.z,q=>q.le
 const jnAt=(p,c,ux,uz,lx,lz,s,far)=>{ const dx=p.x-c.x,dz=p.z-c.z,f=dx*ux+dz*uz; return f>0&&f<far&&abs(dx*lx+dz*lz-s)<c.hx+.8; };
 // a ring of cars that all wait for the next one: who of them backs up? The one who is furthest out of his lane, and of those the one with the highest number, so there is always exactly one
 function jnRing(d){ const c=d.c; let b=d.blk,L=[c]; for(let i=0;i<6;i++){ if(!b||!b.ai||!b.ai.P||b.dead) return null; if(b===c){ let w=c; for(const q of L){ const a=(q.ai.lat||0)*(q.ai.lat||0)>1.4?1:0,z=(w.ai.lat||0)*(w.ai.lat||0)>1.4?1:0; if(q.ai.noBack>JN.t) continue; if(w.ai.noBack>JN.t||a>z||a===z&&q.n>w.n) w=q; } return w; } if(L.includes(b)||b.ai.vo>1) return null; L.push(b); b=b.ai.blk; } return null; }
+// A friend's car stands across our way, or across the way of the one we wait for. Its turns are in his game and ours are here, so neither game sees the whole ring: after a while
+// take it over, and jnRing can sort it out. The lower number does that sooner, or both games would do it at once and only change places
+function jnGhost(d){ let p=d.c,b=d.blk; for(let i=0;i<6;i++){ if(!(b instanceof Car)||b.dead) return false; if(b.rem) break; if(b===d.c||!b.ai||!b.ai.P||b.ai.vo>1) return false; p=b; b=b.ai.blk; }
+  if(!b||!b.rem||b.driver!=='npc'||b.speed>.3||p.fx*b.fx+p.fz*b.fz>.7) return false; if(d.far!==b){ d.far=b; d.farT=JN.t; } if(JN.t-d.farT<(p.nid<b.nid?8:14)||!NET.claim(b)) return false; d.far=null; return true; }
 // turn round in the road: forward with the wheel hard over, back with it the other way, as often as it takes
 function jnTurn(d,end){ const c=d.c,e=nearestEdge(c.x,c.z,q=>q.len>6&&!q.br&&!q.ped); if(!e||c.hz>2.75||e.br||c.speed>4) return false; const s=nearestEdge.s,g=end&&end.L.e===e?end.L.dir:e.dx*c.fx+e.dz*c.fz>=0?1:-1; if(!end&&abs(e.dx*c.fx+e.dz*c.fz)<.7||e.hw<4) return false; const x=c.x,z=c.z,r=9;
   if(VG.each(x-60,z-60,x+60,z+60,o=>{ if(o===c||jnOther(o,c)) return; const dx=o.x-x,dz=o.z-z,f=(dx*e.dx+dz*e.dz)*g,l=(o.x-e.a.x)*e.dz*g-(o.z-e.a.z)*e.dx*g; if(abs(f)<c.hz+o.hz+(l>0?1.6:.7)&&(l>-1.2||!o.parked)&&!(o.parked&&l>e.hw-2.2)) return true; const v=(o.vx*e.dx+o.vz*e.dz)*g; return v<-1.5&&f>0&&f<c.hz+6-v*4.5||v>1.5&&f<0&&-f<c.hz+6+v*3.5; })||!PL.car&&len2(PL.x-x,PL.z-z)<7||PEDS.some(p=>!p.down&&len2(p.x-x,p.z-z)<4.5)) return false;
