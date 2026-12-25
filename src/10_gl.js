@@ -92,14 +92,14 @@ function mkMesh(mb,instCap=0){
   gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,true,32,16);
   gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3,2,gl.FLOAT,false,32,20);
   gl.enableVertexAttribArray(4); gl.vertexAttribIPointer(4,4,gl.UNSIGNED_BYTE,32,28);
-  const ib=gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mb.ix.subarray(0,mb.ni),gl.STATIC_DRAW);
+  const ib=gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib); const small=mb.n<65535,ix=mb.ix.subarray(0,mb.ni); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,small?new Uint16Array(ix):ix,gl.STATIC_DRAW);   // it: how the indices are stored (two bytes each if that will do), is: bytes each
   let inst=null;
   if(instCap){ inst=gl.createBuffer(); /* where the instances are read from is set when they are drawn (instDraw, 12b_speed.js) */ gl.bindBuffer(gl.ARRAY_BUFFER,inst); gl.bufferData(gl.ARRAY_BUFFER,32,gl.DYNAMIC_DRAW);
     gl.enableVertexAttribArray(5); gl.vertexAttribPointer(5,4,gl.FLOAT,false,32,0); gl.vertexAttribDivisor(5,1);
     gl.enableVertexAttribArray(6); gl.vertexAttribPointer(6,4,gl.FLOAT,false,32,16); gl.vertexAttribDivisor(6,1); }
   gl.bindVertexArray(null);
   const b=[1e9,1e9,1e9,-1e9,-1e9,-1e9]; for(let i=0;i<mb.n;i++) for(let k=0;k<3;k++){ const q=mb.f[i*8+k]; if(q<b[k])b[k]=q; if(q>b[k+3])b[k+3]=q; }
-  return {vao,n:mb.ni,inst,cap:instCap,b,verts:mb.n,vb,ib};
+  return {vao,n:mb.ni,it:small?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,is:small?2:4,inst,cap:instCap,b,verts:mb.n,vb,ib};
 }
 function freeMesh(m){ if(!m) return; gl.deleteVertexArray(m.vao); gl.deleteBuffer(m.vb); gl.deleteBuffer(m.ib); if(m.inst) gl.deleteBuffer(m.inst); m.n=0; }
 

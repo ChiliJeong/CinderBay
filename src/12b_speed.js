@@ -11,12 +11,12 @@ function piecesOf(mb,cut,x0,z0){ const ni=mb.ni,ix=mb.ix,f=mb.f; if(ni<1800) ret
   let n=0; const w=new Int32Array(C); for(let k=0;k<K;k++){ w.fill(0); for(let i=E[k];i<E[k+1];i+=3) w[id[i/3]]+=3; for(let c=0;c<C;c++){ const m=w[c]; at[k*C+c]=n; w[c]=n; n+=m; } for(let i=E[k];i<E[k+1];i+=3){ const c=id[i/3],q=w[c]; w[c]+=3; out[q]=ix[i]; out[q+1]=ix[i+1]; out[q+2]=ix[i+2]; } }
   at[K*C]=n; mb.ix=out; return {n:C,k:K,b,at,lv:new Uint8Array(C)}; }
 // one mesh: pieces nearer than d2 whole, nearer than d1 without the smallest parts, the rest only the big parts; nothing beyond dMax
-function drawPieces(m,d2,d1,dMax){ const P=m.pcs; if(!P){ gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0); GFX.draws++; GFX.tris+=m.n/3; return; }
+function drawPieces(m,d2,d1,dMax){ const P=m.pcs; if(!P){ gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES,m.n,m.it,0); GFX.draws++; GFX.tris+=m.n/3; return; }
   const C=P.n,K=P.k,b=P.b,at=P.at,lv=P.lv,x=CAM.x,z=CAM.z; let any=false;
   for(let c=0,o=0;c<C;c++,o+=6){ lv[c]=0; if(b[o]>b[o+3]) continue; const dx=max(0,b[o]-x,x-b[o+3]),dz=max(0,b[o+2]-z,z-b[o+5]),d=dx*dx+dz*dz; if(d>dMax*dMax||!pieceVis(b,o)) continue; lv[c]=d<d2*d2?3:d<d1*d1?2:1; any=true; }
-  if(!any) return; runs=0; let e=-1; for(let k=0;k<K;k++) for(let c=0;c<C;c++){ if(lv[c]<=k) continue; const s=at[k*C+c],t=at[k*C+c+1]; if(t<=s) continue; if(e>=0&&s-e<=RUNGAP&&s>=e) runN[runs-1]+=t-e; else if(runs<96){ runO[runs]=s*4; runN[runs++]=t-s; } else continue; e=t; }
+  if(!any) return; runs=0; let e=-1; for(let k=0;k<K;k++) for(let c=0;c<C;c++){ if(lv[c]<=k) continue; const s=at[k*C+c],t=at[k*C+c+1]; if(t<=s) continue; if(e>=0&&s-e<=RUNGAP&&s>=e) runN[runs-1]+=t-e; else if(runs<96){ runO[runs]=s*m.is; runN[runs++]=t-s; } else continue; e=t; }
   if(!runs) return; gl.bindVertexArray(m.vao); GFX.draws++; for(let i=0;i<runs;i++) GFX.tris+=runN[i]/3;
-  if(MULTI&&runs>1) MULTI.multiDrawElementsWEBGL(gl.TRIANGLES,runN,0,gl.UNSIGNED_INT,runO,0,runs); else for(let i=0;i<runs;i++) gl.drawElements(gl.TRIANGLES,runN[i],gl.UNSIGNED_INT,runO[i]); }
+  if(MULTI&&runs>1) MULTI.multiDrawElementsWEBGL(gl.TRIANGLES,runN,0,m.it,runO,0,runs); else for(let i=0;i<runs;i++) gl.drawElements(gl.TRIANGLES,runN[i],m.it,runO[i]); }
 function pieceVis(b,o){ for(let i=0;i<24;i+=4){ if(FRU[i]*(FRU[i]>0?b[o+3]:b[o])+FRU[i+1]*(FRU[i+1]>0?b[o+4]:b[o+1])+FRU[i+2]*(FRU[i+2]>0?b[o+5]:b[o+2])+FRU[i+3]<0) return false; } return true; }
 // the chunks in view, near ones first: what stands in front then hides what is behind before that is worked out. room: the chunk drawn already
 const CHV=[], byNear=(a,b)=>a._d-b._d;
@@ -40,7 +40,7 @@ function instGather(shadow,rad,cx,cz){ const from=IQ.m,k0=GFX.detail/200;
   return from; }
 function instSend(){ if(!IQ.n) return; if(IQ.cap<IQ.n){ IQ.cap=max(2000,IQ.cap*2,IQ.n); for(let i=0;i<3;i++){ if(!IQ.vb[i]) IQ.vb[i]=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,IQ.vb[i]); gl.bufferData(gl.ARRAY_BUFFER,IQ.cap*32,gl.DYNAMIC_DRAW); } } /* three in turn: never write to one the card may still be drawing from */
   IQ.vi=(IQ.vi+1)%3; gl.bindBuffer(gl.ARRAY_BUFFER,IQ.vb[IQ.vi]); gl.bufferSubData(gl.ARRAY_BUFFER,0,IQ.buf,0,IQ.n*8); }
-function instDraw(p,vp,a,b){ if(b<=a) return; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uPV,false,vp); for(let m=a;m<b;m++){ const M=IQ.T[m].mesh,o=IQ.o[m]*32,n=IQ.c[m]; gl.bindVertexArray(M.vao); gl.bindBuffer(gl.ARRAY_BUFFER,IQ.vb[IQ.vi]); gl.vertexAttribPointer(5,4,gl.FLOAT,false,32,o); gl.vertexAttribPointer(6,4,gl.FLOAT,false,32,o+16); gl.drawElementsInstanced(gl.TRIANGLES,M.n,gl.UNSIGNED_INT,0,n); GFX.draws++; GFX.tris+=M.n/3*n; } }
+function instDraw(p,vp,a,b){ if(b<=a) return; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uPV,false,vp); for(let m=a;m<b;m++){ const M=IQ.T[m].mesh,o=IQ.o[m]*32,n=IQ.c[m]; gl.bindVertexArray(M.vao); gl.bindBuffer(gl.ARRAY_BUFFER,IQ.vb[IQ.vi]); gl.vertexAttribPointer(5,4,gl.FLOAT,false,32,o); gl.vertexAttribPointer(6,4,gl.FLOAT,false,32,o+16); gl.drawElementsInstanced(gl.TRIANGLES,M.n,M.it,0,n); GFX.draws++; GFX.tris+=M.n/3*n; } }
 
 // ---- is there any of it in the picture at all? The card is asked (it answers a frame or two later), and what cannot be seen is left out:
 // SEE.sea: the sea, and with it the copy of the whole picture the water looks through; SEE.hole: from inside a room, any gap or window to the outside
@@ -49,8 +49,8 @@ const SEE={sea:askQ(),hole:askQ(),fx:0,fy:0,fz:-1,x:0,y:0,z:0,ch:null};
 function askRead(Q){ if(!Q.wait||!Q.q) return; if(gl.getQueryParameter(Q.q,gl.QUERY_RESULT_AVAILABLE)){ Q.wait=false; Q.none=gl.getQueryParameter(Q.q,gl.QUERY_RESULT)?0:Q.none+1; } }
 function ask(Q,draw){ if(Q.wait) return draw(); if(!Q.q) Q.q=gl.createQuery(); gl.beginQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE,Q.q); draw(); gl.endQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE); Q.wait=true; }
 function seeStart(){ askRead(SEE.sea); askRead(SEE.hole); const C=CAM,turn=SEE.fx*C.fx+SEE.fy*C.fy+SEE.fz*C.fz,jump=len3(C.x-SEE.x,C.y-SEE.y,C.z-SEE.z); SEE.fx=C.fx; SEE.fy=C.fy; SEE.fz=C.fz; SEE.x=C.x; SEE.y=C.y; SEE.z=C.z;
-  if(jump>8||turn<.8) SEE.sea.none=0; if(!INT.on||SEE.ch!==INT.ch||jump>1.5){ SEE.hole.none=0; SEE.ch=INT.on?INT.ch:null; }
-  SEE.shut=INT.on&&SEE.hole.none>4&&turn>.9985; }   // turning fast in a room, the outside is drawn anyway: a window may be about to come into view
+  if(jump>3||turn<.9999) SEE.sea.none=0; /* turning round, it is drawn anyway: it may be about to come into view, and the answer is two frames old */ if(!INT.on||SEE.ch!==INT.ch||jump>1.5){ SEE.hole.none=0; SEE.ch=INT.on?INT.ch:null; }
+  SEE.shut=INT.on&&SEE.hole.none>4&&turn>.9997; }   // and so is the outside: a window may be next
 const seaPlane=()=>{ gl.bindVertexArray(waterVAO); gl.drawArrays(gl.TRIANGLES,0,waterVAO.n); }, fullTri=()=>gl.drawArrays(gl.TRIANGLES,0,3);
 function askHole(){ gl.colorMask(false,false,false,false); gl.depthMask(false); gl.useProgram(P_.hole.p); gl.bindVertexArray(emptyVAO); ask(SEE.hole,fullTri); gl.colorMask(true,true,true,true); gl.depthMask(true); }
 const pondInView=()=>{ for(const P of PONDS) if(P.near&&sphVis(P.x,P.y,P.z,P.r)) return true; return false; };

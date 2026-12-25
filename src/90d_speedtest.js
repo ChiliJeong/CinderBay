@@ -1,7 +1,7 @@
 // ============================================================ speed test: a set ride through four busy places, then how many pictures a second each one got.
 // It runs behind the title, where nothing is saved: your game is saved and put away first and read back after. Nothing is sent anywhere
 const SPT_P=[ // name, hour, along the roads from [x,z] to [x,z], go: metres a second, up: how high the camera is
- {n:'Old Quay, night market',h:20.5,road:[60,-985,-150,-900],go:8,up:3},
+ {n:'Old Quay, at night',h:20.5,road:[60,-985,-150,-900],go:8,up:3},
  {n:'Old Quay, by day',h:13,road:[-150,-880,60,-1000],go:13,up:2.6},
  {n:'Saltmarket, by day',h:13,road:[330,-300,240,-190],go:9,up:2.8},
  {n:'Hornbill Island, driving',h:16.5,road:[-330,-1160,45,-1300],go:24,up:2.6}];

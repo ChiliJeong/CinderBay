@@ -91,7 +91,7 @@ function drawDyn(p,vp,shadow,fade){   // fade: only what is part way to vanishin
   for(const o of DYN){ if(fade!==undefined&&(o.fx[2]<1)!==fade||SEE.shut&&!inRoom(o.x,o.z)&&!inObb(o.x,o.z,INT.R,o.r)) continue; if(shadow){ if(o.noSh) continue; const dx=o.x-SH.near.x,dz=o.z-SH.near.z; if(dx*dx+dz*dz>(SH.near.h+o.r)**2) continue; } else if(!sphVis(o.x,o.y,o.z,o.r)) continue;
     gl.uniformMatrix4fv(p.u.uB,false,o.bones,0,o.nb*16); gl.uniform4fv(p.u.uDent,o.dent||ZDENT); gl.uniform1i(p.u.uMask,o.mask|0);
     if(!shadow){ gl.uniform4fv(p.u.uPal,o.pal); gl.uniform4f(p.u.uLit,o.lit[0],o.lit[1],o.lit[2],o.lit[3]); gl.uniform4f(p.u.uFx,o.fx[0],o.fx[1],o.fx[2],o.fx[3]); gl.uniform1i(p.u.uFlat,o.flat?1:0); }
-    gl.bindVertexArray(o.mesh.vao); gl.drawElements(gl.TRIANGLES,o.mesh.n,gl.UNSIGNED_INT,0); GFX.draws++; GFX.tris+=o.mesh.n/3; }
+    gl.bindVertexArray(o.mesh.vao); gl.drawElements(gl.TRIANGLES,o.mesh.n,o.mesh.it,0); GFX.draws++; GFX.tris+=o.mesh.n/3; }
 }
 
 // ---------------------------------------------------------------- particles + skids buffers
@@ -153,7 +153,7 @@ function renderFrame(time,focus){
   if(pond){ gl.depthMask(true); drawPonds(); }
   // --- blended effects
   gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-  if(FXL.length){ const p=P_.fx; gl.useProgram(p.p); for(const f of FXL){ gl.uniformMatrix4fv(p.u.uM,false,f.m); gl.uniform4f(p.u.uCol,f.col[0],f.col[1],f.col[2],f.col[3]); gl.uniform1i(p.u.uMode,f.mode); gl.bindVertexArray(f.mesh.vao); gl.drawElements(gl.TRIANGLES,f.mesh.n,gl.UNSIGNED_INT,0); GFX.draws++; } }
+  if(FXL.length){ const p=P_.fx; gl.useProgram(p.p); for(const f of FXL){ gl.uniformMatrix4fv(p.u.uM,false,f.m); gl.uniform4f(p.u.uCol,f.col[0],f.col[1],f.col[2],f.col[3]); gl.uniform1i(p.u.uMode,f.mode); gl.bindVertexArray(f.mesh.vao); gl.drawElements(gl.TRIANGLES,f.mesh.n,f.mesh.it,0); GFX.draws++; } }
   drawFlows();
   if(partN){ gl.bindBuffer(gl.ARRAY_BUFFER,partVB); gl.bufferSubData(gl.ARRAY_BUFFER,0,partBuf,0,partN*12); const p=P_.part; gl.useProgram(p.p); gl.uniform3f(p.u.uCR,CAM.rx,CAM.ry,CAM.rz); gl.uniform3f(p.u.uCU,CAM.ux,CAM.uy,CAM.uz); gl.bindVertexArray(partVAO); gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,partN); }
   if(S.rain>.02){ gl.useProgram(P_.rain.p); gl.uniform3f(P_.rain.u.uCR,CAM.rx,CAM.ry,CAM.rz); gl.bindVertexArray(emptyVAO); gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,round(2600*min(1,S.rain)*(GFX.quality*.35+.3))); }
