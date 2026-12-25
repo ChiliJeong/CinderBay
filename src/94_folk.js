@@ -10,7 +10,7 @@ const FLK={P:{},peds:[],out:[],tk:{},on:true,k:'lion',ct:0,name:'People',x:0,z:0
 const flkBy=(k,x,z,a=0)=>()=>{ const o=herSite(k); return [...LW(o,x,(o.fz??o.hz)+z),o.yaw+a]; };
 const FLK_PL={
   yard:{n:'the tow yard in Slagside',at:()=>[...LW(POI.yard.o,-3.4,4.2),POI.yard.o.yaw+.3]},
-  bar:{n:'the door of Sunday Noodles',at:()=>{ const p=POI.noodle; return [p.x+cos(p.yaw)*2.7+sin(p.yaw)*.2,p.z-sin(p.yaw)*2.7+cos(p.yaw)*.2,p.yaw]; }},
+  bar:{n:'the door of Sunday Noodles',at:()=>{ const p=POI.noodle; return [p.x+cos(p.yaw)*1.45+sin(p.yaw)*.2,p.z-sin(p.yaw)*1.45+cos(p.yaw)*.2,p.yaw]; }},
   greens:{n:'the Old Quay Market, out in front',at:flkBy('wetmarket',5.5,3,.4)},
   hatch:{n:'the Turtle Beach Hatchery',in:'turtle',dr:flkBy('turtle',0,1)},
   sand:{n:'the beach behind the hatchery',at:()=>[640,-1168,PI*.55]},
@@ -18,7 +18,7 @@ const FLK_PL={
   bench:{n:'the clock shop on Old Quay’s main street',in:'clocks',dr:()=>[-11.2,-1040.6]},
   tower:{n:'the foot of the clock tower',at:flkBy('townhall',5,3,PI)},
   kopi:{n:'Kopi & Toast Corner, top of the main street',in:'cafe',dr:()=>[-11.2,-914.4]},
-  halt:{n:'Cloud Hill Halt',at:flkBy('hillhalt',2.6,1.5,.2)},
+  halt:{n:'Cloud Hill Halt',at:flkBy('hillhalt',3.7,1.5,.2)},
   teah:{n:'Cloud Hill Tea House, on the terrace side',at:flkBy('teahouse',4.4,3,-.4)},
   board:{n:'Hornbill Station, under the board',at:flkBy('railway',6,3,PI*.9)},
   long:{n:'the longhouse veranda',at:flkBy('longhouse',5,1.2)},
@@ -26,7 +26,7 @@ const FLK_PL={
   ruai:{n:'the longhouse, inside',in:'longhouse',dr:flkBy('longhouse',0,1)},
   craft:{n:'the Bay Craft Market in the city',at:flkBy('craftmarket',-1.6,4.2,.2)},
   step:{n:'the moving stair outside Twin Towers Mall',at:()=>{ const e=flkStair(); return [...LW(e,-2.4,-3.2),e.yaw+.35]; }},
-  ward:{n:'the island clinic',in:'clinic',dr:()=>[226,-1091]},
+  ward:{n:'the island clinic, with St. Elmo Hospital on the sign',in:'clinic',dr:()=>[226,-1091]},
   food:{n:'the Quayside Hawker Centre, out in front',at:flkBy('hawker',4,3,.2)},
   field:{n:'the edge of the rice fields',at:()=>{ const S=SCN.S.fields; return S?[S.x+31,S.z+3,-PI/2]:flkBy('ricemill',4,3)(); }},
   mill:{n:'the Golden Sheaf Rice Mill, out in front',at:flkBy('ricemill',4,3,.2)},
@@ -131,7 +131,7 @@ function flkMake(id,x,z,yaw,y,k){ const W=FLK_W[id],f=W.look(k),p=fesPerson(FLK,
 function flkOff(id,quick){ const P=FLK.P[id],p=P.p; P.p=null; if(!p||p.gone) return; const seen=inView(p.x,p.y+1,p.z,1.4)&&len2(p.x-CAM.x,p.z-CAM.z)<70; if(!seen||p.down||p.hp<=0){ p.gone=true; return; } const q=quick?null:fesFrom({x:p.x,z:p.z,y:p.y,gate:[p.x,p.z],clear:1},true); p.leaves=quick?.4:30; if(q){ p.home=null; p.path=[q]; p.wv=1.7; } else p.leaves=.4; FLK.out.push(p); }
 function flkOne(id,first){ const P=FLK.P[id]||(FLK.P[id]={p:null,wait:0}),a=flkAt(id); if(P.p&&(P.p.gone||P.p.hp<=0||!PEDS.includes(P.p))){ if(P.p.hp<=0) P.wait=GAME.t+60; P.p=null; } let w=null,d=1e9; if(a&&!a.L.in){ const q=flkSpot(a.k); d=len2(q[0]-PL.x,q[1]-PL.z); if(d<(P.p?110:78)&&!flkBusy(id)) w=a.k; }
   if(P.p&&P.k!==w) flkOff(id,flkBusy(id)); if(P.p||!w||P.wait>GAME.t||FLK.out.some(p=>p.flk===id)) return; const q=flkSpot(w); P.k=w; if(first||d>52||!inView(q[0],q[3]+1,q[1],1.6)){ P.p=flkMake(id,...q,w); return; }
-  const f=fesFrom({x:q[0],z:q[1],y:q[3],gate:[q[0],q[1]],clear:1},(P.tr=(P.tr||0)+1)>8); if(!f){ P.wait=GAME.t+.8; return; } P.tr=0; const p=P.p=flkMake(id,f[0],f[1],atan2(q[0]-f[0],q[1]-f[1]),groundAt(f[0],f[1]).y,w); p.home=q; p.path=[[q[0],q[1]]]; }
+  const f=fesFrom({x:q[0],z:q[1],y:q[3],gate:[q[0],q[1]],clear:1},(P.tr=(P.tr||0)+1)>8); if(!f){ /* no level way in, as up on a veranda: after a while they are simply out of the door */ if(P.tr>9&&d>3){ P.tr=0; P.p=flkMake(id,...q,w); } else P.wait=GAME.t+.8; return; } P.tr=0; const p=P.p=flkMake(id,f[0],f[1],atan2(q[0]-f[0],q[1]-f[1]),groundAt(f[0],f[1]).y,w); p.home=q; p.path=[[q[0],q[1]]]; }
 function flkTick(dt){ if(GAME.t<FLK.gt-.5||GAME.t-FLK.gt>5||FLK.gt===undefined){ FLK.ct=0; FLK.first=true; } FLK.gt=GAME.t; if(FLK.J&&STORY.cur!==FLK.J) flkOver(); flkStairTick(dt);
   for(let i=FLK.out.length-1;i>=0;i--){ const p=FLK.out[i]; p.leaves-=dt; if(p.leaves<.4) p.fade=max(0,p.leaves/.4-.1); if(p.gone||p.leaves<=0||p.leaves<29&&(!inView(p.x,p.y+1,p.z,1.4)||len2(p.x-CAM.x,p.z-CAM.z)>75)||!PEDS.includes(p)){ p.gone=true; FLK.out.splice(i,1); } }
   fesFolkTick(FLK,dt); flkIn(); if(INT.on){ for(const id of FLK_OUT){ const P=FLK.P[id]; if(P&&P.p){ P.p.gone=true; P.p=null; } } for(const p of FLK.out) p.gone=true; FLK.first=true; } else { FLK.ct-=dt; if(FLK.ct<=0){ FLK.ct=.4; const f=FLK.first; FLK.first=false; for(const id of FLK_OUT) flkOne(id,f); } }
@@ -174,7 +174,7 @@ APP.people={name:'People',bg:'linear-gradient(160deg,#f2a65a,#d9534f)',cur:null,
       ${met?`<div class="sec">What you know</div><div class="card pd">${K.length?`<ul>${K.map(k=>`<li>${esc(k)}</li>`).join('')}</ul>`:'<p>Nothing yet. Ask them about themselves.</p>'}</div><div class="sec">Between you</div><div class="card pd"><p>${s.n?`You helped out ${['','once','twice','three times'][s.n]}: ${FLK_FAV[id].slice(0,s.n).map(f=>esc(f.t)).join(', ')}.`:'You have not helped them with anything yet.'}</p>${s.n<3?`<p>${lv>=min(s.n+1,2)?(s.fd===floor(GAME.day)?'Enough for today. Come again tomorrow.':'They might have something to ask you.'):'Get to know them a little better first.'}</p>`:''}${keep?`<p>${esc(keep.s)}</p>`:''}</div>`:''}</div>`; },
   act(a,v){ if(a==='who'){ this.cur=v; PHONE.dirty=true; } else if(a==='msg'){ const B=flkBook(); B.on=B.on?0:1; flkSave(); PHONE.dirty=true; } else if(a==='route'||a==='cab'){ const at=flkNowRow(v)[2]; if(!at) return; const n=flkMet(v)||CON[v]?FLK_W[v].s:'somebody'; a==='route'?appPin(at[0],at[1],n):appCab(at[0],at[1],n); } else if(a==='call') PHONE.call(flkCon(v)||{id:'x',name:FLK_W[v].n,short:FLK_W[v].s,ini:FLK_W[v].ini,col:FLK_W[v].col,num:FLK_W[v].num,pitch:FLK_W[v].pitch,call:()=>flkCall(v)}); else if(a==='talk'){ if(!flkAwake(v)) PHONE.call({...CON.dov,vm:true,call:()=>['This is Fumarole FM. It is noon, so I am asleep.','Leave a message, or hum.']}); else flkTalk(v,null); } },
   badge(){ const d=floor(GAME.day); return FOLK_IDS.filter(id=>{ const r=flkS(id).pr; return r&&r.d===d; }).length; },
-  css:`#phone .people .lv{display:inline-flex;gap:4px;flex:none}#phone .people .lv i{width:9px;height:9px;border-radius:50%;border:2px solid #b0572f;box-sizing:border-box}#phone .people .lv i.on{background:#d9534f;border-color:#d9534f}
+  css:`#phone .people .rowl .tx span{white-space:normal}#phone .people .lv{display:inline-flex;gap:4px;flex:none}#phone .people .lv i{width:9px;height:9px;border-radius:50%;border:2px solid #b0572f;box-sizing:border-box}#phone .people .lv i.on{background:#d9534f;border-color:#d9534f}
 #phone .people .card{background:#fff;border-radius:16px;margin:0 12px 12px;overflow:hidden}#phone .people .card.pd{padding:14px 16px}#phone .people .card p{margin:4px 0 0;font-size:15px;line-height:1.4;color:#4a4f57}#phone .people .big{font-size:17px;line-height:1.3;display:block}
 #phone .people .two{display:flex;gap:8px;margin-top:12px}#phone .people .two .btn{flex:1;min-height:44px;margin:0}#phone .people .two .btn.ghost{background:#eceef1;color:#1c1f24}#phone .people .two.pdx{margin:0 12px 12px}
 #phone .people ul{margin:0;padding-left:20px}#phone .people li{font-size:15px;line-height:1.4;margin:5px 0;color:#2a2e35}#phone .people .hero{display:flex;gap:14px;align-items:center;padding:14px 18px 6px}#phone .people .hero .av{flex:none}#phone .people .hero b{font-size:22px;display:block;line-height:1.15}#phone .people .hero span{font-size:15px;color:#5b6068;display:block}#phone .people .hero .lv{display:inline-flex;margin-top:6px}
