@@ -1,4 +1,5 @@
-# Stitches src/*.js + src/style.css + src/shell.html into one self-contained index.html
+# Stitches src/*.js + src/style.css + src/shell.html into one self-contained index.html.
+# With Node.js on this computer it lets build.mjs do it, which leaves out comments and indents: about a tenth less to download. Without, the page works the same
 function Get-CinderHtml([string]$Root) {
   $utf8 = New-Object System.Text.UTF8Encoding($false)
   $shell = [IO.File]::ReadAllText((Join-Path $Root 'src\shell.html'), $utf8)
@@ -13,6 +14,7 @@ function Get-CinderHtml([string]$Root) {
 }
 if ($MyInvocation.InvocationName -ne '.') {
   $root = Split-Path -Parent $MyInvocation.MyCommand.Path
+  if (Get-Command node -ErrorAction SilentlyContinue) { & node (Join-Path $root 'build.mjs'); exit $LASTEXITCODE }
   $out = Join-Path $root 'index.html'
   $html = Get-CinderHtml $root
   [IO.File]::WriteAllText($out, $html, (New-Object System.Text.UTF8Encoding($false)))

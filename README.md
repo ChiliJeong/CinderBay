@@ -14,6 +14,8 @@ An open-world harbor-city game that runs in the browser. `index.html` is the who
 - Any system with Node.js: `node build.mjs`
 - Windows PowerShell: `./build.ps1`
 
+With Node.js the page is written without the source's comments and indents, which makes it about a tenth smaller to download; everything keeps its line, after a `//@@ file` marker, so an error can still be traced. `node build.mjs --full` keeps them. Without Node.js, `build.ps1` writes the full page, which plays the same.
+
 Both produce the same file.
 
 ## Dev server (Windows)

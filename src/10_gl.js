@@ -94,7 +94,7 @@ function mkMesh(mb,instCap=0){
   gl.enableVertexAttribArray(4); gl.vertexAttribIPointer(4,4,gl.UNSIGNED_BYTE,32,28);
   const ib=gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mb.ix.subarray(0,mb.ni),gl.STATIC_DRAW);
   let inst=null;
-  if(instCap){ inst=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,inst); gl.bufferData(gl.ARRAY_BUFFER,instCap*32,gl.DYNAMIC_DRAW);
+  if(instCap){ inst=gl.createBuffer(); /* where the instances are read from is set when they are drawn (instDraw, 12b_speed.js) */ gl.bindBuffer(gl.ARRAY_BUFFER,inst); gl.bufferData(gl.ARRAY_BUFFER,32,gl.DYNAMIC_DRAW);
     gl.enableVertexAttribArray(5); gl.vertexAttribPointer(5,4,gl.FLOAT,false,32,0); gl.vertexAttribDivisor(5,1);
     gl.enableVertexAttribArray(6); gl.vertexAttribPointer(6,4,gl.FLOAT,false,32,16); gl.vertexAttribDivisor(6,1); }
   gl.bindVertexArray(null);
@@ -115,16 +115,18 @@ function mkTex(w,h,ifmt,fmt,type,data=null,{lin=true,rep=false,mip=false,aniso=0
 }
 const UNITS = {uT0:0,uT1:1,uLampT:2,uNoiseT:3,uAtlas:4,uAoT:5,uSceneT:6,uDepthT:7,uWaveT:8,uBloomT:9,uInT:10};
 const SAMPLER_FIX = [];
-function prog(vs,fs,defs=''){
-  const mk=(ty,src)=>{ const s=gl.createShader(ty); gl.shaderSource(s,'#version 300 es\n'+defs+'\n'+src); gl.compileShader(s);
-    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){ const log=gl.getShaderInfoLog(s)||''; const m=/ERROR: \d+:(\d+)/.exec(log); const L=('#version 300 es\n'+defs+'\n'+src).split('\n'); const k=m?+m[1]:1;
-      console.error('SHADER '+log+'\n'+L.slice(max(0,k-4),k+3).map((t,i)=>(max(0,k-4)+i+1)+': '+t).join('\n')); throw new Error('shader: '+log.slice(0,300)); } return s; };
-  const p=gl.createProgram(); gl.attachShader(p,mk(gl.VERTEX_SHADER,vs)); gl.attachShader(p,mk(gl.FRAGMENT_SHADER,fs)); gl.linkProgram(p);
-  if(!gl.getProgramParameter(p,gl.LINK_STATUS)){ console.error('LINK',gl.getProgramInfoLog(p)); throw new Error('link: '+gl.getProgramInfoLog(p)); }
+// hands a program to the driver; it is only looked at (progDone) when all of them are there, or when it is first needed
+function prog(vs,fs,defs=''){ const src=[vs,fs].map(t=>'#version 300 es\n'+defs+'\n'+t), mk=(ty,t)=>{ const s=gl.createShader(ty); gl.shaderSource(s,t); gl.compileShader(s); return s; };
+  const p=gl.createProgram(), sh=[mk(gl.VERTEX_SHADER,src[0]),mk(gl.FRAGMENT_SHADER,src[1])]; for(const s of sh) gl.attachShader(p,s); gl.linkProgram(p); const P={p,u:null,sh,src,done:false}; PROGQ.push(P); return P; }
+function progDone(P){ if(P.done) return P; P.done=true; const p=P.p;
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS)&&!gl.isContextLost()){ P.sh.forEach((s,i)=>{ if(gl.getShaderParameter(s,gl.COMPILE_STATUS)) return; const log=gl.getShaderInfoLog(s)||'', m=/ERROR: \d+:(\d+)/.exec(log), L=P.src[i].split('\n'), k=m?+m[1]:1;
+      console.error('SHADER '+log+'\n'+L.slice(max(0,k-4),k+3).map((t,i)=>(max(0,k-4)+i+1)+': '+t).join('\n')); throw new Error('shader: '+log.slice(0,300)); });
+    console.error('LINK',gl.getProgramInfoLog(p)); throw new Error('link: '+gl.getProgramInfoLog(p)); }
+  for(const s of P.sh){ gl.detachShader(p,s); gl.deleteShader(s); } P.sh=P.src=null;
   const ub=gl.getUniformBlockIndex(p,'Frame'); if(ub!==gl.INVALID_INDEX) gl.uniformBlockBinding(p,ub,0);
-  gl.useProgram(p); const u={}, n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);
+  gl.useProgram(p); const u=P.u={}, n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);
   for(let i=0;i<n;i++){ const a=gl.getActiveUniform(p,i), nm=a.name.replace('[0]',''); const l=gl.getUniformLocation(p,a.name); if(l){ u[nm]=l; if(nm in UNITS) gl.uniform1i(l,UNITS[nm]); } }
-  return {p,u};
+  return P;
 }
 function bindTex(unit,t){ gl.activeTexture(gl.TEXTURE0+unit); gl.bindTexture(gl.TEXTURE_2D,t); }
 function fbo(color,depth){ const f=gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,f);
