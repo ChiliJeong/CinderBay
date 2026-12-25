@@ -26,7 +26,9 @@ function fesPut3(mesh,o,lx,ly,lz,yaw,pitch,roll,sx,sy,sz,rad=1){ const d=drawMes
 // a straight stick from a to b (a mesh one metre tall, standing on its foot)
 function fesRod(mesh,a,b,w=1){ const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],h=len3(dx,dy,dz)||.001,d=drawMesh(mesh,a[0],a[1],a[2],0,1,{noSh:true,rad:h+.5}); M4.trs(d.bones,a[0],a[1],a[2],atan2(dx,dz),acos(clamp(dy/h,-1,1)),0,w,h,w); return d; }
 // a flat ring of light on the ground (or a drum), for something about to land there
-const fesRing=(x,y,z,r,cr,cg,cb,a)=>{ const m=fxMesh(fesMesh('ring',q=>{ for(let i=0;i<40;i++){ const p=i/40*TAU,w=(i+1)/40*TAU; q.q([cos(p)*.9,0,sin(p)*.9],[cos(w)*.9,0,sin(w)*.9],[cos(w),0,sin(w)],[cos(p),0,sin(p)],{c:WHT},0,0,1,0); } }),1,cr,cg,cb,a); if(m) M4.trs(m.m,x,y,z,0,0,0,r,1,r); if(ACC.cb) accRing(x,y,z,r,cr,cg,cb,a); };
+// where the rings of the game you are in close: the boxes of the HUD keep off them (93_access.js)
+const fesRingAt_=(x,y,z,r)=>{ if(!FES.act||r>1.2) return; let g=FES.rg; if(!g||g.a!==FES.act) g=FES.rg={a:FES.act,L:[]}; const q=g.L.find(q=>abs(q[0]-x)+abs(q[1]-y)+abs(q[2]-z)<.12); if(q) q[3]=min(q[3],r); else { g.L.push([x,y,z,r]); if(g.L.length>5) g.L.shift(); } };
+const fesRing=(x,y,z,r,cr,cg,cb,a)=>{ fesRingAt_(x,y,z,r); const m=fxMesh(fesMesh('ring',q=>{ for(let i=0;i<40;i++){ const p=i/40*TAU,w=(i+1)/40*TAU; q.q([cos(p)*.9,0,sin(p)*.9],[cos(w)*.9,0,sin(w)*.9],[cos(w),0,sin(w)],[cos(p),0,sin(p)],{c:WHT},0,0,1,0); } }),1,cr,cg,cb,a); if(m) M4.trs(m.m,x,y,z,0,0,0,r,1,r); if(ACC.cb) accRing(x,y,z,r,cr,cg,cb,a); };
 const fesHours=(h,L)=>L.some(([a,b])=>a<b?h>=a&&h<b:h>=a||h<b);
 // sound at a place, through the game's own mixer; nothing keeps playing, every note ends by itself
 const fesSnd=(x,y,z,ref,f)=>{ if(!AUD.on) return; const q=AUD.at(x,y,z,ref); if(q.g<.008) return; f(AUD.out(q.g,q.p)); };
@@ -52,6 +54,8 @@ function fesTudung(c){ return fesMesh('tud'+c,m=>{ const o={c:hex(c)},ring=(y,rx
 const fesHat={
   songkok:()=>fesMesh('songkok',m=>{ m.cyl(0,.175,-.004,.122,.112,.115,14,{c:hex(0x17171b)}); }),
   turban:c=>fesMesh('turban'+c,m=>{ const o={c:hex(c)}; for(let i=0;i<4;i++) m.cyl(0,.155+i*.034,-.006+i*.004,.133-i*.008+(i===1?.008:0),.137-i*.016,.036,12,o); m.blob(0,.29,-.01,.075,.03,.08,o,3,0,0,1); }),
+  // a Sikh boy's: one cloth drawn close over the hair, tied over the knot on top
+  patka:c=>fesMesh('patka'+c,m=>{ const o={c:hex(c)}; loft(m,[[.158,.126,.134,-.006],[.172,.134,.142,-.006],[.21,.133,.14,-.007],[.25,.118,.124,-.007],[.278,.088,.092,-.005],[.293,.05,.052,.004],[.3,.012,.012,.01]],16,o); loft(m,[[.283,.036,.036,.018],[.305,.044,.044,.02],[.325,.036,.036,.02],[.338,.012,.012,.02]],12,o); }),
   farmer:()=>fesMesh('farmer',m=>{ const o={c:hex(0xd9bd80)}; m.cyl(0,.18,0,.3,.02,.17,14,o); m.cyl(0,.178,0,.05,.3,.004,14,{c:hex(0xa98c55)}); }),
   band:c=>fesMesh('band'+c,m=>m.cyl(0,.17,0,.122,.122,.035,12,{c:hex(c)},false)),
   // the big round smiling mask that teases the lion
