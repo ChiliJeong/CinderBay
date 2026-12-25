@@ -57,7 +57,7 @@ CHP.tick=dt=>{ if(STORY.done!==CHP.d){ CHP.d=STORY.done; CHP.ck={}; CHP.told=14;
   if((CHP.t-=dt)<0){ CHP.t=.25; for(const k in CHP.WHO){ const w=CHP.WHO[k],C_=STORY.cur,d=len2(w.at[0]-PL.x,w.at[1]-PL.z); let p=CHP.G[k]; if(p&&(p.gone||!PEDS.includes(p))){ delete CHP.G[k]; p=null; }
       const want=d<95&&(C_?!!p&&C_.m.at===k&&!C_.gave:STORY.open(k).length>0);
       if(p&&!want){ if(d>45||!inView(p.x,p.y+1,p.z,1)) p.gone=true; else { p.fixed=false; p.amb=true; p.resume(); } delete CHP.G[k]; if(typeof flkTake==='function') flkTake(w.id,false); }
-      else if(!p&&want&&d<80){ if(typeof flkTake==='function') flkTake(w.id,true); const s=chpSpot(k),q=CHP.G[k]=new Ped(s.x+.9,s.z+.5,chpLook(k),{fixed:true,noCash:true,hp:200,y:s.y}); q.yaw=chpYaw(q,PL.x,PL.z); }
+      else if(!p&&want&&d<80){ if(typeof flkTake==='function') flkTake(w.id,true); const s=chpSpot(k); for(const o of PEDS) if(o.look===chpLook(k)) o.gone=true; /* nobody stands on the island twice */ const q=CHP.G[k]=new Ped(s.x+.9,s.z+.5,chpLook(k),{fixed:true,noCash:true,hp:200,y:s.y}); q.yaw=chpYaw(q,PL.x,PL.z); }
       else if(p&&d<14&&!p.down) p.yaw=dampA(p.yaw,chpYaw(p,PL.x,PL.z),4,.25); } 
     if(!NET.mp&&!STORY.cur&&!LAW.heat&&(CHP.told-=.25)<0){ CHP.told=6; for(const m of MISSIONS) if(m.word&&!PHONE.told[m.id]&&!STORY.done[m.id]&&STORY.open(m.at).includes(m)){ PHONE.told[m.id]=1; const c=CON[m.word[0]]; PHONE.note(c,m.word[1],'thread'); break; } } }
   if(CHP.on()) chpLightTick(dt); };
