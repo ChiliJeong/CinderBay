@@ -52,7 +52,7 @@ Object.assign(PEDLOOK,{
   plc_carver:()=>makeLook({skin:0xe6b58a,top:0xd9d2c0,bot:0x4a4136,hair:0x8d8d8a,acc:0x7a4a2a,shoe:0x5a3d28,wear:['trouser','waist','hairS']}),
   plc_rebab:()=>makeLook({skin:0xb27a4e,top:0x7a2f55,bot:0x5a2340,hair:0xb9b9b5,shoe:0x3a2a20,wear:['trouser','sleeve','bun'],s:.95}),
   plc_piper:()=>makeLook({skin:0x8a5a3a,top:0x5a4a8a,bot:0x2a2438,hair:0x1d1614,wear:['trouser','sleeve','hairS']}),
-  plc_keeper:()=>makeLook({skin:0x5f3c28,top:0xe9e2cf,bot:0x5a4a3a,hair:0x1d1614,shoe:0x1b1817,wear:['trouser','sleeve','hairS','vest'],acc:0x4a2f55}),
+  plc_keeper:()=>makeLook({skin:0x5f3c28,top:0xe9e2cf,bot:0x5a4a3a,hair:0x1d1614,shoe:0x1b1817,wear:['trouser','sleeve','hairS','waist'],acc:0x4a2f55}),
   plc_smith:()=>makeLook({skin:0x8a5a3a,top:0x4a4136,bot:0x2e2a26,hair:0xb9b9b5,acc:0x6a3f22,shoe:0x3a2a20,wear:['trouser','waist','hairS']}),
   plc_silver:()=>makeLook({skin:0xd9a06f,top:0x2f5f8a,bot:0x2f5f8a,hair:0xcfd8e2,shoe:0x3a2a20,wear:['skirt','trouser','sleeve','hairL']}),
   plc_striker:()=>makeLook({skin:0x5f3c28,top:0xa8402c,bot:0x3a3f4a,hair:0x1d1614,acc:0x6a3f22,shoe:0x2a2420,wear:['trouser','waist','hairS']}),
