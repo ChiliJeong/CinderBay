@@ -43,7 +43,7 @@ const EXP_T={
   strawberry:['of','A cool hill farm with rows of strawberries under cover.',['Pick strawberries','Make jam','Have a strawberry shake']],
   hillhalt:['u','The little station at the top of the hill line, with orchids.',['Take the train back down','Drive the model railcar','Mist the orchids']],
   longhouse:['c','One long house, many families, one long shared porch called the ruai.',['Learn a tune on the sape, a long wooden lute','Try the blowpipe','Dance between the bamboo poles','Tie a pua kumbu, the woven cloth']],
-  cavetemple:['co','A Hindu temple in a cave, up a hundred painted steps. Mind the monkeys.',['Climb the steps with Muthu','See the light fall in from the roof of the cave']],
+  cavetemple:['co','A Hindu temple in a cave, up a hundred painted steps. Mind the monkeys.',['Climb the steps with Raghu','See the light fall in from the roof of the cave']],
   orangasli:['c','The Orang Asli are the first people of the forest. Here they show their crafts.',['Weave with pandan leaf','Play the bamboo stamping tubes','Learn five plants']],
   ranger:['oc','The rangers look after the forest. They can always use another pair of eyes.',['Count the hornbills','Sort the camera pictures','Pot up a sapling']],
   keropok:['fs','Fish crackers, made the slow way. You can smell it from the road.',['Make a whole batch of crackers','Try a hot lekor, a fish sausage, from the pot']],
