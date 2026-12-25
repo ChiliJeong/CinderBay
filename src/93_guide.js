@@ -99,7 +99,7 @@ function guiDraw(){ const G=GUI,k=G.cur,D=GUI_DO[k||G.was]; if(!G.on||!D) return
 
 // ---- once a step while playing
 function guiTick(dt){ const G=GUI; if(!G.ok) guiBoot(); if(INP.touch) G.dev='touch'; else if(INP.pad&&(INP.lx||INP.ly||INP.gas>.2||INP.brk>.2)) G.dev='pad'; else if(!INP.pad||Object.values(INP.k).some(Boolean)) G.dev='key';
-  if(guiLive()) guiWatch(dt); if((G.t-=dt)>0) return; G.t=.25; const busy=guiBusy(); guiHints(.25); if(G.end>0) G.end-=.25; const B=G.B;
+  if(guiLive()) guiWatch(dt); if((G.t-=dt)>0){ if(G.on&&(UI.tipT>0||LAW.heat)) guiShow(false); return; } G.t=.25; const busy=guiBusy(); guiHints(.25); if(G.end>0) G.end-=.25; const B=G.B;
   if(!guiLive()){ guiShow(false); guiMark(null); return; }
   if(B.s==='away'){ guiShow(false); guiMark(null); if(!busy) guiEnd(); return; }
   if(busy){ guiShow(false); guiMark(null); if(G.was) G.wasT=min(G.wasT,1.4); return; } G.free+=.25; if(G.free<5.5) return;
