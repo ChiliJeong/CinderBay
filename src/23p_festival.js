@@ -53,7 +53,7 @@ const fesHat={
   songkok:()=>fesMesh('songkok',m=>{ m.cyl(0,.175,-.004,.122,.112,.115,14,{c:hex(0x17171b)}); }),
   turban:c=>fesMesh('turban'+c,m=>{ const o={c:hex(c)}; for(let i=0;i<4;i++) m.cyl(0,.155+i*.034,-.006+i*.004,.133-i*.008+(i===1?.008:0),.137-i*.016,.036,12,o); m.blob(0,.29,-.01,.075,.03,.08,o,3,0,0,1); }),
   // a Sikh boy's: one cloth drawn close over the hair, tied over the knot on top
-  patka:c=>fesMesh('patka'+c,m=>{ const o={c:hex(c)}; m.blob(0,.185,-.008,.122,.112,.13,o,2,0,0,1); m.cyl(0,.15,-.006,.128,.126,.03,14,o); m.blob(0,.302,.022,.042,.036,.042,o,3,0,0,1); m.cyl(0,.282,.02,.036,.034,.012,10,o); }),
+  patka:c=>fesMesh('patka'+c,m=>{ const o={c:hex(c)}; loft(m,[[.158,.126,.134,-.006],[.172,.134,.142,-.006],[.21,.133,.14,-.007],[.25,.118,.124,-.007],[.278,.088,.092,-.005],[.293,.05,.052,.004],[.3,.012,.012,.01]],16,o); loft(m,[[.283,.036,.036,.018],[.305,.044,.044,.02],[.325,.036,.036,.02],[.338,.012,.012,.02]],12,o); }),
   farmer:()=>fesMesh('farmer',m=>{ const o={c:hex(0xd9bd80)}; m.cyl(0,.18,0,.3,.02,.17,14,o); m.cyl(0,.178,0,.05,.3,.004,14,{c:hex(0xa98c55)}); }),
   band:c=>fesMesh('band'+c,m=>m.cyl(0,.17,0,.122,.122,.035,12,{c:hex(c)},false)),
   // the big round smiling mask that teases the lion
