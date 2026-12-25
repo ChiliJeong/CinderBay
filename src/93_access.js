@@ -82,10 +82,11 @@ function accLay(dt){ const on=ACC.ts>0||INP.touch; if(!on){ if(ACC.laid) accFree
   // the best spot for a box w by h: [cost, x, y]. Anything over 4000 covers something
   const spot=(L,id,w,h)=>{ const nx=L.nx===null?(W-w)/2:L.r?W-G-w:L.nx,ny=L.ny===null?H-L.nb-h:L.ny,X=[nx,G,W-w-G,(W-w)/2],Y=[ny,G,H-h-G]; let best=[1e18,clamp(nx,4,max(4,W-w-4)),clamp(ny,4,max(4,H-h-4))]; if(L.x!==undefined){ X.push(L.x); Y.push(L.y); } for(const o of O){ X.push(o[2]+8,o[0]-w-8); Y.push(o[3]+6,o[1]-h-6); }
     for(const x of X){ if(x<4||x+w>W-4) continue; for(const y of Y){ if(y<4||y+h>H-4) continue; let c=abs(x-nx)+abs(y-ny)*1.3; if(x===L.x&&y===L.y) c-=30; for(const o of O){ if(c>=best[0]) break; const a=min(x+w,o[2])-max(x,o[0]),b=min(y+h,o[3])-max(y,o[1]); if(a>1&&b>1) c+=(4000+a*b*4)*o[4]; } if(c<best[0]) best=[c,x,y]; } } return best; };
-  for(const id of ACC_BOX){ if(!live[id]) continue; const e=el(id),L=lay[id],s=e.style,wp=id==='low'?'width':'maxWidth'; if(!L) continue; s.width=s.maxWidth=s.fontSize=''; e.classList.remove('one'); let w=e.offsetWidth,h=e.offsetHeight; if(!w||!h) continue; let B=[...spot(L,id,w,h),w,h,'',false,'']; const w0=w;
-    if(B[0]>=4000&&id!=='flags') for(const [one,f] of id==='feed'?[[false,''],[true,'']]:id==='job'||id==='low'?[[false,''],[false,'.8em']]:[[false,'']]){ e.classList.toggle('one',one); s.fontSize=f; for(const v of [w0*.82,w0*.66,w0*.52,W-2*G]){ if(v<140) continue; const q=round(v)+'px'; s[wp]=q; w=e.offsetWidth; h=e.offsetHeight; const c=spot(L,id,w,h); c[0]+=f?300:60; if(c[0]<B[0]) B=[...c,w,h,q,one,f]; if(B[0]<4000) break; } if(B[0]<4000) break; }
-    const [c,x,y]=B; w=B[3]; h=B[4]; s[wp]=B[5]; s.fontSize=B[7]; e.classList.toggle('one',B[6]); L.x=x; L.y=y; L.one=B[6]; L.hid=c>=4000&&ACC_SOFT.has(id); s.visibility=L.hid?'hidden':''; if(L.hid) continue; O.push([x,y,x+w,y+h,1]);
-    if(id==='low'){ s.left=x+w/2+'px'; s.bottom=H-y-h+'px'; } else if(id==='flags'){ s.left=x+w/2+'px'; s.top=y+'px'; } else if(id==='feed'&&x+w/2>W/2){ s.left='auto'; s.right=W-x-w+'px'; s.top=y+'px'; } else { s.left=x+'px'; s.right='auto'; s.bottom='auto'; s.top=y+'px'; } } }
+  const O0=O.length; for(let k_=0;k_<3;k_++){ let bad=false; O.length=O0; for(const id of ACC_BOX){ if(!live[id]) continue; const e=el(id),L=lay[id],s=e.style,wp=id==='low'?'width':'maxWidth'; if(!L) continue; const f0=k_&&(id==='flags'||id==='low'||id==='job')?ACC.ts>1&&k_>1?'.69em':'.8em':''; s.width=s.maxWidth=''; s.fontSize=f0; e.classList.remove('one'); let w=e.offsetWidth,h=e.offsetHeight; if(!w||!h) continue; let B=[...spot(L,id,w,h),w,h,'',false,f0]; const w0=w;
+    if(B[0]>=4000&&id!=='flags') for(const [one,f] of id==='feed'?[[false,''],[true,'']]:id==='job'||id==='low'?[[false,f0],[false,f0||'.8em']]:[[false,'']]){ e.classList.toggle('one',one); s.fontSize=f; for(const v of [w0*.82,w0*.66,w0*.52,W-2*G]){ if(v<140) continue; const q=round(v)+'px'; s[wp]=q; w=e.offsetWidth; h=e.offsetHeight; const c=spot(L,id,w,h); c[0]+=f?300:60; if(c[0]<B[0]) B=[...c,w,h,q,one,f]; if(B[0]<4000) break; } if(B[0]<4000) break; }
+    const [c,x,y]=B; if(c>=4000&&!ACC_SOFT.has(id)) bad=true; w=B[3]; h=B[4]; s[wp]=B[5]; s.fontSize=B[7]; e.classList.toggle('one',B[6]); L.x=x; L.y=y; L.one=B[6]; L.hid=c>=4000&&ACC_SOFT.has(id); s.visibility=L.hid?'hidden':''; if(L.hid) continue; O.push([x,y,x+w,y+h,1]);
+    if(id==='low'){ s.left=x+w/2+'px'; s.bottom=H-y-h+'px'; } else if(id==='flags'){ s.left=x+w/2+'px'; s.top=y+'px'; } else if(id==='feed'&&x+w/2>W/2){ s.left='auto'; s.right=W-x-w+'px'; s.top=y+'px'; } else { s.left=x+'px'; s.right='auto'; s.bottom='auto'; s.top=y+'px'; } }
+    if(!bad) break; for(const id of ACC_SOFT) if(live[id]){ live[id]=false; lay[id].hid=true; el(id).style.visibility='hidden'; } } }
 { const lines=PHONE.lines; PHONE.lines=function(on){ for(const p of ['left','right','top','bottom']) UI.$feed.style[p]=''; UI.$feed.style.maxWidth=UI.$feed.style.visibility=''; UI.$feed.classList.remove('one'); ACC.lay.feed&&(ACC.lay.feed.hid=ACC.lay.feed.one=false); ACC.sig=''; lines.call(this,on); };
   // the phone with bigger words is a bigger phone: its whole screen grows, and it gets wider where the window has room, so that every app keeps the width it was drawn for. On a narrow window it takes the whole screen
   PHONE.fit=function(){ const W=innerWidth,H=innerHeight,k=min(1.15,(H-28)/744,W*(W<=430?.97:.92)/364),T=ACC.k; let full=k<.62,z=1,w=360; if(T>1){ if(W<560) full=true; if(full) z=min(T,max(1,W/288),max(1.15,H/300)); else { w=min(22+338*T,W*.92/k); z=min(T,(w-22)/300); } }
@@ -155,7 +156,7 @@ const ACC_CSS=`
 #panel .fld input:focus{outline:3px solid #b8860b}
 
 .tx{--u:calc(clamp(15px,.62vw + .72vh,21px)*var(--ts))}
-.tx,.tx body{font-size:calc(17px*var(--ts))}
+html.tx,html.tx body{font-size:calc(17px*var(--ts))}
 .tx h1{font-size:clamp(72px,15vmin,196px)}
 .tx #big b{font-size:clamp(52px,9.2vw,126px)}
 .tx #tmenu .row .t{font-size:1.4rem}
@@ -172,7 +173,7 @@ const ACC_CSS=`
 .tx #tune{display:none}
 .touch #gain{position:absolute;top:100%;right:58px}
 #feed.one .toast:not(:last-child){display:none}
-.tx #phone .rowl .tx span,.tx #phone .plc .tx b{white-space:normal}.tx #phone .rowl .tx span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.tx #phone.short .call{padding-top:44px;padding-bottom:52px}.tx #phone.nar .home{padding-left:14px;padding-right:14px}.tx #phone.nar .pages .grid{grid-template-columns:repeat(3,1fr)}.tx #phone.nar .dock{padding:12px 4px}.tx #phone.nar .dock .grid{gap:0;grid-template-columns:repeat(4,minmax(0,1fr))}.tx #phone.nar .dock .app i{width:48px;height:48px}.tx #phone.nar .dock .app{letter-spacing:-.02em}
+.tx #phone .rowl .tx span,.tx #phone .plc .tx b{white-space:normal}.tx #phone .rowl .tx span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.tx #phone.short .call{padding-top:44px;padding-bottom:52px}.tx #phone.nar .pad{grid-template-columns:repeat(3,64px);gap:10px 20px}.tx #phone.nar .pad button{width:64px;height:64px;font-size:28px}.tx #phone.nar .num{height:46px}.tx #phone.short.wide .pad{grid-template-columns:repeat(6,50px);gap:8px 10px}.tx #phone.short.wide .pad button{width:50px;height:50px;font-size:23px;line-height:.9}.tx #phone.short.wide .num{height:34px;font-size:24px}.tx #phone.short.wide .top:has(~.scroll .pad){display:none}.tx #phone.short.wide .fmap{min-height:60px}.tx #phone.short.wide .fmap .back{top:36px}.tx #phone.short.wide .card{gap:7px;padding:10px 16px 4px;margin-top:-18px}.tx #phone.short.wide .opt{padding:6px 12px}.tx #phone.nar .dock .app{font-size:12px}#phone .explore .inp input,#phone .friends .fldb input{height:44px}#phone .explore .chips button,#phone .gigs .chips button{min-height:44px}.tx #phone.nar .home{padding-left:14px;padding-right:14px}.tx #phone.nar .pages .grid{grid-template-columns:repeat(3,1fr)}.tx #phone.nar .dock{padding:12px 4px}.tx #phone.nar .dock .grid{gap:0;grid-template-columns:repeat(4,minmax(0,1fr))}.tx #phone.nar .dock .app i{width:48px;height:48px}.tx #phone.nar .dock .app{letter-spacing:-.02em}
 .tx #asks,.touch #asks{min-height:0}.tx #asks button{max-width:100%}.tx #phone .weather .two{grid-template-columns:repeat(2,minmax(0,1fr))}.tx #phone.nar .weather .two .box{column-gap:6px;padding:12px 10px}
 .tx .fld input.code{font-size:1.5rem}
 .tx #phone .scr{zoom:var(--pz,1)}
@@ -188,7 +189,7 @@ const ACC_CSS=`
 .cbx .up .cloth{stroke-width:2.6}.cbx .cloth{stroke-dasharray:3 2.4}.cbx .up .cloth{stroke-dasharray:none}
 .cb1{--ember:#a8631a;--hot:#ffb04a;--sulfur:#ffe14a;--lagoon:#1f62b8}.cb1 #vhp .fill{background-color:#ff9a1f}.cb1 #varm .fill{background-color:#4da3ff}.cb1 .up .cloth{fill:#ff9a1f}.cb1 #big.lagoon b{color:#8cc4ff}
 .cb2{--ember:#b83a00;--hot:#ff8a6a;--sulfur:#ffb8f2;--lagoon:#0b747d}.cb2 #vhp .fill{background-color:#ff5038}.cb2 #varm .fill{background-color:#2fd4d0}
-.cbx .bd.ember{background:var(--ember)}.cb1 .bd.sulfur{background:#ffd000}.cb2 .bd.sulfur{background:#ff8cf0}.cbx .bd.lagoon{border-radius:4px}
+.cbx .bd.ember{background:var(--ember)}.cb1 .bd.sulfur{background:#ffd000}.cb2 .bd.sulfur{background:#ff8cf0}
 .cbx .tag b::before{margin-right:.35em;color:var(--c)}.cbx .tag[data-s="0"] b::before{content:"●"}.cbx .tag[data-s="1"] b::before{content:"■"}.cbx .tag[data-s="2"] b::before{content:"◆"}.cbx .tag[data-s="3"] b::before{content:"⬢"}
 .cbx #hitm.kill{width:34px;height:34px;margin:-17px}
 
