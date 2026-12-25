@@ -172,7 +172,7 @@ VEN.towyard={name:'Tolliver Towing',door:'Tolliver Towing',ex:.85,
     // a car up on the lift under the hoist, another on axle stands in the bay with Mags underneath it
     const lift=c.tryPut('carlift',0,z0+3.4,0); if(lift){ c.put('carbody',0,z0+3.4,0,{y:1.75,col:c.pick([0x8a3f4a,0x2f6a73,0xd19a2c,0x3f5d7a])}); c.put('hoist',0,z0+3.4,0,{y:c.H-.05,nocol:true}); }
     const car=first([[-7.6,2.7],[-7.4,3.3],[-7.7,2.1],[-7.2,1.6]],([x,z])=>c.tryPut('carbody',x,z,PI/2,{col:0x5d7a4a,y0:.3}));
-    const job={role:'Mags Tolliver',dress:'mechanic',menu:shopMenu('yardDoor'),label:'Talk to Mags'};
+    const job={role:'Mags Tolliver',look:()=>FLK_W.mags.look().look,menu:shopMenu('yardDoor'),label:'Talk to Mags'};
     let mags=car&&c.canStand(car.x+.4,car.z+1.3)?c.npc({...job,x:car.x+.4,z:car.z+1.3,yaw:0,pose:'lie',h:.12}):null;
     if(!mags){ const p=VL.spot(c,bay)||VL.spot(c,shop); if(p) mags=c.npc({...job,x:p[0],z:p[1],yaw:0,pose:'work'}); }
     if(car) VL.lookAt(c,car,'Look at the car',['An impounded Corvo with a parking ticket on every window, including one on the inside.','The bonnet is up. Inside, somebody has written “WHY” in the grime.']);
