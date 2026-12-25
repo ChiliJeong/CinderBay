@@ -669,7 +669,7 @@ INT.enter=d=>{ if(INT.fade||!canEnter(d)) return; GAME.hold=true; INT.fade={t:0,
 INT.exit=(d,then)=>{ if(INT.fade) return; d=d||INT.door; d=d.home||d; GAME.hold=true; INT.fade={t:0,then,go(){ dropInt(); const o=d.b,[x,z]=LW(o,d.lx,(o.fz??o.hz)+1.45); PL.x=x; PL.z=z; PL.y=groundAt(x,z,o.yg+1.5).y; PL.vx=PL.vz=PL.vy=0; PL.yaw=o.yaw; CAMR.yaw=o.yaw; CAMR.pitch=.12; CAMR.snap=true; INT.k=0; }}; };
 INT.goFloor=(f,via)=>{ if(INT.fade||!INT.on) return; const d=INT.door; GAME.hold=true; INT.fade={t:0,go(){ dropInt(); mkInt(d,f,via); const c=INT.ctx,u=c.uses.find(q=>q.tag===via),[vx,vz,vy]=u?c.view(u.x,u.z+.15,0):c.view(c.core?c.core.x-.9:c.cx,c.core?c.core.z+1.6:c.cz,0); placeIn(c,vx,vz,vy); }}; };
 function placeIn(c,lx,lz,yaw){ const o=c.o,[x,z]=LW(o,lx,lz); PL.x=x; PL.z=z; PL.y=c.F.y; PL.vx=PL.vy=PL.vz=0; PL.air=false; PL.swim=false; PL.climb=null; PL.yaw=o.yaw+yaw; CAMR.yaw=PL.yaw; CAMR.pitch=.08; CAMR.snap=true; CAMR.dist=1.5; UI.prompt(null); UI.hint(null); }
-INT.leave=()=>{ dropInt(); INT.fade=null; INT.k=0; };      // dropped without moving anyone (PL.place does the moving)
+INT.leave=()=>{ dropInt(); if(INT.fade){ GAME.hold=false; GFX.fade=1; } INT.fade=null; INT.k=0; };      // dropped without moving anyone (PL.place does the moving)
 INT.reset=()=>{ dropInt(); INT.fade=null; INT.k=0; GFX.fade=1; };
 INT.update=dt=>{ const F=INT.fade; if(F){ F.t+=dt; if(F.t<.32) GFX.fade=1-F.t/.32; else if(!F.done){ F.done=true; GFX.fade=0; try{ F.go(); }catch(e){ console.error(e); dropInt(); } sfx.door(); } else { GFX.fade=min(1,(F.t-.42)/.32); if(F.t>.74){ GFX.fade=1; INT.fade=null; GAME.hold=false; if(F.then) F.then(); } } }
   if(!INT.on) return; INT.t+=dt;
