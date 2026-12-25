@@ -34,7 +34,8 @@ function copEnd(C){ COP.over.push(C.id); if(COP.over.length>12) COP.over.shift()
 function copCall(C,w){ copPost({t:'x',id:C.id}); copEnd(C); if(w) UI.toast(w); }
 // you step out: of the ready screen, or of a job that is running. C.yes: you have said yes yourself, and haven't stepped out since. Without it nobody can put you into a job
 function copOut(C){ C.yes=false; if(!copIn(C)) return; copPost({t:'out',id:C.id}); const L=copLead(C); C.cr=C.cr.filter(s=>s!==NET.me); if(!C.cr.length){ copCall(C); return; } if(L) copNext(C); COP.re=true; }
-const copNext=C=>{ C.lead=C.cr.filter(s=>s!==C.lead&&NET.M[s]&&!NET.M[s].away).sort()[0]??C.cr[0]; C.heard=nNow(); };
+/* you count as well: everybody has to come to the same answer, and nobody finds themselves in NET.M */
+const copNext=C=>{ C.lead=C.cr.filter(s=>s!==C.lead&&(s===NET.me||NET.M[s]&&!NET.M[s].away)).sort()[0]??C.cr[0]; C.heard=nNow(); };
 function copReady(C,on){ const w=on?copWhy():null; if(w){ sfx.dry(); UI.toast(w); return; } if(copLead(C)){ C.rd[NET.me]=on; C.dirty=true; } else { C.rd[NET.me]=on; copPost({t:'rd',id:C.id,b:on?1:0},C.lead); } COP.re=true; }
 function copWant(C,s,r){ const P=C.job.parts(C.cr.length); if(!P.includes(r)||C.st) return; const o=copWho(C,r),was=C.ro[s]; if(o!==undefined&&o!==s){ if(C.rd[o]) return; C.ro[o]=was; } C.ro[s]=r; C.dirty=true; COP.re=true; }
 function copJoin(C){ const w=copWhy(); if(w){ sfx.dry(); UI.toast(w); return; } COP.inv=null; C.yes=true; C.tried=false; copPost({t:'in',id:C.id},C.lead); COP.join=nNow(); UI.toast(C.st?'Stepping in…':'You are in'); }
@@ -114,7 +115,7 @@ function copPin(s,x,y,z,yaw,r=14){ const M=NET.M[s]; if(!M||M.away||M.car||len2(
 function copStick(){ if(PL.dead||GAME.hold||PHONE.on||UI.modal) return [0,0]; let x=(K('KeyD')||K('ArrowRight')?1:0)-(K('KeyA')||K('ArrowLeft')?1:0)+INP.lx,y=(K('KeyW')||K('ArrowUp')?1:0)-(K('KeyS')||K('ArrowDown')?1:0)+INP.ly; const l=len2(x,y); if(l>1){ x/=l; y/=l; } if(l<.12) return [0,0]; const s=sin(CAMR.yaw),c=cos(CAMR.yaw); return [s*y-c*x,c*y+s*x]; }
 const copSide=()=>GAME.hold||PHONE.on||UI.modal?0:clamp((K('KeyD')||K('ArrowRight')?1:0)-(K('KeyA')||K('ArrowLeft')?1:0)+INP.lx,-1,1);
 // something that takes a moment, done on the spot: a bar, a pose, and then f
-function copDo(text,secs,pose,f){ if(COP.work) return; COP.work={text,t:0,s:secs,f,x:PL.x,z:PL.z,y:PL.y,yaw:PL.yaw,pose}; }
+function copDo(text,secs,pose,f,to){ if(COP.work) return; COP.work={text,t:0,s:secs,f,x:PL.x,z:PL.z,y:PL.y,yaw:to?atan2(to[0]-PL.x,to[1]-PL.z):PL.yaw,pose}; }
 function copWork(J){ const w=COP.work; if(!w) return; if(PL.down||PL.dead||PL.car){ COP.work=null; UI.bar(null); copStand(); return; } copSit(w.x,w.y,w.z,w.yaw,w.pose); w.t+=J.dt; UI.bar(sat(w.t/w.s),w.text); COP.act=null; if(w.t>=w.s){ COP.work=null; UI.bar(null); copStand(); w.f(); } }
 // a beat everybody shares: the clock of the room. Gives back how far you were from it, in seconds, when you press
 const copHit=()=>{ if(GAME.hold||PHONE.on||UI.modal||PL.dead) return false; if(HIT('KeyE')|HIT('Space')||INP.tUse||INP.tap){ INP.tUse=INP.tap=false; return true; } return false; };

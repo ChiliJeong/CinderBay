@@ -398,7 +398,7 @@ const PHONE={on:false,app:'home',dirty:true,held:false,calm:0,th:{},told:{},cloc
       case 'thread': sfx.click(); this.cur=this.th[v]; this.go('thread'); break;
       case 'say': this.send(v); break;
       case 'send': { const i=this.$v.querySelector('input[data-k=msg]'); this.send(i&&i.value); break; }
-      case 'call': sfx.click(); this.call(CON[v]); break;
+      case 'call': sfx.click(); this.call(CON[v]||CONTACTS.find(c=>c.id===v)); break;
       case 'hang': this.hang(); break;
       case 'tab': sfx.click(); this.sub=v; this.render(); break;
       case 'key': { psfx.key(v==='*'?10:v==='#'?11:+v); this.dial=((this.dial||'')+v).slice(0,12); const n=this.$v.querySelector('.num'); if(n) n.textContent=this.dial; break; }

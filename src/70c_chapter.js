@@ -46,7 +46,8 @@ function* chpHour(J,h,a,b,sky,f){ const t=GAME.hour,ok=a<b?t>=a&&t<b:t>=a||t<b; 
 // stand by something and do it: on foot, close by, for so many seconds. Walking away starts it again
 function* chpDo(J,x,z,label,busy,secs,o={}){ const r=o.r||2.4,y=o.y??groundAt(x,z,o.yr||60).y,k=o.quiet?null:J.mark(x,z,{r:1.2,y,c:o.c||'ember',route:o.route!==false}); if(o.text) J.obj(o.text); let go=false,q=0; while(q<secs){ const near=!PL.car&&!PL.swim&&!PL.air&&len2(PL.x-x,PL.z-z)<r&&abs(PL.y-y)<2.2; if(!near){ go=false; q=0; J.use=null; UI.bar(null); } else if(!go) J.use={label,act(){ go=true; }}; else { J.use=null; PL.vx=PL.vz=0; q+=J.dt; UI.bar(min(1,q/secs),busy); if(o.each) o.each(q); } if(o.tick) o.tick(); yield; } J.use=null; UI.bar(null); if(k) J.off(k); sfx.pickup(); }
 // a kerb near a point, facing along the road: toward (tx,tz) if given
-function chpBay(x,z,tx,tz){ const e=nearestEdge(x,z,q=>q.kind>0&&!q.br),s=clamp(nearestEdge.s,e.sa+4,e.sb-4),d=tx===undefined||(tx-x)*e.dx+(tz-z)*e.dz>0?1:-1,p=edgePt(e,s,(e.hw-1.35)*d); return {x:p[0],z:p[1],yaw:e.yaw+(d<0?PI:0)}; }
+/* lane: a narrow lane will do as well, where that is the only one that goes to the door */
+function chpBay(x,z,tx,tz,lane){ const e=nearestEdge(x,z,q=>(lane||q.kind>0)&&!q.br),s=clamp(nearestEdge.s,e.sa+4,e.sb-4),d=tx===undefined||(tx-x)*e.dx+(tz-z)*e.dz>0?1:-1,p=edgePt(e,s,(e.hw-1.35)*d); return {x:p[0],z:p[1],yaw:e.yaw+(d<0?PI:0)}; }
 // where a line of points is after s metres: [x, z, dx, dz, the number of the piece]
 function chpAlong(P,s){ for(let i=1;i<P.length;i++){ const a=P[i-1],b=P[i],l=len2(b[0]-a[0],b[1]-a[1])||.01; if(s<=l||i===P.length-1){ const k=min(1,s/l); return [lerp(a[0],b[0],k),lerp(a[1],b[1],k),(b[0]-a[0])/l,(b[1]-a[1])/l,i]; } s-=l; } }
 const chpLen=P=>{ let s=0; for(let i=1;i<P.length;i++) s+=len2(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]); return s; };
@@ -82,7 +83,7 @@ CHP.isle=()=>MISSIONS.find(m=>m.word&&!STORY.done[m.id]&&STORY.open(m.at).includ
 CHP.wire=()=>{ if(CHP.wired) return; CHP.wired=true; const T={mags:m=>`Nothing in the yard. ${CHP.WHO[m.at].name} on Hornbill Island is asking for a driver. Pin’s on your map.`,sunday:m=>`Not here. But ${CHP.WHO[m.at].name}, on the island, needs somebody quick. I put the pin.`,dov:m=>`…nothing on the roof. On the island, though: ${CHP.WHO[m.at].name}. Pinned.`}; for(const id in T){ const c=CON[id],f=c.re.job[0]; c.re.job[0]=()=>{ const m=!STORY.open(c.job).length&&!STORY.cur&&CHP.isle(); if(!m) return f(); const p=chpSpot(m.at); MAP.set(p.x,p.z); return T[id](m); }; } };
 
 // ---------------------------------------------------------------- what stays: the harbour light at the end of the kelong's deck, red and hooded so that hatchlings are not led astray, and the Cahaya afloat beside it
-CHP.on=()=>!!STORY.done.chpLight||!!(CHP.J&&CHP.J.lit);
+CHP.on=()=>!!STORY.done.chpLight||!!(CHP.J&&CHP.J.lit!==undefined);
 CHP.lamp=()=>{ if(CHP.L) return CHP.L; const o=herSite('kelong'),[x,z]=LW(o,-13.4,-11.4),[u,v]=LW(o,-20.6,-3); return CHP.L={o,x,z,y:o.yg,u,v,yaw:o.yaw+PI,r:0}; };
 const chpLampMesh=()=>HAL.mesh('chp_lamp',m=>{ const W=fc(0xf2ecdc,'PLANK'),R_=fc(0x9c2f22),D=fc(0x23282b); m.cyl(0,0,0,.62,.5,.5,8,fc(0x8f867a)); m.cyl(0,.5,0,.42,.3,2.3,8,W); m.cyl(0,1.35,0,.385,.36,.42,8,R_); m.cyl(0,2.8,0,.5,.5,.07,10,D); for(let i=0;i<6;i++){ const a=i/6*TAU; m.cyl(cos(a)*.3,2.87,sin(a)*.3,.02,.02,.5,4,D); } m.cyl(0,3.37,0,.5,.1,.34,10,R_); /* the hood keeps the light off the beach */ m.box(0,2.86,.34,.36,.54,.02,D,0,63); m.box(0,1.95,-.36,.3,.26,.02,fc(0xc79a4a,'GLOSS',{a:.5}),0,63); });
 const chpGlass=()=>HAL.mesh('chp_glass',m=>{ m.cyl(0,2.89,0,.22,.22,.46,8,{c:[1,.1,.04],m:MAT.LAMP,p:1}); });
