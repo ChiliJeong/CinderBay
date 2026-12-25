@@ -14,7 +14,7 @@ const svGet=k=>{ try{ return localStorage.getItem(k); }catch(_){ return null; } 
 const svNum=Number.isFinite, svObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o), svHas=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const svOk=s=>svObj(s)&&s.v===1&&svNum(s.cash)&&svNum(s.x)&&svNum(s.z)&&svObj(s.done)&&Array.isArray(s.own);
 // what is missing or broken beside that is given its usual value, so that one bad number can't stop the game from loading
-function svFix(s){ const L=(a,d)=>Array.isArray(a)&&a.length===4&&a.every(v=>svNum(v)&&v>=0)?a:d; s.own=[true,!!s.own[1],!!s.own[2],!!s.own[3]]; s.mag=L(s.mag,[0,12,32,6]); s.ammo=L(s.ammo,[0,0,0,0]); if(!s.own[s.wep]) s.wep=0; if(!OUTFITS[s.outfit]) s.outfit=0;
+function svFix(s){ const L=(a,d)=>Array.isArray(a)&&a.length===4&&a.every(v=>svNum(v)&&v>=0)?a:d; s.own=[true,!!s.own[1],!!s.own[2],!!s.own[3]]; s.mag=L(s.mag,[0,12,32,6]); s.ammo=L(s.ammo,[0,0,0,0]); if(!(Number.isInteger(s.wep)&&s.own[s.wep])) s.wep=0; if(!(Number.isInteger(s.outfit)&&OUTFITS[s.outfit])) s.outfit=0;
   if(!svNum(s.hp)) s.hp=100; if(!svNum(s.yaw)) s.yaw=0; s.hour=svNum(s.hour)?((s.hour%24)+24)%24:12; if(!(svNum(s.day)&&s.day>=1)) s.day=1; for(const k of ['got','wish','best','stat']) if(!svObj(s[k])) s[k]={};
   const r=s.ride; if(r&&!(Array.isArray(r)&&typeof r[0]==='string'&&svHas(VEH,r[0])&&Array.isArray(r[1])&&r[1].length===3&&r[1].every(svNum))) s.ride=null; return s; }
 function svParse(t){ if(!t) return null; let s=null; try{ s=JSON.parse(t); }catch(_){ return null; } return svOk(s)?svFix(s):null; }
@@ -32,7 +32,7 @@ function svWrite(S){ if(!svCan()) return false;
   if(S.key===svK){ if(!TABS.may()) return false; }
   else if(!S.mine&&!S.ours()){ if(nNow()-(S.told??-999)>120){ S.told=nNow(); UI.toast('This game is open in a newer tab, and only that one is saved. To play here, close it, go to the title and join again.',9000); } return false; }
   const q=svMake(S); if(!q) return false;
-  if(TABS.first&&S.key===svK){ TABS.first=false; const o=svParse(svGet(svK)); if(svWorth(o)) svAside('new',o); }
+  if(TABS.first&&S.key===svK){ TABS.first=false; const o=svRead(S); if(svWorth(o)) svAside('new',o); }
   svPut(S,...q); return true; }
 const svN={}, svNext=k=>svN[k]=(svN[k]||0)+1, svSaw=(k,s)=>{ if(s&&s.n>(svN[k]||0)) svN[k]=s.n; return s; };
 // the text first, then its copy. A browser that is full gives up the copy before the save
@@ -102,13 +102,15 @@ const TABS={no:0,hi:0,t0:-99,n0:0,mine:false,seen:null,first:false,far:null,got:
 const svSum=s=>`${MISSIONS.filter(m=>s.done[m.id]).length} of ${MISSIONS.length} jobs, ${fmtMoney(s.cash)}, day ${s.day}`;
 function svAway(){ const o=TABS.out||{},f=o.fork,T=(h,p)=>{ setT(TABS.$.querySelector('h2'),h); setT(TABS.$.querySelector('p'),p); };
   if(f){ T('Two games','You have played on in a tab with an older version of the game. Close that tab first. Then choose which game to go on with. The other one is kept in Settings, under Earlier games.'); return {title:'',items:[{t:'The game from the other tab',d:svSum(f),act(){ TABS.pick(true); }},{t:'The game from this tab',d:`${MISSIONS.filter(m=>STORY.done[m.id]).length} of ${MISSIONS.length} jobs, ${fmtMoney(PL.cash)}, day ${GAME.day}`,act(){ TABS.pick(false); }}]}; }
-  if(o.closed) T('Welcome back','You played on in another tab, and that one has stopped now. Your game is saved.'); else T('You are playing in another tab','Your game runs in one tab at a time, so this one has stopped. Nothing is lost.');
+  const job=STORY.cur?'Your game is saved, but not the job you were in the middle of here.':'';   /* a job is only saved when it is done */
+  if(o.closed) T('Welcome back','You played on in another tab, and that one has stopped now. '+(job||'Your game is saved.')); else T('You are playing in another tab','Your game runs in one tab at a time, so this one has stopped. '+(job||'Nothing is lost.'));
   return {title:'',items:[{t:TABS.busy?'One moment':o.closed?'Play here':'Play here instead',act(){ TABS.back(); }}]}; }
 { const e=TABS.$=$h('div'); e.id='taken'; e.hidden=true; e.setAttribute('role','alertdialog'); e.setAttribute('aria-labelledby','takenh'); e.innerHTML='<section><h2 id="takenh"></h2><p></p><nav></nav></section>'; document.body.appendChild(e);
   e.addEventListener('click',q=>{ const b=q.target.closest('[data-i]'); if(b&&GAME.state==='away'){ UI.top.sel=+b.dataset.i; UI.choose(); } });
   const s=$h('style'); s.textContent=`#taken{position:fixed;inset:0;z-index:8;display:flex;overflow:auto;padding:clamp(18px,5vmin,64px);background:#17343a;background:linear-gradient(160deg,#1c4a4d,#10262a 70%);color:var(--bone)}
 #taken section{margin:auto;width:min(34rem,100%)}#taken h2{font:900 clamp(2.6rem,9vmin,4.6rem)/.95 var(--disp);color:var(--sulfur);text-wrap:balance}#taken p{margin:.8em 0 1.3em;font-size:1.3rem;font-weight:600;text-wrap:pretty}
 #taken nav{display:grid;gap:12px}#taken .row{min-height:58px;padding:10px 22px;border:0;background:var(--bone);color:var(--ink)}#taken .row .t{font:800 1.6rem/1.1 var(--disp)}#taken .row .d{font-size:1.1rem}#taken .row.sel{background:var(--ember);color:#fff}#taken .row.sel .d{color:#fff}`; document.head.appendChild(s);
+  const mix=RADIO.mix; RADIO.mix=function(t){ if(GAME.state==='away') AUD.musG.gain.setTargetAtTime(0,t,.1); else mix.call(this,t); };   // two tabs, one radio
   const back=UI.back; UI.back=function(){ if(GAME.state!=='away') back.call(this); };          // there is nothing behind this screen to go back to
   try{ if(typeof BroadcastChannel==='function'){ TABS.ch=new BroadcastChannel('cinder-bay'); TABS.ch.onmessage=e=>TABS.hear(e.data); } }catch(_){ TABS.ch=null; }
   const see=()=>{ if(GAME.state==='boot') return; TABS.look(); if(TABS.out||GAME.state==='title') TABS.ask(); };
