@@ -11,7 +11,8 @@ const flkBy=(k,x,z,a=0)=>()=>{ const o=herSite(k); return [...LW(o,x,(o.fz??o.hz
 const FLK_PL={
   yard:{n:'the tow yard in Slagside',at:()=>[...LW(POI.yard.o,-3.4,4.2),POI.yard.o.yaw+.3]},
   bar:{n:'the door of Sunday Noodles',at:()=>{ const p=POI.noodle; return [p.x+cos(p.yaw)*1.45+sin(p.yaw)*.2,p.z-sin(p.yaw)*1.45+cos(p.yaw)*.2,p.yaw]; }},
-  greens:{n:'the Old Quay Market, out in front',at:flkBy('wetmarket',5.5,3,.4)},
+  greens:{n:'the Old Quay Market, out in front',at:flkBy('wetmarket',4.6,5.2,.4)},
+  stalls:{n:'the Old Quay Market, by the steps',at:flkBy('wetmarket',1.6,5.4,.7)},
   hatch:{n:'the Turtle Beach Hatchery',in:'turtle',dr:flkBy('turtle',0,1)},
   sand:{n:'the beach behind the hatchery',at:()=>[640,-1168,PI*.55]},
   crack:{n:'the Saltwind Cracker Works, out in front',at:flkBy('keropok',3.4,3,.3)},
@@ -58,7 +59,7 @@ const FLK_W={
   lenggang:{n:'Lenggang',s:'Lenggang',col:'#3f7a3a',ini:'L',num:'2222',pitch:140,hint:'A guide in the Rainforest talks to hornbills. He is at the longhouse.',off:'somewhere between two trees, or asleep',rows:[[10,13,'craft',flkCity],[13.6,18,'step',flkCity],[8,12.5,'long',d=>!flkCity(d)],[13,17.6,'path',d=>!flkCity(d)],[18.4,21.6,'ruai']],
     look:()=>({look:makeLook({skin:0xa8683c,hair:0x17120f,top:0x46563a,bot:0x3a3a30,shoe:0x4a3626,acc:0x6a4a2a,wear:['hairL','pack']}),hat:fesHat.band(0xa8201a)}),
     pose(P,p){ const t=GAME.t*.4+p.ph0; poseIdle(P,GAME.t*.5); flkArms(P,-.7,-1.5,-.62,-.62,-1.55,-.6); P.lts=.1; P.rts=.05; P.pz=-.04; P.hyw=.6*smooth(-.4,.4,sin(t))-.3; }},
-  rosa:{n:'Rosa',s:'Rosa',col:'#c2527a',ini:'R',num:'8080',pitch:310,hint:'The night nurse at the island clinic sings on the way to work.',off:'asleep. She works at night',rows:[[6.6,8,'greens'],[16.5,19.4,'food'],[20,6,'ward']],
+  rosa:{n:'Rosa',s:'Rosa',col:'#c2527a',ini:'R',num:'8080',pitch:310,hint:'The night nurse at the island clinic sings on the way to work.',off:'asleep. She works at night',rows:[[6.6,8,'stalls'],[16.5,19.4,'food'],[20,6,'ward']],
     look:()=>({look:makeLook({skin:0xc48a5c,hair:0x17110f,top:0x6fb0c0,bot:0x6fb0c0,shoe:0xf0eee8,acc:0xd96a8a,wear:['trouser','hairL','waist'],s:.97})}),
     pose(P,p){ const t=GAME.t*2+p.ph0; poseIdle(P,GAME.t); flkArms(P,.2,-1.6,.6,-.5+.12*sin(t),-1.3+.2*sin(t),-.05); P.pz=.07*sin(t*.5); P.hx=.04; P.py=.08*sin(t*.5); P.hyw=.15*sin(t*.5); }},
   pakdin:{n:'Pak Din',s:'Pak Din',col:'#6a7a2a',ini:'PD',num:'0004',pitch:135,hint:'A rice farmer in the Paddy Flats plays the big drum in the evening.',off:'at home, resting between two rests',rows:[[7,11.4,'field'],[12,14,'mill'],[16,18.4,'field'],[19.6,22.6,'hall']],
@@ -175,7 +176,7 @@ APP.people={name:'People',bg:'linear-gradient(160deg,#f2a65a,#d9534f)',cur:null,
   act(a,v){ if(a==='who'){ this.cur=v; PHONE.dirty=true; } else if(a==='msg'){ const B=flkBook(); B.on=B.on?0:1; flkSave(); PHONE.dirty=true; } else if(a==='route'||a==='cab'){ const at=flkNowRow(v)[2]; if(!at) return; const n=flkMet(v)||CON[v]?FLK_W[v].s:'somebody'; a==='route'?appPin(at[0],at[1],n):appCab(at[0],at[1],n); } else if(a==='call') PHONE.call(flkCon(v)||{id:'x',name:FLK_W[v].n,short:FLK_W[v].s,ini:FLK_W[v].ini,col:FLK_W[v].col,num:FLK_W[v].num,pitch:FLK_W[v].pitch,call:()=>flkCall(v)}); else if(a==='talk'){ if(!flkAwake(v)) PHONE.call({...CON.dov,vm:true,call:()=>['This is Fumarole FM. It is noon, so I am asleep.','Leave a message, or hum.']}); else flkTalk(v,null); } },
   badge(){ const d=floor(GAME.day); return FOLK_IDS.filter(id=>{ const r=flkS(id).pr; return r&&r.d===d; }).length; },
   css:`#phone .people .rowl .tx span{white-space:normal}#phone .people .lv{display:inline-flex;gap:4px;flex:none}#phone .people .lv i{width:9px;height:9px;border-radius:50%;border:2px solid #b0572f;box-sizing:border-box}#phone .people .lv i.on{background:#d9534f;border-color:#d9534f}
-#phone .people .card{background:#fff;border-radius:16px;margin:0 12px 12px;overflow:hidden}#phone .people .card.pd{padding:14px 16px}#phone .people .card p{margin:4px 0 0;font-size:15px;line-height:1.4;color:#4a4f57}#phone .people .big{font-size:17px;line-height:1.3;display:block}
+#phone .people .card{display:block;padding:4px 0;background:#fff;border-radius:16px;margin:0 12px 12px;overflow:hidden}#phone .people .card.pd{padding:14px 16px}#phone .people .card p{margin:4px 0 0;font-size:15px;line-height:1.4;color:#4a4f57}#phone .people .big{font-size:17px;line-height:1.3;display:block}
 #phone .people .two{display:flex;gap:8px;margin-top:12px}#phone .people .two .btn{flex:1;min-height:44px;margin:0}#phone .people .two .btn.ghost{background:#eceef1;color:#1c1f24}#phone .people .two.pdx{margin:0 12px 12px}
 #phone .people ul{margin:0;padding-left:20px}#phone .people li{font-size:15px;line-height:1.4;margin:5px 0;color:#2a2e35}#phone .people .hero{display:flex;gap:14px;align-items:center;padding:14px 18px 6px}#phone .people .hero .av{flex:none}#phone .people .hero b{font-size:22px;display:block;line-height:1.15}#phone .people .hero span{font-size:15px;color:#5b6068;display:block}#phone .people .hero .lv{display:inline-flex;margin-top:6px}
 #phone .people .sw{width:100%}#phone .people .tog{flex:none;width:50px;height:30px;border-radius:15px;background:#8d939c;position:relative}#phone .people .tog:after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff}#phone .people .tog.on{background:#2a8a4a}#phone .people .tog.on:after{left:23px}`};
