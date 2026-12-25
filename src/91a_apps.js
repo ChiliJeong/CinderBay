@@ -48,9 +48,9 @@ const appChips=(act,L,on)=>`<div class="chips">${L.map(([v,t])=>`<button type="b
 // a row of chips you pushed sideways stays there when the page is drawn again, and the chosen one is always seen whole
 { const draw=PHONE.render,id=c=>c&&c.firstElementChild?PHONE.app+c.firstElementChild.dataset.act:''; PHONE.render=function(){ const a=this.$v.querySelector('.chips'),k=a&&this.chApp===this.app?id(a):'',x=a?a.scrollLeft:0; draw.call(this); this.chApp=this.app; const c=this.$v.querySelector('.chips'); if(!c||c===a) return; if(k&&id(c)===k) c.scrollLeft=x; const on=c.querySelector('.on'); if(on){ const p=c.getBoundingClientRect(),q=on.getBoundingClientRect(); if(q.right>p.right-12) c.scrollLeft+=q.right-p.right+12; else if(q.left<p.left+12) c.scrollLeft+=q.left-p.left-12; } }; }
 // ---- the calls the rest of the game makes
-function appReset(){ for(const A of apps()) if(A.reset) A.reset(); }
-function appTick(dt){ for(const A of apps()) if(A.tick) A.tick(dt); const A=PHONE.on&&APP[PHONE.app]; if(A&&A.live&&(PHONE.liveT=(PHONE.liveT||0)-dt)<0){ PHONE.liveT=A.live; PHONE.dirty=true; } }
-function appDid(id){ for(const A of apps()) if(A.did) A.did(id); }
+function appReset(){ guiReset(); for(const A of apps()) if(A.reset) A.reset(); }
+function appTick(dt){ guiTick(dt); for(const A of apps()) if(A.tick) A.tick(dt); const A=PHONE.on&&APP[PHONE.app]; if(A&&A.live&&(PHONE.liveT=(PHONE.liveT||0)-dt)<0){ PHONE.liveT=A.live; PHONE.dirty=true; } }
+function appDid(id){ guiDid(id); for(const A of apps()) if(A.did) A.did(id); }
 function appStyle(){ const s=$h('style'); s.textContent=apps().map(A=>A.css||'').join('\n'); document.head.appendChild(s); }
 const appGrid=f=>APP_ORDER.filter(k=>APP[k]).map(k=>f(k,APP[k].name,'',APP[k].ico,APP[k].badge?APP[k].badge():0,APP[k].bg)).join('');
 const appWidgets=()=>apps().map((A,i)=>[A,A.widget&&A.widget()]).filter(q=>q[1]).slice(0,2).map(([A,w])=>`<button type="button" class="wid line" data-act="go" data-v="${APP_ORDER.find(k=>APP[k]===A)}"><i class="ai" style="--c:${A.bg}">${A.ico}</i><div><b>${esc(w.t)}</b><p>${esc(w.s||'')}</p></div></button>`).join('');
