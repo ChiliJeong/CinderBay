@@ -2,7 +2,7 @@
 // In the browser's storage, for the solo game (SAVE.key is 'cinder-bay-1') and the one with friends ('cinder-bay-mp-1'):
 //   <key>             the save, as SAVE.data makes it, and with it: tab, the page that wrote it (NTAB) · n, which goes up by one with every save · at, the time of day
 //   <key>-ok          the same text again, written after it. When the browser or the computer stops half way through one of them, the other is whole
-//   cinder-bay-1-old  games that were set aside, up to three: {new: before "New game", file: before a file was loaded, tab: from an older version in another tab}
+//   cinder-bay-1-old  games that were set aside: {new, new2, new3: before "New game", file, file2, file3: before a file was loaded, tab: from an older version in another tab}
 //   cinder-bay-own    whose turn it is to play the solo game: "<number> <NTAB>" (or - for the tab, when it has gone back to the
 //                     title or was closed). Whoever starts to play takes the next number, and the highest one has the game
 // So nothing is ever locked. A tab that crashed, was closed or sleeps on a phone holds nothing back: the next one simply takes the next number, and the old one sees
@@ -32,7 +32,9 @@ function svWrite(S){ if(!svCan()) return false;
   if(S.key===svK){ if(!TABS.may()) return false; }
   else if(!S.mine&&!S.ours()){ if(nNow()-(S.told??-999)>120){ S.told=nNow(); UI.toast('This game is open in a newer tab, and only that one is saved. To play here, close it, go to the title and join again.',9000); } return false; }
   const q=svMake(S); if(!q) return false;
-  if(TABS.first&&S.key===svK){ TABS.first=false; const o=svRead(S); if(svWorth(o)) svAside('new',o); }
+  // the first save of a new game: the old one is set aside before it is written over. If it doesn't fit (it did when the new game began), it stays where it is, and the new one is only remembered
+  if(TABS.first&&S.key===svK){ const o=TABS.first===true?svRead(S):null; TABS.first=false; if(!TABS.owe&&svWorth(o)) TABS.owe=o; }
+  if(TABS.owe&&S.key===svK){ if(!svAsideAll('new',TABS.owe)){ if(!S.bad[svK]) UI.toast('This new game isn’t saved: your browser has no room for it beside your old one. You can save it to a file in Settings.',9000); S.mem=q[1]; S.bad[svK]={t:svGet(svK)}; return false; } TABS.owe=null; }
   svPut(S,...q); return true; }
 const svN={}, svNext=k=>svN[k]=(svN[k]||0)+1, svSaw=(k,s)=>{ if(s&&s.n>(svN[k]||0)) svN[k]=s.n; return s; };
 // the text first, then its copy. A browser that is full gives up the copy before the save
@@ -40,12 +42,21 @@ function svPut(S,s,m){ const k=S.key,c=k+'-ok'; S.mem=m; let ok=svSet(k,s); if(!
 
 // ---- games set aside
 const svWorth=s=>!!s&&(Object.keys(s.done).length>0||Object.keys(s.got).length>0||s.day>1||s.stat.earned>0);
-function svOld(){ let o=null; try{ o=JSON.parse(svGet(svOldK)||'null'); }catch(_){ } const L=[]; if(svObj(o)) for(const k of ['new','file','tab']) if(svObj(o[k])&&svOk(o[k].s)) L.push({k,at:svNum(o[k].at)?o[k].at:0,s:svFix(o[k].s)}); return L.sort((a,b)=>b.at-a.at); }
-function svKeep(L){ if(!L.length){ svCut(svOldK); return true; } return svSet(svOldK,JSON.stringify(Object.fromEntries(L.map(q=>[q.k,{at:q.at,s:q.s}])))); }
-const svAside=(k,s)=>svKeep([...svOld().filter(q=>q.k!==k),{k,at:Date.now(),s}]);
+function svOld(){ let o=null; try{ o=JSON.parse(svGet(svOldK)||'null'); }catch(_){ } const L=[]; if(svObj(o)) for(const k in o){ const m=/^(new|file|tab)[23]?$/.exec(k); if(m&&svObj(o[k])&&svOk(o[k].s)) L.push({k:m[1],at:svNum(o[k].at)?o[k].at:0,s:svFix(o[k].s)}); } return L.sort((a,b)=>b.at-a.at); }
+function svKeep(L){ if(!L.length){ svCut(svOldK); return true; } const c={}; return svSet(svOldK,JSON.stringify(Object.fromEntries(L.sort((a,b)=>b.at-a.at).map(q=>{ const n=c[q.k]=(c[q.k]||0)+1; return [q.k+(n>1?n:''),{at:q.at,s:q.s}]; })))); }
+// The game that is set aside now is always kept. Of the ones before it, of the same kind, the biggest two stay (more jobs, else more money), so a small game never pushes out a big one.
+// out: the one that is being gone back to, which needn't be kept any more
+const svSize=s=>MISSIONS.filter(m=>s.done[m.id]).length*1e13+max(s.cash,svNum(s.stat.earned)?s.stat.earned:0), svSame=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function svAside(k,s,out){ const L=svOld().filter(q=>!svSame(q.s,s)&&!(out&&svSame(q.s,out))),was=L.filter(q=>q.k===k).sort((a,b)=>svSize(b.s)-svSize(a.s)).slice(0,k==='tab'?0:2); return svKeep([{k,at:Date.now(),s},...L.filter(q=>q.k!==k),...was]); }
+// the same, and in a browser that is full the spare copy makes room
+function svAsideAll(k,s,out){ if(svAside(k,s,out)) return true; const c=svGet(svK+'-ok'); if(c===null) return false; svCut(svK+'-ok'); if(svAside(k,s,out)) return true; svSet(svK+'-ok',c); return false; }
+// is there room for that? Tried out, and put back as it was
+const svShot=()=>[svK,svK+'-ok',svOldK].map(k=>[k,svGet(k)]), svUndo=L=>{ for(const [k,v] of L) if(v===null||(svGet(k)||'').length>v.length) svCut(k); for(const [k,v] of L) if(v!==null&&svGet(k)!==v) svSet(k,v); };
+function svRoom(s){ const L=svShot(),ok=svAsideAll('new',s); svUndo(L); return ok; }
 
 // ---- whose turn it is
-const TABS={no:0,hi:0,t0:-99,n0:0,askAt:0,mine:false,seen:null,first:false,far:null,got:null,out:null,busy:false,ch:null,
+const TABS={no:0,hi:0,t0:-99,n0:0,askAt:0,mine:false,seen:null,first:false,owe:null,far:null,got:null,out:null,busy:false,ch:null,
+  // first: a new game that has not been saved yet ('sure': the old one needn't be kept) · owe: the old game, when there was no room to set it aside
   // far: {id}, another tab that plays the solo game now · got: the save it sent when it stopped · out: this tab has to stop: {id, closed: the other one has gone too, fork: a save to choose}
   own(){ const m=/^(\d{1,12}) (\w{1,12}|-)$/.exec(svGet(svOwn)||''); return m?{no:+m[1],id:m[2]}:null; },
   on(){ return GAME.state!=='title'&&GAME.state!=='boot'&&!NET.mp; },
@@ -56,7 +67,7 @@ const TABS={no:0,hi:0,t0:-99,n0:0,askAt:0,mine:false,seen:null,first:false,far:n
   // done playing: the next one needn't wait for an answer
   quit(){ const o=this.own(); if(o&&o.id===NTAB) svSet(svOwn,`${o.no} -`); this.say({k:'gone'}); },
   // is there, or may there be, a tab that has to be asked first?
-  busyTab(){ const o=this.own(); return !!this.ch&&(!!this.far||!!o&&o.id!==NTAB&&o.id!=='-'); },
+  busyTab(){ return !!this.ch&&this.other(); }, other(){ const o=this.own(); return !!this.far||!!o&&o.id!==NTAB&&o.id!=='-'; },
   // may this tab save? (a tab that plays without having asked, or finds its number gone with the rest of the storage, asks now)
   may(){ if(this.out) return false; if(!this.mine) this.claim(); else if(this.lost()){ this.stop(); setTimeout(()=>this.show(),0); return false; } else { const o=this.own(); if(!o||o.no<this.no||o.no===this.no&&o.id!==NTAB&&o.id!=='-') svSet(svOwn,`${this.no} ${NTAB}`); } return !this.clash(); },
   // our turn is over. What is newer here than in the save goes to the tab that plays now
@@ -84,8 +95,10 @@ const TABS={no:0,hi:0,t0:-99,n0:0,askAt:0,mine:false,seen:null,first:false,far:n
   keep(m){ const s=typeof m.s==='string'&&m.s.length<2e6?svParse(m.s):null; if(s&&!(this.got&&this.got.n>s.n)){ this.got=s; if(!this.on()&&!NET.mp&&svGet(svK)===null) SAVE.mem=s; } },
   // the newest save there is: in the storage, or sent by the tab that stopped (what it wrote can be a moment on its way)
   best(){ const s=SAVE.solo(),g=this.got; return g&&(!s||g.n>(s.n||0))?g:s; },
-  // ask the other tab to save and stop, wait for its answer, but not for long: it may have crashed, or be asleep (one that has just been heard gets a little longer)
-  hand(f){ if(this.busy) return; if(!this.busyTab()){ f(); return; } this.busy=true; const id=setTimeout(()=>this.go&&this.go(),this.far?3000:1000); this.go=()=>{ clearTimeout(id); this.go=null; this.busy=false; this.far=null; f(); }; const o=this.own(); this.say({k:'take',no:max(o?o.no:0,this.no,this.hi)+1}); UI.refresh(); },
+  // ask the other tab to save and stop, wait for its answer, but not for long: it may have crashed, or be asleep (one that has just been heard gets a little longer).
+  // The menus go on working meanwhile: who has gone to another one, or to a room, doesn't want this any more
+  hand(f){ if(this.busy||NET.mp||NET.st) return; if(!this.busyTab()){ f(); return; } this.busy=true; const at=UI.top; this.goT=setTimeout(()=>this.go&&this.go(),this.far?3000:1000); this.go=()=>{ this.drop(); this.far=null; if(UI.top===at&&!NET.mp&&!NET.st) f(); else this.redraw(); }; const o=this.own(); this.say({k:'take',no:max(o?o.no:0,this.no,this.hi)+1}); UI.refresh(); },
+  drop(){ clearTimeout(this.goT); this.go=null; this.busy=false; },
   // ---- the screen of a tab that has stopped
   show(){ if(!this.out||!this.on()||GAME.state==='away') return; this.was={st:GAME.state,stack:UI.stack,modal:UI.modal}; try{ if(document.pointerLockElement) document.exitPointerLock(); }catch(_){ } INP.fire=INP.aim=false; INP.k={}; GAME.state='away'; UI.modal=true; this.$.hidden=false; UI.stack=[{fn:svAway,root:this.$.querySelector('nav'),sel:0}]; UI.draw(true); this.ask(); },
   hide(){ this.out=null; this.was=null; if(this.$) this.$.hidden=true; },
@@ -120,10 +133,14 @@ function svAway(){ const o=TABS.out||{},f=o.fork,T=(h,p)=>{ setT(TABS.$.querySel
   addEventListener('pagehide',()=>{ if(TABS.on()&&TABS.mine){ keep(); TABS.quit(); } }); setInterval(()=>TABS.look(),1500); }
 
 // ---- every way into the game and out of it comes by here
-let svPlay;   // play a save as it is, with nobody to wait for
+let svPlay;   // play a save as it is, with nobody to wait for. If it can't be loaded: undo, back to the title, and say so
 { const go=play,end=toTitle; const tell=(k,h)=>{ if(h) UI.toast(h==='over'?'A tab with an older version of the game saved over yours, so this is the spare copy. Close that tab.':h==='spare'?'Your last save was damaged, so this is the spare copy.':'Your saved game was damaged and can’t be read. This is a new one.',9000); SAVE.hurt[k]=null; };
-  svPlay=s=>{ const h=SAVE.hurt[svK]; TABS.claim(); { const a=svParse(svGet(svK)),b=a&&!a.tab&&svParse(svGet(svK+'-ok')); if(b&&b.tab){ const o=s&&s.n===b.n?a:b; if(svWorth(o)) svAside('tab',o); } } TABS.got=null; TABS.seen=svGet(svK); svSaw(svK,SAVE.solo()); svSaw(svK,s); TABS.first=!s; TABS.t0=s?nNow():-99; TABS.n0=svN[svK]||0; go(s); tell(svK,h); };
-  play=(s,mp)=>{ if(mp){ const h=SAVE.hurt[SAVE.key]; svSaw(SAVE.key,s); go(s,mp); tell(SAVE.key,h); return; } if(TABS.busyTab()) TABS.hand(()=>svPlay(s?TABS.best()||s:s)); else svPlay(s); };
+  svPlay=(s,sure,undo)=>{ if(NET.mp) return false; const h=SAVE.hurt[svK]; TABS.claim(); { const a=svParse(svGet(svK)),b=a&&!a.tab&&svParse(svGet(svK+'-ok')); if(b&&b.tab){ const o=s&&s.n===b.n?a:b; if(svWorth(o)) svAside('tab',o); } } TABS.got=null; TABS.seen=svGet(svK); svSaw(svK,SAVE.solo()); svSaw(svK,s); TABS.first=!s&&(sure?'sure':true); TABS.t0=s?nNow():-99; TABS.n0=svN[svK]||0;
+    try{ go(s); }catch(e){ console.error('this save does not load',e); GAME.state='title'; TABS.quit(); toTitle(); if(undo) undo(); const L=svOld(); svSay('This game can’t be loaded',`Something in it is damaged. ${undo?'Your own game is still as it was.':L.length?'You can go back to an earlier one, or start a new game.':'You can start a new one.'}`,!undo&&L.length?[{t:'Earlier games',d:'Games that were set aside',act(){ UI.push(svOldMenu); }}]:[]); return false; }
+    tell(svK,h); return true; };
+  const full=()=>svSay('No room to keep your old game','Your browser has no room for a new game beside it. You can save your game to a file first.',[{t:'Save my game to a file',act:svSaveFile},{t:'Start a new game anyway',d:'The game you have now is lost',act(){ play(null,false,true); }}]);
+  // sure: a new game, even if the old one can't be kept
+  play=(s,mp,sure)=>{ if(mp){ const h=SAVE.hurt[SAVE.key]; svSaw(SAVE.key,s); go(s,mp); tell(SAVE.key,h); return; } if(!s&&!sure){ const o=TABS.best(); if(svWorth(o)&&!svRoom(o)){ full(); return; } } if(TABS.busyTab()) TABS.hand(()=>svPlay(s?TABS.best()||s:s,sure)); else svPlay(s,sure); };
   toTitle=()=>{ const on=TABS.on()&&TABS.mine; end(); TABS.hide(); TABS.mine=false; TABS.first=false; if(on) TABS.quit(); TABS.ask(); }; }
 
 // ============================================================ a save in a file, to carry to another device
@@ -133,7 +150,7 @@ let svPlay;   // play a save as it is, with nobody to wait for
 const SVF={max:1e6,nodes:40000,num:['air','bought','busts','drift','drove','earned','evaded','fares','fits','hawker','heli','hits','jacked','jobs','maxHeat','outs','parcels','pcase','pwall','ran','rides','shots','smash','washes'],obj:['app','her','crf','mkt','qua','hal','hwk']};
 const svWord=s=>s.slice(0,12000).replace(/[\p{C}]/gu,' ').replace(/</g,'‹').replace(/>/g,'›').replace(/["`]/g,'”').replace(/&(?=[#\w])/g,'＆').replace(/(url|image|image-set|expression|javascript)\s*(?=[(:])/gi,'');
 function svTidy(v,c,d=0){ if(++c.n>SVF.nodes||d>9) throw new Error('big'); if(typeof v==='number') return svNum(v)?clamp(v,-1e12,1e12):0; if(typeof v==='boolean') return v; if(typeof v==='string') return svWord(v); if(Array.isArray(v)) return v.map(q=>svTidy(q,c,d+1)); if(!svObj(v)) return null;
-  const o={}; for(const k of Object.keys(v)) if(/^[^<>"'`&\\\p{C}]{1,80}$/u.test(k)&&k!=='__proto__'&&k!=='constructor'&&k!=='prototype') o[k]=svTidy(v[k],c,d+1); return o; }
+  const o={}; for(const k of Object.keys(v)) if(/^[^<>"'`&\\\p{C}]{1,80}$/u.test(k)&&!(k in Object.prototype)&&k!=='prototype') o[k]=svTidy(v[k],c,d+1); return o; }
 // the text of a file -> {s: a save that is safe to play, made} or {why}
 function svFile(t){ let o; try{ o=JSON.parse(String(t).replace(/^\uFEFF/,'')); }catch(_){ return {why:/^\s*\{\s*"game"\s*:\s*"Cinder Bay"/.test(t)?'The end of this file is missing, or it was damaged on the way. Save it again on the other device.':'This is not a saved game from Cinder Bay.'}; }
   if(!svObj(o)||o.game!=='Cinder Bay'||!svHas(o,'save')) return {why:'This is not a saved game from Cinder Bay.'}; if(o.file!==1||svObj(o.save)&&svNum(o.save.v)&&o.save.v>1) return {why:'This file comes from a newer version of the game. Reload this page, then try again.'};
@@ -163,10 +180,10 @@ function svGot(t){ if(!UI.stack.length||GAME.state==='away') return; const q=svF
 function svAsk(s,k,sub){ if(TABS.on()) SAVE.write(); const c=SAVE.solo(),J=q=>MISSIONS.filter(m=>q.done[m.id]).length,row=(n,f)=>`<tr><th scope="row">${n}</th>${c?`<td>${f(c)}</td>`:''}<td>${f(s)}</td></tr>`;
   UI.push(()=>({title:c?'Replace your game?':'Load this game?',money:false,sub:`${sub} ${c?`Your game here is set aside: you can get it back in Settings, under Earlier games.${STORY.cur&&TABS.on()?' The job you are doing now is lost.':''}`:''}`,
     html:`<div class="keys one"><table><tr><th></th>${c?'<td>Now</td>':''}<td>${k==='file'?'File':'Earlier'}</td></tr>${row('Story jobs',J)}${row('Money',q=>fmtMoney(q.cash))}${row('Day',q=>q.day)}${row('Glass floats',q=>Object.keys(q.got).length)}</table></div>`,
-    items:[{t:c?'Keep the game I have':'Not now',back:true,act(){ UI.back(); }},{t:c?'Replace it':'Load it',act(){ svSwap(s,k); }}]})); }
+    items:[{t:c?'Keep the game I have':'Not now',back:true,act(){ UI.back(); }},{t:TABS.busy?'One moment':c?'Replace it':'Load it',act(){ svSwap(s,k); }}]})); }
 function svSwap(s,k,sure){ if(TABS.busy) return; if(TABS.on()) SAVE.write(); TABS.hand(()=>svSwap2(s,k,sure)); }
-function svSwap2(s,k,sure){ const c=TABS.best(); if(c&&!sure&&!svAside(k,c)){ svSay('No room to keep your old game','The browser’s storage is full. You can save your game to a file first.',[{t:'Save my game to a file',act:svSaveFile},{t:'Replace it anyway',d:'The game you have now is lost',act(){ svSwap(s,k,true); }}]); return; }
-  if(TABS.on()) toTitle(); svSaw(svK,c); TABS.claim(); const q={...s,tab:NTAB,n:svNext(svK),at:Date.now()}; svPut(SAVE,JSON.stringify(q),q); svPlay(JSON.parse(JSON.stringify(q))); UI.toast(k==='file'?'Your game is loaded':'Here you are again'); }
-function svOldMenu(){ const L=svOld(),W={new:'From before you started a new game',file:'From before you loaded a file',tab:'From another tab'}; return {title:'Earlier games',money:false,sub:L.length?'Go back to one of these, and the game you have now is set aside in its place.':'There are none any more.',items:L.map(q=>({t:svSum(q.s),d:`${W[q.k]}${q.at?', '+svDay(q.at):''}`,act(){ svAsk(q.s,q.k,'You go back to an earlier game.'); }}))}; }
+function svSwap2(s,k,sure){ const old=svGet(svOldK),c=TABS.best(); if(c&&!sure&&!svAsideAll(k,c,s)){ svSay('No room to keep your old game','The browser’s storage is full. You can save your game to a file first.',[{t:'Save my game to a file',act:svSaveFile},{t:'Replace it anyway',d:'The game you have now is lost',act(){ svSwap(s,k,true); }}]); return; }
+  if(TABS.on()) toTitle(); const L=svShot(),m=SAVE.mem,b=SAVE.bad[svK]; L[2][1]=old; svSaw(svK,c); TABS.claim(); const q={...s,tab:NTAB,n:svNext(svK),at:Date.now()}; svPut(SAVE,JSON.stringify(q),q); if(svPlay(JSON.parse(JSON.stringify(q)),false,()=>{ svUndo(L); SAVE.mem=m; SAVE.bad[svK]=b; })) UI.toast(k==='file'?'Your game is loaded':'Here you are again'); }
+function svOldMenu(){ const L=svOld(),W={new:'From before you started a new game',file:'From before you loaded a file',tab:'From another tab'}; return {title:'Earlier games',money:false,sub:L.length?`Go back to one of these, and the game you have now is set aside in its place.${L.length>2?' If there are many, the newest and the biggest two stay.':''}`:'There are none any more.',items:L.map(q=>({t:svSum(q.s),d:`${W[q.k]}${q.at?', '+svDay(q.at):''}`,act(){ svAsk(q.s,q.k,'You go back to an earlier game.'); }}))}; }
 // ---- in Settings
 { const m=setMenu; setMenu=()=>{ const q=m(),away=NET.mp; q.items.push(...(away?[{t:'Save to a file, load from a file',d:'For your solo game. Leave the room first',off:true}]:[{t:'Save to a file',d:'To keep your solo game, or move it to another device',act:svSaveFile},{t:'Load from a file',d:'A game you saved before, here or elsewhere',act:svPickFile},...(svOld().length?[{t:'Earlier games',d:'Games that were set aside',act(){ UI.push(svOldMenu); }}]:[])])); return q; }; }
