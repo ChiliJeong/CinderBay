@@ -84,7 +84,7 @@ const FLK_LV=['You have hardly met','You know each other','Friends','Close frien
 const flkMet=id=>flkS(id).last>0;
 function folkDid(id,what){ if(!FOLK_IDS.includes(id)) return; const s=flkS(id),k=what==='mission'?2:1; if(s.dd===floor(GAME.day)+what) return; s.dd=floor(GAME.day)+what; s.f+=k; }
 const flkBusy=id=>!!FLK.tk[id]||!!STORY.cur&&!STORY.cur.m.side&&(id==='mags'||id==='sunday');
-function flkTake(id,on){ if(!FOLK_IDS.includes(id)) return; if(on){ FLK.tk[id]=1; const P=FLK.P[id]; if(P&&P.p) flkOff(id,true); } else delete FLK.tk[id]; }
+function flkTake(id,on){ if(!FOLK_IDS.includes(id)) return; if(on){ FLK.tk[id]=1; /* and whoever is still walking off from the last thing */ for(const q of FLK.out) if(q.flk===id) q.leaves=min(q.leaves,.4); const P=FLK.P[id]; if(P&&P.p) flkOff(id,true); } else delete FLK.tk[id]; }
 
 // ---------------------------------------------------------------- is it true? The words a line can ask for
 const flkRide=()=>{ const c=PL.car||PL.ride; return c&&!c.gone&&!c.dead&&!c.boat&&len2(c.x-PL.x,c.z-PL.z)<45?c:null; };
