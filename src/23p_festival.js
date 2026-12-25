@@ -26,7 +26,7 @@ function fesPut3(mesh,o,lx,ly,lz,yaw,pitch,roll,sx,sy,sz,rad=1){ const d=drawMes
 // a straight stick from a to b (a mesh one metre tall, standing on its foot)
 function fesRod(mesh,a,b,w=1){ const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],h=len3(dx,dy,dz)||.001,d=drawMesh(mesh,a[0],a[1],a[2],0,1,{noSh:true,rad:h+.5}); M4.trs(d.bones,a[0],a[1],a[2],atan2(dx,dz),acos(clamp(dy/h,-1,1)),0,w,h,w); return d; }
 // a flat ring of light on the ground (or a drum), for something about to land there
-const fesRing=(x,y,z,r,cr,cg,cb,a)=>{ const m=fxMesh(fesMesh('ring',q=>{ for(let i=0;i<40;i++){ const p=i/40*TAU,w=(i+1)/40*TAU; q.q([cos(p)*.9,0,sin(p)*.9],[cos(w)*.9,0,sin(w)*.9],[cos(w),0,sin(w)],[cos(p),0,sin(p)],{c:WHT},0,0,1,0); } }),1,cr,cg,cb,a); if(m) M4.trs(m.m,x,y,z,0,0,0,r,1,r); };
+const fesRing=(x,y,z,r,cr,cg,cb,a)=>{ const m=fxMesh(fesMesh('ring',q=>{ for(let i=0;i<40;i++){ const p=i/40*TAU,w=(i+1)/40*TAU; q.q([cos(p)*.9,0,sin(p)*.9],[cos(w)*.9,0,sin(w)*.9],[cos(w),0,sin(w)],[cos(p),0,sin(p)],{c:WHT},0,0,1,0); } }),1,cr,cg,cb,a); if(m) M4.trs(m.m,x,y,z,0,0,0,r,1,r); if(ACC.cb) accRing(x,y,z,r,cr,cg,cb,a); };
 const fesHours=(h,L)=>L.some(([a,b])=>a<b?h>=a&&h<b:h>=a||h<b);
 // sound at a place, through the game's own mixer; nothing keeps playing, every note ends by itself
 const fesSnd=(x,y,z,ref,f)=>{ if(!AUD.on) return; const q=AUD.at(x,y,z,ref); if(q.g<.008) return; f(AUD.out(q.g,q.p)); };

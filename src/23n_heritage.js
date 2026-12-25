@@ -256,8 +256,8 @@ function herSigns(g,cell,txt,box,frame,LAT){ herCell=cell; const names={conventi
 function herIcons(){ const L=[]; for(const k in HER_MAP){ const o=herSite(k),d=o&&o.door; if(!d) continue; const [label,ch,c]=HER_MAP[k]; L.push({x:d.x,z:d.z,ch,c,label,her:true}); } return L; }
 // the marks and, once you are close enough for them not to run into each other, the names
 // each name goes below its mark, or above, right or left of it where that would print over another mark or name (two of the sites are 25 m apart)
-function herMapDraw(g,P){ const L=herIcons(),B=L.map(i=>P(i.x,i.z)); if(MAP.k>=1.15){ g.font=`700 14px ${TEXT}`; g.textAlign='center'; g.textBaseline='middle'; g.lineJoin='round'; g.lineWidth=4; const N=[...L,...MAP.icons().filter(q=>q.ch==='bag')],M=[...B,...MAP.icons().map(i=>P(i.x,i.z))],T=[];
-    N.forEach(i=>{ const [x,y]=P(i.x,i.z),w=i.label.length*3.9+2; const free=([a,b])=>!M.some(([u,v])=>(abs(u-x)>1||abs(v-y)>1)&&abs(u-a)<w+10&&abs(v-b)<17)&&!T.some(q=>abs(q[0]-a)<w+q[2]&&abs(q[1]-b)<16); const at=[[x,y+19],[x,y-19],[x+w+14,y],[x-w-14,y]],p=at.find(free)||at[0]; T.push([p[0],p[1],w]);
+function herMapDraw(g,P){ const L=herIcons(),B=L.map(i=>P(i.x,i.z)); if(MAP.k>=1.15){ g.font=`700 ${14*ACC.k}px ${TEXT}`; g.textAlign='center'; g.textBaseline='middle'; g.lineJoin='round'; g.lineWidth=4; const N=[...L,...MAP.icons().filter(q=>q.ch==='bag')],M=[...B,...MAP.icons().map(i=>P(i.x,i.z))],T=[];
+    N.forEach(i=>{ const [x,y]=P(i.x,i.z),w=(i.label.length*3.9+2)*ACC.k; const free=([a,b])=>!M.some(([u,v])=>(abs(u-x)>1||abs(v-y)>1)&&abs(u-a)<w+10&&abs(v-b)<17*ACC.k)&&!T.some(q=>abs(q[0]-a)<w+q[2]&&abs(q[1]-b)<16*ACC.k); const at=[[x,y+19*ACC.k],[x,y-19*ACC.k],[x+w+14,y],[x-w-14,y]],p=at.find(free)||at[0]; T.push([p[0],p[1],w]);
       g.strokeStyle='rgba(246,239,224,.9)'; g.strokeText(i.label,p[0],p[1]); g.fillStyle='#17343a'; g.fillText(i.label,p[0],p[1]); }); }
   L.forEach((i,n)=>MAP.badge(g,...B[n],9.5,i.ch,i.c)); }
 // symbols in the style of GLYPHS (90_ui.js): SVG paths in units of the badge's radius
