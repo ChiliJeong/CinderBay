@@ -147,7 +147,7 @@ let svPlay;   // play a save as it is, with nobody to wait for. If it can't be l
 // The solo game only. The one with friends holds money and a bank book that other games know by name: two copies of it would be the same money twice.
 // What is loaded comes from anywhere, so nothing of it is used as it is: only what the game knows is copied, number by number, and every word is stripped of what
 // could mean something in a page (it can end up in one: the name of a jar, a colour, a line in a list)
-const SVF={max:1e6,nodes:40000,num:['air','bought','busts','drift','drove','earned','evaded','fares','fits','hawker','heli','hits','jacked','jobs','maxHeat','outs','parcels','pcase','pwall','ran','rides','shots','smash','washes'],obj:['app','her','crf','mkt','qua','hal','hwk']};
+const SVF={max:1e6,nodes:40000,num:['air','bought','busts','drift','drove','earned','evaded','fares','fits','hawker','heli','hits','jacked','jobs','maxHeat','outs','parcels','pcase','pwall','ran','rides','shots','smash','washes'],obj:['app','her','crf','mkt','qua','hal','hwk','chp','cop','sea','stl','flk']};
 const svWord=s=>s.slice(0,12000).replace(/[\p{C}]/gu,' ').replace(/</g,'‹').replace(/>/g,'›').replace(/["`]/g,'”').replace(/&(?=[#\w])/g,'＆').replace(/(url|image|image-set|expression|javascript)\s*(?=[(:])/gi,'');
 function svTidy(v,c,d=0){ if(++c.n>SVF.nodes||d>9) throw new Error('big'); if(typeof v==='number') return svNum(v)?clamp(v,-1e12,1e12):0; if(typeof v==='boolean') return v; if(typeof v==='string') return svWord(v); if(Array.isArray(v)) return v.map(q=>svTidy(q,c,d+1)); if(!svObj(v)) return null;
   const o={}; for(const k of Object.keys(v)) if(/^[^<>"'`&\\\p{C}]{1,80}$/u.test(k)&&!(k in Object.prototype)&&k!=='prototype') o[k]=svTidy(v[k],c,d+1); return o; }
