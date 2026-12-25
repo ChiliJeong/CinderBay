@@ -1,7 +1,8 @@
 // ============================================================ a second chapter of story, on Hornbill Island: what its six jobs share (the jobs themselves: 70c_chapter2.js)
 // CHP.ck   where a job goes on after it was lost (its last checkpoint). Not saved: a new game, a load or a win forgets it
+// CHP.fl   how often a job was begun without being won. J.k (0 to 4) makes the next try a little easier; nobody mentions it. Forgotten with CHP.ck
 // CHP.J    the chapter's job that is running. J.draws: drawn every frame; J.use: what the use key does here and now, on foot or at the wheel; J.ends: undone when the job ends, however it ends
-const CHP={ck:{},d:null,J:null,G:{},t:0,told:14};
+const CHP={ck:{},fl:{},d:null,J:null,G:{},t:0,told:14};
 // the people who give the jobs: where they stand (only while they have one for you), pl what the phone calls that place, and what they say while you make up your mind
 CHP.WHO={
  chp_muthu:{id:'muthu',ico:'M',name:'Mr. Muthu',at:[119,-1361.2],y:30,pl:'the Cloud Hill Tea House, out in front',sub:'He drove the hill train for forty years. He is smelling the wind.'},
@@ -23,7 +24,7 @@ for(const k in CHP.WHO){ const w=CHP.WHO[k]; SHOPS[k]={ico:w.ico,c:'ember',label
 const chpGiver=id=>{ if(!STORY.cur) for(const k in CHP.WHO){ const p=CHP.G[k]; if(CHP.WHO[k].id===id&&p&&!p.gone) return CHP.WHO[k]; } return null; };
 
 // ---------------------------------------------------------------- the frame round a job
-function chpJob(J){ J.draws=[]; J.ends=[]; J.use=null; J.n=CHP.ck[J.m.id]||0; if(LAW.heat) clearHeat(); const cast=CHP.CAST[J.m.id]||[]; for(const id of cast) flkTake(id,true,'job'); const np=J.npc; J.npc=(x,z,l,o)=>{ const id=chpIs(l); if(!id) return np.call(J,x,z,l,o); chpOnly(id); const h=chpWho(id).hat; return np.call(J,x,z,l,{chp:id,...(h?{hat:h,draw:fesPedDraw}:{}),...o}); }; const e=J.end; J.end=()=>{ for(const c of J.cars) if(c.ai instanceof ChpLine){ c.ai=null; c.driver=null; c.thr=0; } for(const c of J.cars) c.locked=null; e.call(J); for(const p of J.peds) if(p.chp||J.stay) chpLeave(p,J.stay); for(const id of cast) flkTake(id,false,'job'); if(CHP.J===J) CHP.J=null; J.use=null; J.draws.length=0; for(const f of J.ends.splice(0)) f(); UI.bar(null); GFX.fade=1; if(J.wx) WX.timer=0; if(J.cam&&CAMR.cut===J.cam){ CAMR.cut=null; CAMR.snap=true; } }; CHP.J=J; return J; }
+function chpJob(J){ J.draws=[]; J.ends=[]; J.use=null; J.n=CHP.ck[J.m.id]||0; J.k=min(4,CHP.fl[J.m.id]||0); CHP.fl[J.m.id]=J.k+1; if(LAW.heat) clearHeat(); const cast=CHP.CAST[J.m.id]||[]; for(const id of cast) flkTake(id,true,'job'); const np=J.npc; J.npc=(x,z,l,o)=>{ const id=chpIs(l); if(!id) return np.call(J,x,z,l,o); chpOnly(id); const h=chpWho(id).hat; return np.call(J,x,z,l,{chp:id,...(h?{hat:h,draw:fesPedDraw}:{}),...o}); }; const e=J.end; J.end=()=>{ for(const c of J.cars) if(c.ai instanceof ChpLine){ c.ai=null; c.driver=null; c.thr=0; } for(const c of J.cars) c.locked=null; e.call(J); for(const p of J.peds) if(p.chp||J.stay) chpLeave(p,J.stay); for(const id of cast) flkTake(id,false,'job'); if(CHP.J===J) CHP.J=null; J.use=null; J.draws.length=0; for(const f of J.ends.splice(0)) f(); UI.bar(null); GFX.fade=1; if(J.wx) WX.timer=0; if(J.cam&&CAMR.cut===J.cam){ CAMR.cut=null; CAMR.snap=true; } }; CHP.J=J; return J; }
 // nobody of the island stands on it twice
 const chpOnly=id=>{ for(const o of PEDS) if(o.chp===id||o.flk===id&&o.leaves!==undefined) o.gone=true; };
 // done here: they walk off and are gone round the first corner, and only then their everyday self is about again. stay: they stand where they are until you look away
@@ -68,7 +69,7 @@ class ChpLine{ constructor(c,P,o={}){ this.c=c; this.P=P; this.i=1; this.fast=o.
 function chpSway(J,c,lim){ const v=c.fwd,a=(v-(J.v0??v))/max(J.dt,.001); J.v0=v; const g=max(abs(v*c.wy)/lim,abs(a)<40?max(0,abs(a)-4.5)/lim:1.4,c.bumped?c.bumped/2.2:0); c.bumped=0; J.sw=damp(J.sw||0,min(1.5,g),g>(J.sw||0)?4.5:2.2,J.dt); if(J.slipT>0) J.slipT-=J.dt; else if(J.sw>1){ J.slipT=1.5; J.sw=.55; return true; } return false; }
 
 // ---------------------------------------------------------------- every step: the people with a job for you, and the word that they have one
-CHP.tick=dt=>{ if(STORY.done!==CHP.d){ CHP.d=STORY.done; CHP.ck={}; CHP.told=14; CHP.wire(); } if(CHP.J&&CHP.J!==STORY.cur) CHP.J=null;
+CHP.tick=dt=>{ if(STORY.done!==CHP.d){ CHP.d=STORY.done; CHP.ck={}; CHP.fl={}; CHP.told=14; CHP.wire(); } if(CHP.J&&CHP.J!==STORY.cur) CHP.J=null;
   if((CHP.t-=dt)<0){ CHP.t=.25; for(const k in CHP.WHO){ const w=CHP.WHO[k],C_=STORY.cur,d=len2(w.at[0]-PL.x,w.at[1]-PL.z); let p=CHP.G[k]; if(p&&(p.gone||!PEDS.includes(p))){ chpFree(k); p=null; }
       const want=d<95&&(C_?C_.m.at===k&&!C_.gave:STORY.open(k).length>0);
       if(p&&!want){ chpFree(k); if(d>45||!inView(p.x,p.y+1,p.z,1)) p.gone=true; else chpLeave(p); }

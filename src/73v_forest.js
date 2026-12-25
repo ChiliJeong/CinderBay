@@ -60,7 +60,7 @@ Object.assign(PEDLOOK,{
   for_nita:()=>makeLook({skin:0xb07c52,hair:0x17120f,top:0xf0c24a,bot:0x2d3e5c,shoe:0xb07c52,acc:0x2a2a2a,s:.95,wear:['trouser','hairL']}),
   for_dom:()=>makeLook({skin:0xa06c46,hair:0x17120f,top:0xc2402c,bot:0x23304a,shoe:0xa06c46,acc:0x222222,s:.78,wear:['trouser','hairS']}),
   for_lia:()=>makeLook({skin:0xa87650,hair:0x17120f,top:0x2f8a8a,bot:0x7a3a5a,shoe:0xa87650,acc:0x222222,s:.74,wear:['skirt','hairL']}),
-  for_lian:()=>makeLook({skin:0x96623e,hair:0x6a655e,top:0x1f2226,bot:0x1f2226,shoe:0x96623e,acc:0xd9a62e,s:.98,wear:['trouser','hairS','vest']}),
+  for_lian:()=>makeLook({skin:0x96623e,hair:0x6a655e,top:0x1f2226,bot:0x1f2226,shoe:0x96623e,acc:0xd9a62e,s:.98,wear:['trouser','hairS','waist']}),
   for_priest:()=>makeLook({skin:0x7a4c30,hair:0x8a857e,top:0x7a4c30,bot:0xf4efe2,shoe:0x7a4c30,acc:0xe8962a,s:.98,wear:['skirt','hairS','waist']}),
   for_shanti:()=>makeLook({skin:0x7a4c30,hair:0x17120f,top:0x2f7a6a,bot:0xd08a1a,shoe:0x7a4c30,acc:0xd9a62e,s:.95,wear:['skirt','bun']}),
   for_muthu:()=>makeLook({skin:0x6a4028,hair:0xdad6cf,top:0xf2ead6,bot:0xf2ead6,shoe:0x6a4028,acc:0x8a2a22,s:.95,wear:['skirt','hairS','sleeve']}),
