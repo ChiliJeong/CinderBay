@@ -66,8 +66,8 @@ const TABS={no:0,hi:0,t0:-99,n0:0,mine:false,seen:null,first:false,far:null,got:
   // plays here, and that one is set aside; and if nobody is looking, it stays, ours is set aside, and the player chooses when they are back
   clash(){ const t=svGet(svK); if(t===null||t===this.seen) return false; const f=svParse(t); if(!f||f.tab||svClk(f)<GAME.day*24+GAME.hour+.02){ return false; }
     if(!document.hidden){ svAside('tab',f); return false; } const m=SAVE.mem; if(m) svAside('tab',m); this.stop({fork:f}); return true; },
-  // look round: after a message, on waking up, and now and then
-  look(){ if(GAME.state==='boot') return; if(this.out){ if(this.on()) this.show(); return; } if(!this.on()||!this.mine) return; if(this.lost()) this.stop(); else if(svGet(svK)!==this.seen) SAVE.write(); if(this.out) this.show(); },
+  // look round: after a message, on waking up, and now and then. (What a tab says while it is being closed doesn't always arrive, but its "-" does: off)
+  look(){ if(GAME.state==='boot') return; if(this.out){ const o=this.own(),c=!!o&&o.id==='-',u=this.out; if(!u.fork&&c!==!!u.off){ u.off=u.closed=c; if(c) this.far=null; this.redraw(); } if(this.on()) this.show(); return; } if(!this.on()||!this.mine) return; if(this.lost()) this.stop(); else if(svGet(svK)!==this.seen) SAVE.write(); if(this.out) this.show(); },
   // the other tabs. Everything in m was sent by this game, but maybe by another version of it
   hear(m){ if(!svObj(m)||typeof m.id!=='string'||m.id===NTAB) return; const no=svNum(m.no)?m.no:0,me=this.on()&&this.mine; this.hi=max(this.hi,min(no,1e11));
     if(m.k==='who'){ if(me) this.here(); }
