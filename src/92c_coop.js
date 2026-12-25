@@ -9,7 +9,7 @@
 // A job: {id, name, by, ico, mins, pay:[least,most], floor: seconds, d, how:[…], words:[…], hz: how often the state is told,
 //   s one line for the list, d what it is about. parts(n)   the parts for n players, the ones that can't be done without first (numbers into `role`); role:[[name, what you do],…]
 //   plan(rnd)  the places, the same for everybody: made from one shared number, never sent
-//   init(P,n)  the state at the start. Its shape is also what a state from somebody else is checked against      lim  what its numbers may be: {name: copInt or copNum}
+//   init(P,n)  the state at the start. Its shape is also what a state from somebody else is checked against      lim  what its numbers may be: {name: (v,plan)=>v}, see copInt and copNum
 //   sim(C,dt)  the lead only: the clock, what goes wrong, when it is over (S.done 1 done, 2 lost, 3 stopped because the others left; S.qu how well, 0 to 100; S.why)
 //   ev(C,slot,c,v)  the lead hears that somebody did something      me(J,C,role,dt)  your own part, every step      draw(C)  the scene, for everybody near
 //   site(C,i) where the i-th player starts      off() your own things put away      bad:[…] why it was lost      say(C) one line about how far you are}
@@ -45,7 +45,7 @@ function copGo(C){ C.st=1; C.P=null; C.S=C.job.init(copPlan(C),C.cr.length); Obj
 const copSlots=a=>Array.isArray(a)?[...new Set(a.slice(0,4).map(v=>floor(nNum(v,0,3))))].filter(s=>s===NET.me||NET.M[s]):[];
 // a job's lim: the numbers that may only be so big (a place on the map) or have to be whole (a place in a list)
 const copInt=(a,b)=>v=>clamp(floor(v),a,b), copNum=(a,b)=>v=>clamp(v,a,b), COP_LIM={done:copInt(0,3),why:copInt(0,9)}, COP_EDGE=2300;
-function copClean(job,T,s){ const o={}; if(!s||typeof s!=='object') return null; for(const k of [...Object.keys(T),'t','done','qu','why','lone']){ const d=T[k]; o[k]=Array.isArray(d)?d.map((v,i)=>nNum(Array.isArray(s[k])?s[k][i]:v,-1e7,1e7,v)):nNum(s[k],-1e7,1e7,d||0); const f=job.lim[k]||COP_LIM[k]; if(f) o[k]=Array.isArray(d)?o[k].map(f):f(o[k]); } return o; }
+function copClean(job,T,s,P){ const o={}; if(!s||typeof s!=='object') return null; for(const k of [...Object.keys(T),'t','done','qu','why','lone']){ const d=T[k]; o[k]=Array.isArray(d)?d.map((v,i)=>nNum(Array.isArray(s[k])?s[k][i]:v,-1e7,1e7,v)):nNum(s[k],-1e7,1e7,d||0); const f=job.lim[k]||COP_LIM[k]; if(f) o[k]=Array.isArray(d)?o[k].map(v=>f(v,P)):f(o[k],P); } return o; }
 NET_APP.cop=(M,m)=>{ const R_=M.copR||(M.copR=[]); if(frdMuch(R_,160,4)) return; const C=COP.C,s=M.slot,mine=C&&C.id===m.id,led=mine&&copLead(C); if(m.t!=='hi'&&(typeof m.id!=='string'||!COP_ID.test(m.id))) return;
   switch(m.t){
     case 'hi': M.cop=floor(nNum(m.v,1,99)); if(!m.r) copPost({t:'hi',v:COP.v,r:1},s); COP.re=true; break;
@@ -65,7 +65,7 @@ function copHear(M,m){ let C=COP.C; const s=M.slot,job=copJob(m.j),e=floor(nNum(
   else { if(e<C.e||e===C.e&&(C.lead===s?q<=C.q:C.lead<s&&C.lead!==NET.me||copLead(C)&&NET.me<s)) return; if(copLead(C)&&(e>C.e||s<NET.me)) C.dirty=false; }
   if(cr.includes(NET.me)&&!C.yes){ /* sent before they heard that you stepped out, or you were never asked */ if(!(C.outT>nNow())){ C.outT=nNow()+1; copPost({t:'out',id:C.id}); } cr.splice(cr.indexOf(NET.me),1); if(!cr.length) return; }
   const was=C.st+','+C.cr.join()+','+JSON.stringify(C.ro)+JSON.stringify(C.rd),had=copIn(C); C.lead=s; C.e=e; C.q=q; C.cr=cr; C.heard=nNow(); C.st=st; const rd=Array.isArray(m.rd)?m.rd:[],ro=Array.isArray(m.ro)?m.ro:[],ids=Array.isArray(m.cr)?m.cr:[]; C.rd={}; C.ro={}; ids.slice(0,4).forEach((v,i)=>{ if(cr.includes(v)){ C.rd[v]=!!rd[i]; C.ro[v]=floor(nNum(ro[i],0,job.role.length-1)); } });
-  if(st){ if(!C.T) C.T=job.init(copPlan(C),2); const S=copClean(job,C.T,m.S); if(S){ if(C.S&&job.keep) job.keep(C,C.S,S); C.S=S; } } if(!had&&copIn(C)) COP.join=0; if(was!==C.st+','+C.cr.join()+','+JSON.stringify(C.ro)+JSON.stringify(C.rd)) COP.re=true; }
+  if(st){ if(!C.T) C.T=job.init(copPlan(C),2); const S=copClean(job,C.T,m.S,copPlan(C)); if(S){ if(C.S&&job.keep) job.keep(C,C.S,S); C.S=S; } } if(!had&&copIn(C)) COP.join=0; if(was!==C.st+','+C.cr.join()+','+JSON.stringify(C.ro)+JSON.stringify(C.rd)) COP.re=true; }
 function copInvite(C,M){ if(STORY.cur||UI.modal&&GAME.state==='menu'&&UI.top&&UI.top.fn===copMenu) { copNote(`${M.name} asks: ${C.job.name}`); COP.inv={id:C.id,s:M.slot,t:nNow()+60}; return; } COP.inv={id:C.id,s:M.slot,t:nNow()+60}; PHONE.banner('#c9502f',M.name.slice(0,1).toUpperCase(),`${M.name} asks for help`,`${C.job.name}. Open Odd Jobs, or press ${INP.touch?'the button below':'E'}.`,'gigs'); }
 
 // ---- every step
