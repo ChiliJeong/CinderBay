@@ -15,7 +15,7 @@ const chpSpot=k=>{ const w=CHP.WHO[k]; return w.p||(w.p={x:w.at[0],z:w.at[1],y:g
 for(const k in CHP.WHO){ const w=CHP.WHO[k]; SHOPS[k]={ico:w.ico,c:'ember',label:'Talk to '+w.name,menu:()=>({title:w.name,sub:w.sub,items:jobItems(k)})}; Object.defineProperty(POI,k,{configurable:true,enumerable:false,get(){ return !STORY.cur&&STORY.open(k).length?chpSpot(k):undefined; }}); }
 
 // ---------------------------------------------------------------- the frame round a job
-function chpJob(J){ J.draws=[]; J.ends=[]; J.use=null; J.n=CHP.ck[J.m.id]||0; const e=J.end; J.end=()=>{ e.call(J); if(CHP.J===J) CHP.J=null; J.use=null; J.draws.length=0; for(const f of J.ends.splice(0)) f(); UI.bar(null); GFX.fade=1; if(J.wx) WX.timer=0; if(J.cam&&CAMR.cut===J.cam){ CAMR.cut=null; CAMR.snap=true; } }; CHP.J=J; return J; }
+function chpJob(J){ J.draws=[]; J.ends=[]; J.use=null; J.n=CHP.ck[J.m.id]||0; const e=J.end; J.end=()=>{ for(const c of J.cars) if(c.ai instanceof ChpLine){ c.ai=null; c.driver=null; c.thr=0; } for(const c of J.cars) c.locked=null; e.call(J); if(CHP.J===J) CHP.J=null; J.use=null; J.draws.length=0; for(const f of J.ends.splice(0)) f(); UI.bar(null); GFX.fade=1; if(J.wx) WX.timer=0; if(J.cam&&CAMR.cut===J.cam){ CAMR.cut=null; CAMR.snap=true; } }; CHP.J=J; return J; }
 // from here on a lost job starts again at this point
 const chpMark=(J,n)=>{ CHP.ck[J.m.id]=n; UI.toast('Checkpoint. If it goes wrong, you start again from here'); };
 const chpSay=(J,L)=>{ for(const [w,t] of L) J.say(w,t,2200+t.length*42); };
@@ -26,7 +26,7 @@ const chpSky=(J,o,now)=>{ J.wx=true; WX.tCloud=o.cloud??.3; WX.tRain=o.rain||0; 
 // a dark moment, in which something happens
 function* chpFade(J,f,t=.7){ GAME.hold=true; for(let q=0;q<t;q+=J.dt){ GFX.fade=1-q/t; yield; } GFX.fade=0; f(); yield* J.wait(.25); for(let q=0;q<t;q+=J.dt){ GFX.fade=q/t; yield; } GFX.fade=1; GAME.hold=false; }
 // wait for the right time of day: only when it is not that already
-function* chpHour(J,h,a,b,sky,f){ const t=GAME.hour,ok=a<b?t>=a&&t<b:t>=a||t<b; if(ok&&!f){ if(sky) chpSky(J,sky); return; } yield* chpFade(J,()=>{ if(!ok) GAME.hour=h; if(sky) chpSky(J,sky,true); if(f) f(); }); }
+function* chpHour(J,h,a,b,sky,f){ const t=GAME.hour,ok=a<b?t>=a&&t<b:t>=a||t<b; if(ok&&!f){ if(sky) chpSky(J,sky); return; } yield* chpFade(J,()=>{ if(!ok){ GAME.day+=GAME.hour>h?1:0; GAME.hour=h; } if(sky) chpSky(J,sky,true); if(f) f(); }); }
 // stand by something and do it: on foot, close by, for so many seconds. Walking away starts it again
 function* chpDo(J,x,z,label,busy,secs,o={}){ const r=o.r||2.4,y=o.y??groundAt(x,z,o.yr||60).y,k=o.quiet?null:J.mark(x,z,{r:1.2,y,c:o.c||'ember',route:o.route!==false}); if(o.text) J.obj(o.text); let go=false,q=0; while(q<secs){ const near=!PL.car&&!PL.swim&&!PL.air&&len2(PL.x-x,PL.z-z)<r&&abs(PL.y-y)<2.2; if(!near){ go=false; q=0; J.use=null; UI.bar(null); } else if(!go) J.use={label,act(){ go=true; }}; else { J.use=null; PL.vx=PL.vz=0; q+=J.dt; UI.bar(min(1,q/secs),busy); if(o.each) o.each(q); } if(o.tick) o.tick(); yield; } J.use=null; UI.bar(null); if(k) J.off(k); sfx.pickup(); }
 // a kerb near a point, facing along the road: toward (tx,tz) if given
@@ -34,6 +34,8 @@ function chpBay(x,z,tx,tz){ const e=nearestEdge(x,z,q=>q.kind>0&&!q.br),s=clamp(
 // where a line of points is after s metres: [x, z, dx, dz, the number of the piece]
 function chpAlong(P,s){ for(let i=1;i<P.length;i++){ const a=P[i-1],b=P[i],l=len2(b[0]-a[0],b[1]-a[1])||.01; if(s<=l||i===P.length-1){ const k=min(1,s/l); return [lerp(a[0],b[0],k),lerp(a[1],b[1],k),(b[0]-a[0])/l,(b[1]-a[1])/l,i]; } s-=l; } }
 const chpLen=P=>{ let s=0; for(let i=1;i<P.length;i++) s+=len2(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]); return s; };
+// the way along the streets through these points, in the right-hand lane: [x, z, fastest there]
+function chpRoad(Q,v){ let P=[]; for(let i=1;i<Q.length;i++){ const p=roadPath(Q[i-1][0],Q[i-1][1],Q[i][0],Q[i][1])||Q.slice(i-1,i+1); for(const q of p){ const l=P[P.length-1]; if(!l||len2(q[0]-l[0],q[1]-l[1])>3) P.push([q[0],q[1]]); } } return P.map((q,i)=>{ const a=P[max(0,i-1)],b=P[min(P.length-1,i+1)],l=len2(b[0]-a[0],b[1]-a[1])||1; return [q[0]-(b[1]-a[1])/l*1.9,q[1]+(b[0]-a[0])/l*1.9,v]; }); }
 // the matrix of a car's body, for what lies on it
 const chpOn=(mesh,c,r)=>{ const d=drawMesh(mesh,c.x,c.y,c.z,0,1,{rad:r||3}); for(let i=0;i<16;i++) d.bones[i]=c.bones[i]; };
 const chpNear=(x,z,r)=>len2(x-CAM.x,z-CAM.z)<r;
