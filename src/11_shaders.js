@@ -16,7 +16,11 @@ const G_LIB = `
 uniform sampler2DShadow uT0,uT1; uniform sampler2D uLampT,uNoiseT,uAoT,uInT;
 // indoors: uIn0 = room centre x,z and cos,sin of its yaw; uIn1 = half size, floor and ceiling heights (x=0 outdoors);
 // uIn2 = bounce light, fixture strength; uIn3 = daylight through the windows, floor height. uInT = baked light across the floor
+#ifdef OUTD
+#define gIn 0.
+#else
 float gIn=0.;
+#endif
 vec2 inLoc(vec3 p){ vec2 d=p.xz-uIn0.xy; return vec2(d.x*uIn0.z-d.y*uIn0.w,d.x*uIn0.w+d.y*uIn0.z); }
 float inVol(vec3 p){ if(uIn1.x<=0.) return 0.; vec2 l=inLoc(p); return step(abs(l.x),uIn1.x+.05)*step(abs(l.y),uIn1.y+.05)*step(uIn1.z,p.y)*step(p.y,uIn1.w); }
 vec3 inLight(vec3 p,vec3 n,float ao){
@@ -142,7 +146,11 @@ void road(vec2 fw,inout vec3 alb,inout float gls,inout float wetk){
   mk*=.5+.5*smoothstep(.28,.55,b+g*.15); vec3 col=kd==1u||mk==ze||mk==sb?vec3(.52,.50,.45):abs(u)<1.?vec3(.60,.34,.05):vec3(.52,.50,.45); alb=mix(alb,col,mk*.92); gls=.04; wetk=smoothstep(.40,.62,a)*.7+.3;
 }
 void main(){
-  int m=int(vM.x); gIn=inVol(vP); if(gIn>.5&&m==M_GROUND) discard; vec3 n=normalize(vN),V=uCam.xyz-vP; float dist=length(V); V/=dist; vec3 alb=vC.rgb,emi=vec3(0.),gn=n; float gls=0.,ao=1.,wetk=.25,wrap=0.; vec2 fw=max(abs(dFdx(vT))+abs(dFdy(vT)),vec2(1e-5));
+  int m=int(vM.x);
+#ifndef OUTD
+ gIn=inVol(vP); if(gIn>.5&&m==M_GROUND) discard;
+#endif
+ vec3 n=normalize(vN),V=uCam.xyz-vP; float dist=length(V); V/=dist; vec3 alb=vC.rgb,emi=vec3(0.),gn=n; float gls=0.,ao=1.,wetk=.25,wrap=0.; vec2 fw=max(abs(dFdx(vT))+abs(dFdy(vT)),vec2(1e-5));
   vec2 wuv=WMAP(vP.xz);
   if(m==M_GROUND) n=normalize(mix(normalize(cross(dFdx(vP),dFdy(vP))),n,.4));
   if(m==M_FACADE){ facade(n,V,dist,fw,alb,emi,gls,gn); ao=1.-.55*textureLod(uAoT,wuv+n.xz*2.2*WMAPV,0.).r*clamp(1.-vT.y*.22,0.,1.); ao*=.72+.28*clamp(vT.y*.7+.2,0.,1.); }
@@ -197,8 +205,11 @@ in vec3 vP; in vec3 vN; in vec4 vC; in vec2 vT; flat in uvec4 vM; in vec3 vL;
 uniform vec4 uPal[8]; uniform vec4 uLit,uFx; uniform int uFlat; uniform sampler2D uAtlas;
 layout(location=0) out vec4 oC;
 void main(){
+#ifndef OUTD
   if(uFx.z<1.){ ivec2 g=ivec2(gl_FragCoord.xy)&3; float d=(float((g.x^g.y)*2+(g.x&1))+.5*float(g.y&1)+.25)/8.; if(d>uFx.z) discard; }
-  int m=int(vM.x); gIn=inVol(vP); vec3 V=uCam.xyz-vP; float dist=length(V); V/=dist;
+  gIn=inVol(vP);
+#endif
+  int m=int(vM.x); vec3 V=uCam.xyz-vP; float dist=length(V); V/=dist;
   vec3 n=uFlat==1?normalize(cross(dFdx(vP),dFdy(vP))):normalize(vN); if(dot(n,V)<-.2) n=-n;
   vec3 alb=vC.rgb,emi=vec3(0.); float gls=0.,ao=1.;
   if(m==M_PAINT||m==M_PAINT2||m==M_DECAL){ vec3 b=uPal[m==M_DECAL?int(vM.z):m-M_PAINT].rgb; alb=m==M_DECAL?mix(b,vC.rgb,pow(texture(uAtlas,vT).r,.4545)):b*vC.rgb; gls=.05+.75*pow(1.-max(dot(n,V),0.),4.)+uPal[0].a*.16; float dirt=uFx.w*smoothstep(.75,.2,vL.y)*(.4+.8*texture(uNoiseT,vL.xz*.35+vL.y*.4).r); alb=mix(alb,vec3(.10,.085,.07),clamp(dirt,0.,.8)); gls*=1.-dirt*.7; }

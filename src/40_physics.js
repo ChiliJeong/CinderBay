@@ -99,7 +99,7 @@ function blast(x,y,z,rad,by,skip){ const safe=NET.safe||NET.on&&!NET.pvp&&!!(by&
 const _near=[];
 function updateVehicles(dt){
   VG.clear(); for(const c of FLEET) VG.addPt(c,c.x,c.z);
-  for(const c of FLEET){ if(c.rem){ NET.car(c,dt); continue; } if(c.asleep){ if(c.driver||c.thr) c.wake(); else continue; } const near=len2(c.x-CAM.x,c.z-CAM.z)<130||c.driver==='player',n=near?max(1,ceil(dt/(1/110))):max(1,ceil(dt/(1/62))),h=dt/n; for(let i=0;i<n;i++){ c.step(h); collideStatic(c); } if(!(c.x*0===0&&c.y*0===0&&c.z*0===0&&c.q[0]*0===0)||c.y<-30){ c.gone=true; } }
+  for(const c of FLEET){ if(c.rem){ NET.car(c,dt); continue; } if(c.asleep){ if(c.driver||c.thr) c.wake(); else continue; } const n=carSteps(c,dt),h=dt/n; for(let i=0;i<n;i++){ c.step(h); collideStatic(c); } if(!(c.x*0===0&&c.y*0===0&&c.z*0===0&&c.q[0]*0===0)||c.y<-30){ c.gone=true; } }
   for(const a of FLEET){ if(a.asleep||a.gone) continue; const r=a.hz+6; VG.each(a.x-r,a.z-r,a.x+r,a.z+r,b=>{ if(b===a||b.gone||!b.asleep&&b.n<a.n) return; const R2=a.hz+b.hz+1.4; if((a.x-b.x)**2+(a.z-b.z)**2<R2*R2) _near.push(b); }); for(const b of _near) a.rem||b.rem?NET.bump(a,b):collideCars(a,b); _near.length=0; }
   for(let i=FLEET.length-1;i>=0;i--){ const c=FLEET[i]; if(c.gone){ FLEET.splice(i,1); if(NET.mp) NET.drop(c); if(c.onGone) c.onGone(); continue; }
     if(!c.asleep&&!c.driver&&!c.ai&&!c.boat&&!c.rem){ if(c.speed<.12&&c.on>2){ c.still=(c.still||0)+dt; if(c.still>.7&&!c.burn){ c.asleep=true; c.vx=c.vy=c.vz=c.wx=c.wy=c.wz=0; c.slip=0; } } else c.still=0; }

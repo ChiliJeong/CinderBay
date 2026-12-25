@@ -3,7 +3,9 @@ const GFX = {quality:2, scale:1, auto:true, w:0, h:0, samples:4, waterSteps:18, 
 const CAM = {x:0,y:60,z:400,tx:0,ty:10,tz:0,fov:62*D2R,near:.22,far:3200,V:M4.id(),P:M4.id(),VP:M4.id(),inv:M4.id(),rx:1,ry:0,rz:0,ux:0,uy:1,uz:0,fx:0,fy:0,fz:-1,shake:0};
 const P_ = {};                                   // programs
 function buildPrograms(){
-  P_.st=prog(VS_STATIC,FS_STATIC); P_.in=prog(VS_STATIC,FS_STATIC,'#define INST'); P_.stD=prog(VS_STATIC,FS_VOID); P_.inD=prog(VS_STATIC,FS_VOID,'#define INST');
+  // OUTD: for the open air, without the light of rooms and without `discard` (with it a phone's graphics chip cannot skip what is hidden)
+  P_.stO=prog(VS_STATIC,FS_STATIC,'#define OUTD'); P_.inO=prog(VS_STATIC,FS_STATIC,'#define INST\n#define OUTD'); P_.dyO=prog(VS_DYN,FS_DYN,'#define OUTD'); P_.hole=prog(VS_FULL,FS_VOID,'#define Z 1.'); P_.seaD=prog(VS_WATER,FS_VOID);
+  P_.stD=prog(VS_STATIC,FS_VOID); P_.inD=prog(VS_STATIC,FS_VOID,'#define INST');
   P_.dy=prog(VS_DYN,FS_DYN); P_.dyD=prog(VS_DYN,FS_VOID); P_.sky=prog(VS_FULL,FS_SKY,'#define Z 1.'); P_.water=prog(VS_WATER,FS_WATER);
   P_.pond=prog(VS_POND,FS_POND); P_.flow=prog(VS_FLOW,FS_FLOW); P_.part=prog(VS_PART,FS_PART); P_.rain=prog(VS_RAIN,FS_RAIN); P_.fx=prog(VS_FX,FS_FX); P_.skid=prog(VS_SKID,FS_SKID);
   P_.down=prog(VS_FULL,FS_DOWN,'#define Z 0.'); P_.up=prog(VS_FULL,FS_UP,'#define Z 0.'); P_.fin=prog(VS_FULL,FS_FINAL,'#define Z 0.'); P_.fxaa=prog(VS_FULL,FS_FXAA,'#define Z 0.');
@@ -27,6 +29,7 @@ function makeNoise(){
   const r=mk(4,5,11), g=mk(8,4,97), f=mulberry(5);
   for(let i=0;i<N*N;i++){ d[i*4]=r[i]*255; d[i*4+1]=g[i]*255; d[i*4+2]=f()*255; d[i*4+3]=255; }
   TEX.noise=mkTex(N,N,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,d,{rep:true,mip:true,aniso:4});
+  TEX.far1=mkTex(1,1,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]),{lin:false});   // 'nothing there': as far as the eye can see
   // water slopes from a sum of tiling sine waves
   const W=256, h=new Float32Array(W*W), q=mulberry(77), wv=[]; for(let i=0;i<46;i++){ const k=1+floor(pow(q(),1.6)*13), a=(q()-.5)*2.4+.6; wv.push([round(cos(a)*k),round(sin(a)*k),q()*TAU,1/pow(k,1.15)]); }
   const w=new Uint8Array(W*W*4);
@@ -35,7 +38,7 @@ function makeNoise(){
 }
 
 // ---------------------------------------------------------------- targets
-const RT = {};
+const RT = {}, CATT=[gl.COLOR_ATTACHMENT0];
 function shadowTarget(s){ const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t); gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,s,s,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);
   for(const [a,b] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D,a,b);
   return {t,f:fbo(null,t),s}; }
@@ -49,14 +52,15 @@ function ensureTargets(){
   let k=GFX.scale*min(1,sqrt(GFX.cap/(cw*ch))); const w=max(64,round(cw*k)), h=max(64,round(ch*k));
   if(canvas.width!==w||canvas.height!==h){ canvas.width=w; canvas.height=h; }
   if(RT.w===w&&RT.h===h) return;
-  for(const k of ['mc','md']) if(RT[k]) gl.deleteRenderbuffer(RT[k]); for(const k of ['col','dep','ldr']) if(RT[k]) gl.deleteTexture(RT[k]); for(const k of ['ms','res','ldf']) if(RT[k]) gl.deleteFramebuffer(RT[k]);
+  for(const k of ['mc','md']) if(RT[k]) RT.smp?gl.deleteRenderbuffer(RT[k]):gl.deleteTexture(RT[k]); for(const k of ['col','dep','ldr']) if(RT[k]) gl.deleteTexture(RT[k]); for(const k of ['ms','res','ldf']) if(RT[k]) gl.deleteFramebuffer(RT[k]);
   if(RT.bl) for(const b of RT.bl){ gl.deleteTexture(b.t); gl.deleteFramebuffer(b.f); }
   RT.w=w; RT.h=h; GFX.w=w; GFX.h=h;
   let smp=GFX.samples; if(smp){ const a=gl.getInternalformatParameter(gl.RENDERBUFFER,HDR[0],gl.SAMPLES), b=gl.getInternalformatParameter(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,gl.SAMPLES); smp=min(smp,a&&a.length?a[0]:0,b&&b.length?b[0]:0); }
   RT.smp=smp;
+  if(!smp){ RT.mc=mkTex(w,h,...HDR); RT.md=mkTex(w,h,gl.DEPTH_COMPONENT24,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null,{lin:false}); RT.ms=fbo(RT.mc,RT.md); } else {   // no smoothing by samples: straight into a texture, which saves copying it out at the end
   RT.mc=gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER,RT.mc); gl.renderbufferStorageMultisample(gl.RENDERBUFFER,smp,HDR[0],w,h);
   RT.md=gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER,RT.md); gl.renderbufferStorageMultisample(gl.RENDERBUFFER,smp,gl.DEPTH_COMPONENT24,w,h);
-  RT.ms=gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,RT.ms); gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,RT.mc); gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,RT.md);
+  RT.ms=gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,RT.ms); gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,RT.mc); gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,RT.md); }
   RT.col=mkTex(w,h,...HDR); RT.dep=mkTex(w,h,gl.DEPTH_COMPONENT24,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null,{lin:false}); RT.res=fbo(RT.col,RT.dep);
   RT.ldr=mkTex(w,h,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE); RT.ldf=fbo(RT.ldr,null);
   RT.bl=[]; let bw=w>>1,bh=h>>1; for(let i=0;i<5&&bw>4&&bh>4;i++){ const t=mkTex(bw,bh,...HDR); RT.bl.push({t,f:fbo(t,null),w:bw,h:bh}); bw>>=1; bh>>=1; }
@@ -73,7 +77,6 @@ const CHUNKS = [];                               // {main, detail, b, cx, cz}
 const INST = {};                                 // type -> {mesh, items:[{x,y,z,yaw,s,td,t,tint}], far, grid}
 const DYN = [];                                  // per frame: {mesh,bones,nb,pal,lit,fx,dent,mask,flat,x,y,z,r,sh}
 const FXL = [];                                  // per frame: {mesh,m,col,mode}
-const instBuf = new Float32Array(8*6000);
 
 const SH = {near:{m:M4.id(),vp:M4.id()},far:{m:M4.id(),vp:M4.id(),age:99,x:0,z:0},V:M4.id(),P:M4.id(),B:M4.id()};
 SH.B.set([.5,0,0,0, 0,.5,0,0, 0,0,.5,0, .5,.5,.5-.00025,1]);
@@ -82,34 +85,24 @@ function fitShadow(o,cx,cy,cz,half,res,depth){
   const tx=2*half/res; V[12]=round(V[12]/tx)*tx; V[13]=round(V[13]/tx)*tx;
   M4.ortho(SH.P,-half,half,-half,half,1,depth*2); M4.mul(o.vp,SH.P,V); M4.mul(o.m,SH.B,o.vp);
 }
-function drawStatic(p,vp,shadow,maxD,detD){
-  gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uPV,false,vp);
-  for(const c of CHUNKS){ if(shadow&&c.ns) continue; const dx=max(0,abs(c.cx-CAM.x)-c.h),dz=max(0,abs(c.cz-CAM.z)-c.h),d=len2(dx,dz); if(!shadow&&d>maxD&&!c.big) continue;
-    if(!boxVis(c.b)) continue;
-    if(c.main&&c.main.n){ const k=c.main.cut,n=!k||d<detD?c.main.n:k[d<GFX.detail*2.2?1:0]; /* far off, and for the coarse far shadow, only the big parts: see bySize */ if(n){ gl.bindVertexArray(c.main.vao); gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_INT,0); GFX.draws++; GFX.tris+=n/3; } }
-    if(c.detail&&c.detail.n&&d<detD){ gl.bindVertexArray(c.detail.vao); gl.drawElements(gl.TRIANGLES,c.detail.n,gl.UNSIGNED_INT,0); GFX.draws++; GFX.tris+=c.detail.n/3; } }
-}
-function drawInst(p,vp,shadow,rad,cx,cz){
-  gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uPV,false,vp);
-  for(const k in INST){ const T=INST[k]; if(shadow&&T.noShadow) continue; const far=min(rad,T.far*(GFX.detail/200)); let n=0; const lim=T.mesh.cap;
-    T.grid.each(cx-far,cz-far,cx+far,cz+far,o=>{ const dx=o.x-cx,dz=o.z-cz; if(o.gone||dx*dx+dz*dz>far*far||n>=lim||!sphVis(o.x,o.y+T.hy*o.s,o.z,T.r*o.s)) return; const i=n*8; instBuf[i]=o.x;instBuf[i+1]=o.y;instBuf[i+2]=o.z;instBuf[i+3]=o.yaw;instBuf[i+4]=o.s;instBuf[i+5]=o.td||0;instBuf[i+6]=o.t||0;instBuf[i+7]=o.tint||0; n++; });
-    if(!n) continue; gl.bindBuffer(gl.ARRAY_BUFFER,T.mesh.inst); gl.bufferSubData(gl.ARRAY_BUFFER,0,instBuf,0,n*8); gl.bindVertexArray(T.mesh.vao); gl.drawElementsInstanced(gl.TRIANGLES,T.mesh.n,gl.UNSIGNED_INT,0,n); GFX.draws++; GFX.tris+=T.mesh.n/3*n; }
-}
 const ZDENT=new Float32Array(16), ONEP=new Float32Array(32);
-function drawDyn(p,vp,shadow){
+function drawDyn(p,vp,shadow,fade){   // fade: only what is part way to vanishing (true) or only what is not (false); undefined: all
   if(!DYN.length) return; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uPV,false,vp);
-  for(const o of DYN){ if(shadow){ if(o.noSh) continue; const dx=o.x-SH.near.x,dz=o.z-SH.near.z; if(dx*dx+dz*dz>(SH.near.h+o.r)**2) continue; } else if(!sphVis(o.x,o.y,o.z,o.r)) continue;
+  for(const o of DYN){ if(fade!==undefined&&(o.fx[2]<1)!==fade||SEE.shut&&!inRoom(o.x,o.z)&&!inObb(o.x,o.z,INT.R,o.r)) continue; if(shadow){ if(o.noSh) continue; const dx=o.x-SH.near.x,dz=o.z-SH.near.z; if(dx*dx+dz*dz>(SH.near.h+o.r)**2) continue; } else if(!sphVis(o.x,o.y,o.z,o.r)) continue;
     gl.uniformMatrix4fv(p.u.uB,false,o.bones,0,o.nb*16); gl.uniform4fv(p.u.uDent,o.dent||ZDENT); gl.uniform1i(p.u.uMask,o.mask|0);
     if(!shadow){ gl.uniform4fv(p.u.uPal,o.pal); gl.uniform4f(p.u.uLit,o.lit[0],o.lit[1],o.lit[2],o.lit[3]); gl.uniform4f(p.u.uFx,o.fx[0],o.fx[1],o.fx[2],o.fx[3]); gl.uniform1i(p.u.uFlat,o.flat?1:0); }
-    gl.bindVertexArray(o.mesh.vao); gl.drawElements(gl.TRIANGLES,o.mesh.n,gl.UNSIGNED_INT,0); GFX.draws++; GFX.tris+=o.mesh.n/3; }
+    gl.bindVertexArray(o.mesh.vao); gl.drawElements(gl.TRIANGLES,o.mesh.n,o.mesh.it,0); GFX.draws++; GFX.tris+=o.mesh.n/3; }
 }
 
 // ---------------------------------------------------------------- particles + skids buffers
 const PARTMAX=2200, partBuf=new Float32Array(PARTMAX*12); let partN=0;
 const partVAO=gl.createVertexArray(), partVB=gl.createBuffer(); gl.bindVertexArray(partVAO); gl.bindBuffer(gl.ARRAY_BUFFER,partVB); gl.bufferData(gl.ARRAY_BUFFER,partBuf.byteLength,gl.DYNAMIC_DRAW);
 for(let i=0;i<3;i++){ gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i,4,gl.FLOAT,false,48,i*16); gl.vertexAttribDivisor(i,1); }
-const SKMAX=1400, skBuf=new Float32Array(SKMAX*24); let skI=0, skDirty=false;
+const SKMAX=1400, skBuf=new Float32Array(SKMAX*24); let skI=0, skDirty=false, skSent=0, skTop=0;
 const skVAO=gl.createVertexArray(), skVB=gl.createBuffer(); gl.bindVertexArray(skVAO); gl.bindBuffer(gl.ARRAY_BUFFER,skVB); gl.bufferData(gl.ARRAY_BUFFER,skBuf.byteLength,gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,4,gl.FLOAT,false,16,0);
+// tyre marks: send the card only the new ones, draw only as many as there have ever been
+function drawSkids(shut){ if(skDirty){ skDirty=false; gl.bindBuffer(gl.ARRAY_BUFFER,skVB); if(skI<skSent){ gl.bufferSubData(gl.ARRAY_BUFFER,skSent*96,skBuf,skSent*24); skTop=SKMAX; skSent=0; } if(skI>skSent) gl.bufferSubData(gl.ARRAY_BUFFER,skSent*96,skBuf,skSent*24,(skI-skSent)*24); skSent=skI; skTop=max(skTop,skI); }
+  if(skTop&&!shut){ gl.useProgram(P_.skid.p); gl.bindVertexArray(skVAO); gl.drawArrays(gl.TRIANGLES,0,skTop*6); } }
 const emptyVAO=gl.createVertexArray();
 const waterVAO=gl.createVertexArray(); gl.bindVertexArray(waterVAO); { const b=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b); const q=[],n=8,S=3000; for(let i=0;i<n;i++)for(let j=0;j<n;j++){ const a=i/n*2*S-S,c=j/n*2*S-S,d=2*S/n; q.push(a,c,a,c+d,a+d,c+d,a,c,a+d,c+d,a+d,c); } gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(q),gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0); waterVAO.n=n*n*6; }
 gl.bindVertexArray(null);
@@ -123,14 +116,14 @@ function project(x,y,z){ const m=CAM.VP,w=m[3]*x+m[7]*y+m[11]*z+m[15]; if(w<=.1)
 
 let frameNo=0;
 function renderFrame(time,focus){
-  frameNo++; GFX.draws=0; GFX.tris=0; ensureTargets(); camUpdate();
+  frameNo++; GFX.draws=0; GFX.tris=0; ensureTargets(); camUpdate(); seeStart(); const shut=SEE.shut;   // shut: in a room with nothing of the outside in the picture
   const S=SKY,w=RT.w,h=RT.h;
   LIGHTS.sort((a,b)=>a.s-b.s); const nl=min(LIGHTS.length,GFX.quality===0?4:GFX.quality===1?7:MAXL);
   // --- shadows
   const nh=SH.near.h=GFX.quality?44:38; const fx=focus.x+CAM.fx*nh*.45, fz=focus.z+CAM.fz*nh*.45; SH.near.x=fx; SH.near.z=fz;
   fitShadow(SH.near,fx,focus.y,fz,nh,GFX.shadow0,130);
   const far=SH.far; far.age++; const cfx=CAM.x+CAM.fx*90, cfz=CAM.z+CAM.fz*90;
-  const doFar=far.age>30||len2(far.x-cfx,far.z-cfz)>38;
+  if(shut) far.age=99; const doFar=!shut&&(far.age>30||len2(far.x-cfx,far.z-cfz)>38);
   if(doFar){ far.age=0; far.x=cfx; far.z=cfz; fitShadow(far,cfx,focus.y*.6,cfz,230,GFX.shadow1,420); }
   FR.set(CAM.VP,0); FR.set(CAM.inv,16); FR.set(SH.near.m,32); FR.set(far.m,48);
   FR.set([CAM.x,CAM.y,CAM.z,time, S.sun[0],S.sun[1],S.sun[2],S.str, ...S.sunC,S.night, ...S.ambU,S.wet, ...S.ambD,S.rain, ...S.hor,S.fog, ...S.zen,S.cloud, ...S.glow,S.lit, S.lamp,S.hour,CAM.near,CAM.far, w,h,1/w,1/h, nl,0,0,2e-5],64);
@@ -140,36 +133,38 @@ function renderFrame(time,focus){
   gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.depthMask(true); gl.depthFunc(gl.LEQUAL);
   bindTex(0,null); bindTex(1,null); bindTex(6,null); bindTex(7,null); bindTex(9,null); bindTex(2,TEX.lamp); bindTex(3,TEX.noise); bindTex(4,TEX.atlas); bindTex(5,TEX.ao); bindTex(8,TEX.wave); if(!INV.black) INV.black=mkTex(1,1,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4),{lin:false}); bindTex(10,INV.tex||INV.black);
   gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2.2,4);
-  if(doFar){ gl.bindFramebuffer(gl.FRAMEBUFFER,RT.s1.f); gl.viewport(0,0,RT.s1.s,RT.s1.s); gl.clear(gl.DEPTH_BUFFER_BIT); setFrustum(far.vp); drawStatic(P_.stD,far.vp,true,9e9,0); drawInst(P_.inD,far.vp,true,GFX.quality===2?230:120,far.x,far.z); }
-  gl.bindFramebuffer(gl.FRAMEBUFFER,RT.s0.f); gl.viewport(0,0,RT.s0.s,RT.s0.s); gl.clear(gl.DEPTH_BUFFER_BIT); setFrustum(SH.near.vp); drawStatic(P_.stD,SH.near.vp,true,9e9,[16,40,90][GFX.quality]); drawInst(P_.inD,SH.near.vp,true,64,fx,fz); drawDyn(P_.dyD,SH.near.vp,true);
+  instStart(); let i0=0,i1=0,i2=0; if(!shut){ if(doFar){ setFrustum(far.vp); instGather(true,GFX.quality===2?230:120,far.x,far.z); } i0=IQ.m; setFrustum(SH.near.vp); instGather(true,64,fx,fz); i1=IQ.m; setFrustum(CAM.VP); instGather(false,9e9,CAM.x,CAM.z); i2=IQ.m; instSend(); }
+  if(doFar){ gl.bindFramebuffer(gl.FRAMEBUFFER,RT.s1.f); gl.viewport(0,0,RT.s1.s,RT.s1.s); gl.clear(gl.DEPTH_BUFFER_BIT); setFrustum(far.vp); drawStatic(P_.stD,far.vp,true,9e9,0,0); instDraw(P_.inD,far.vp,0,i0); }
+  if(!shut){ gl.bindFramebuffer(gl.FRAMEBUFFER,RT.s0.f); gl.viewport(0,0,RT.s0.s,RT.s0.s); gl.clear(gl.DEPTH_BUFFER_BIT); setFrustum(SH.near.vp); drawStatic(P_.stD,SH.near.vp,true,9e9,[16,40,90][GFX.quality],80); instDraw(P_.inD,SH.near.vp,i0,i1); drawDyn(P_.dyD,SH.near.vp,true); }
   gl.disable(gl.POLYGON_OFFSET_FILL);
-  // --- opaque
+  // --- opaque (colour is cleared as well: a phone's chip would otherwise fetch the old picture first)
   bindTex(0,RT.s0.t); bindTex(1,RT.s1.t);
-  gl.bindFramebuffer(gl.FRAMEBUFFER,RT.ms); gl.viewport(0,0,w,h); gl.clear(gl.DEPTH_BUFFER_BIT);
-  setFrustum(CAM.VP); drawDyn(P_.dy,CAM.VP,false); drawStatic(P_.st,CAM.VP,false,GFX.view,GFX.detail); drawInst(P_.in,CAM.VP,false,9e9,CAM.x,CAM.z);
-  gl.disable(gl.CULL_FACE); gl.depthMask(false); gl.useProgram(P_.sky.p); gl.bindVertexArray(emptyVAO); gl.drawArrays(gl.TRIANGLES,0,3);
-  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-  if(skDirty){ gl.bindBuffer(gl.ARRAY_BUFFER,skVB); gl.bufferSubData(gl.ARRAY_BUFFER,0,skBuf); skDirty=false; }
-  gl.useProgram(P_.skid.p); gl.bindVertexArray(skVAO); gl.drawArrays(gl.TRIANGLES,0,SKMAX*6);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,RT.ms); gl.viewport(0,0,w,h); gl.clearColor(0,0,0,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); setFrustum(CAM.VP);
+  if(INT.on) roomProgs(); if(INT.on){ drawDyn(P_.dy,CAM.VP,false); gl.useProgram(P_.st.p); gl.uniformMatrix4fv(P_.st.u.uPV,false,CAM.VP); if(INT.ch&&INT.ch.main.n) drawPieces(INT.ch.main); askHole(); } else { drawDyn(P_.dyO,CAM.VP,false,false); drawDyn(P_.dy,CAM.VP,false,true); }
+  if(!shut){ drawStatic(INT.on?P_.st:P_.stO,CAM.VP,false,GFX.view,GFX.detail,GFX.detail,INT.on?INT.ch:null); instDraw(INT.on?P_.in:P_.inO,CAM.VP,i1,i2); }
+  gl.disable(gl.CULL_FACE); gl.depthMask(false); if(!shut){ gl.useProgram(P_.sky.p); gl.bindVertexArray(emptyVAO); gl.drawArrays(gl.TRIANGLES,0,3); }
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA); drawSkids(shut);
   gl.disable(gl.BLEND);
-  // --- copy for the water to look at, then water
+  // --- the sea, if any of it can be seen, with a copy of the picture so far for it to look through; ponds and smoke close by need the copy too
   const copy=bits=>{ gl.bindFramebuffer(gl.READ_FRAMEBUFFER,RT.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,RT.res); gl.blitFramebuffer(0,0,w,h,0,0,w,h,bits,gl.NEAREST); };
-  copy(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); gl.bindFramebuffer(gl.FRAMEBUFFER,RT.ms); gl.depthMask(true);
-  bindTex(6,RT.col); bindTex(7,RT.dep); gl.useProgram(P_.water.p); gl.uniform1i(P_.water.u.uSteps,GFX.waterSteps); gl.bindVertexArray(waterVAO); gl.drawArrays(gl.TRIANGLES,0,waterVAO.n); drawPonds();
+  const sea=!shut&&SEE.sea.none<3,pond=!shut&&pondInView(),smoke=smokeNear(); GFX.sea=sea; if(sea||pond||smoke){ copy(sea||pond?gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT:gl.DEPTH_BUFFER_BIT); gl.bindFramebuffer(gl.FRAMEBUFFER,RT.ms); }
+  bindTex(6,RT.col); bindTex(7,sea||pond||smoke?RT.dep:TEX.far1);
+  if(sea){ gl.depthMask(true); gl.useProgram(P_.water.p); gl.uniform1i(P_.water.u.uSteps,GFX.waterSteps); ask(SEE.sea,seaPlane); } else if(!shut){ gl.colorMask(false,false,false,false); gl.useProgram(P_.seaD.p); ask(SEE.sea,seaPlane); gl.colorMask(true,true,true,true); }
+  if(pond){ gl.depthMask(true); drawPonds(); }
   // --- blended effects
   gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-  if(FXL.length){ const p=P_.fx; gl.useProgram(p.p); for(const f of FXL){ gl.uniformMatrix4fv(p.u.uM,false,f.m); gl.uniform4f(p.u.uCol,f.col[0],f.col[1],f.col[2],f.col[3]); gl.uniform1i(p.u.uMode,f.mode); gl.bindVertexArray(f.mesh.vao); gl.drawElements(gl.TRIANGLES,f.mesh.n,gl.UNSIGNED_INT,0); GFX.draws++; } }
+  if(FXL.length){ const p=P_.fx; gl.useProgram(p.p); for(const f of FXL){ gl.uniformMatrix4fv(p.u.uM,false,f.m); gl.uniform4f(p.u.uCol,f.col[0],f.col[1],f.col[2],f.col[3]); gl.uniform1i(p.u.uMode,f.mode); gl.bindVertexArray(f.mesh.vao); gl.drawElements(gl.TRIANGLES,f.mesh.n,f.mesh.it,0); GFX.draws++; } }
   drawFlows();
   if(partN){ gl.bindBuffer(gl.ARRAY_BUFFER,partVB); gl.bufferSubData(gl.ARRAY_BUFFER,0,partBuf,0,partN*12); const p=P_.part; gl.useProgram(p.p); gl.uniform3f(p.u.uCR,CAM.rx,CAM.ry,CAM.rz); gl.uniform3f(p.u.uCU,CAM.ux,CAM.uy,CAM.uz); gl.bindVertexArray(partVAO); gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,partN); }
   if(S.rain>.02){ gl.useProgram(P_.rain.p); gl.uniform3f(P_.rain.u.uCR,CAM.rx,CAM.ry,CAM.rz); gl.bindVertexArray(emptyVAO); gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,round(2600*min(1,S.rain)*(GFX.quality*.35+.3))); }
   // --- resolve + bloom + final
-  gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); bindTex(6,null); bindTex(7,null); copy(gl.COLOR_BUFFER_BIT); gl.bindVertexArray(emptyVAO);
-  let src=RT.col,sw=w,sh=h; gl.useProgram(P_.down.p);
-  RT.bl.forEach((b,i)=>{ bindTex(6,src); gl.bindFramebuffer(gl.FRAMEBUFFER,b.f); gl.viewport(0,0,b.w,b.h); gl.uniform3f(P_.down.u.uK,1/sw,1/sh,i?0:1.35/GFX.exposure*.62); gl.drawArrays(gl.TRIANGLES,0,3); src=b.t; sw=b.w; sh=b.h; });
+  gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); bindTex(6,null); bindTex(7,null); const pic=RT.smp?RT.col:RT.mc; if(RT.smp) copy(gl.COLOR_BUFFER_BIT); gl.bindFramebuffer(gl.FRAMEBUFFER,RT.ms); gl.invalidateFramebuffer(gl.FRAMEBUFFER,RT.smp?[gl.COLOR_ATTACHMENT0,gl.DEPTH_ATTACHMENT]:[gl.DEPTH_ATTACHMENT]); gl.bindVertexArray(emptyVAO);   // done with the big buffers: they need not be kept
+  let src=pic,sw=w,sh=h; gl.useProgram(P_.down.p);
+  RT.bl.forEach((b,i)=>{ bindTex(6,src); gl.bindFramebuffer(gl.FRAMEBUFFER,b.f); gl.invalidateFramebuffer(gl.FRAMEBUFFER,CATT); gl.viewport(0,0,b.w,b.h); gl.uniform3f(P_.down.u.uK,1/sw,1/sh,i?0:1.35/GFX.exposure*.62); gl.drawArrays(gl.TRIANGLES,0,3); src=b.t; sw=b.w; sh=b.h; });
   gl.useProgram(P_.up.p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE);
   for(let i=RT.bl.length-1;i>0;i--){ const a=RT.bl[i],b=RT.bl[i-1]; bindTex(6,a.t); gl.bindFramebuffer(gl.FRAMEBUFFER,b.f); gl.viewport(0,0,b.w,b.h); gl.uniform3f(P_.up.u.uK,1/a.w,1/a.h,.82); gl.drawArrays(gl.TRIANGLES,0,3); }
   gl.disable(gl.BLEND); const aa=RT.smp===0;
-  gl.bindFramebuffer(gl.FRAMEBUFFER,aa?RT.ldf:null); gl.viewport(0,0,w,h); bindTex(6,RT.col); bindTex(9,RT.bl[0].t); gl.useProgram(P_.fin.p); gl.uniform4f(P_.fin.u.uP,GFX.exposure,.085,GFX.sat,time%10); gl.uniform4f(P_.fin.u.uQ,GFX.hurt,GFX.fade,0,0); gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,aa?RT.ldf:null); if(aa) gl.invalidateFramebuffer(gl.FRAMEBUFFER,CATT); gl.viewport(0,0,w,h); bindTex(6,pic); bindTex(9,RT.bl[0].t); gl.useProgram(P_.fin.p); gl.uniform4f(P_.fin.u.uP,GFX.exposure,.085,GFX.sat,time%10); gl.uniform4f(P_.fin.u.uQ,GFX.hurt,GFX.fade,0,0); gl.drawArrays(gl.TRIANGLES,0,3);
   if(aa){ gl.bindFramebuffer(gl.FRAMEBUFFER,null); bindTex(6,RT.ldr); gl.useProgram(P_.fxaa.p); gl.uniform3f(P_.fxaa.u.uK,1/w,1/h,0); gl.drawArrays(gl.TRIANGLES,0,3); }
   DYN.length=0; FXL.length=0;
 }

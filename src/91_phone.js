@@ -193,7 +193,7 @@ class Cabbie extends Driver{
     const ux=S.e.dx*S.g,uz=S.e.dz*S.g,dx=S.x-c.x,dz=S.z-c.z,f=dx*ux+dz*uz,l=abs(-dx*uz+dz*ux),last=!(this.route&&this.route.length);
     if(!last||c.fx*ux+c.fz*uz<.75||f>48||l>7||f<-6) return;
     // pull in to the kerb over the last stretch, slowing to a stop beside the place
-    const A=this.P[this.k+1]||S,lane=((A.x-S.e.a.x)*-S.e.dz+(A.z-S.e.a.z)*S.e.dx)*S.g; this.off=-(S.kw-lane)*sat((40-f)/22); this.offT=9;
+    const A=this.P[this.k+1]||S,lane=((A.x-S.e.a.x)*-S.e.dz+(A.z-S.e.a.z)*S.e.dx)*S.g; this.off=-((jnKerb(c,S)?S.kw:lane)-lane)*sat((40-f)/22); this.offT=9;
     const v=c.fwd,vt=sqrt(max(0,f-.8)*3.6); if(v>vt+.4){ c.thr=max(-1,-(v-vt)*.45); c.hb=false; } else c.thr=min(c.thr,.45);
     if(f<1.3||f<5&&abs(v)<.6&&this.vo>4){ this.halt=true; c.thr=0; c.hb=true; } } }
 // a cab on its way, or with you in it
