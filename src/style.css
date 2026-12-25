@@ -370,7 +370,7 @@ h1 span{display:block}h1 span+span{margin-left:.62em;color:var(--sulfur)}
 #phone .plc:hover{background:#0000000a}
 #phone .plc .pin{width:36px;height:36px;border-radius:50%;background:#e2efe6;display:grid;place-items:center;flex:none}
 #phone .plc .pin svg{width:18px;height:18px;fill:var(--g)}
-#phone .plc .tx{flex:1;min-width:0}#phone .plc .tx b{display:block;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#phone .plc .tx small{color:#626b71;font-size:14px}
+#phone .plc .tx{flex:1;min-width:0}#phone .plc .tx b{display:block;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#phone .plc .tx small{display:block;color:#626b71;font-size:14px}
 #phone .plc .fare{font-weight:700;font-size:15px}
 #phone .sec{padding:12px 16px 4px;font-size:14px;font-weight:700;color:#626b71;letter-spacing:.03em;text-transform:uppercase}
 #phone .fmap{flex:1;min-height:150px;position:relative;margin-top:-44px;background:#9fc9c1}

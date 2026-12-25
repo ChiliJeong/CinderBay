@@ -73,22 +73,22 @@ function accHoldInit(){ canvas.addEventListener('mousedown',e=>{ if(e.button!==2
 // The bars, the money, the little map and the buttons stay put. Every other box is put as near as can be to its usual place where it covers none of them, the ones that matter most first
 const ACC_BOX=['low','flags','job','feed','tip','place'], ACC_SOFT=new Set(['feed','tip','place']);
 function accFree(){ for(const id of ACC_BOX){ const e=el(id),s=e.style; for(const p of ['left','right','top','bottom','width','maxWidth','visibility','fontSize']) s[p]=''; e.classList.remove('one'); } ACC.laid=false; ACC.natK=''; ACC.lay={}; }
-function accLay(dt){ const on=ACC.ts>0||ACC.big>0||ACC.left&&INP.touch; if(!on){ if(ACC.laid) accFree(); return; } const lay=ACC.lay;
+function accLay(dt){ const on=ACC.ts>0||INP.touch; if(!on){ if(ACC.laid) accFree(); return; } const lay=ACC.lay;
   if(lay.tip&&lay.tip.hid) UI.tipT+=dt; if(lay.feed&&(lay.feed.hid||lay.feed.one)) for(let i=UI.feed.length-(lay.feed.hid?1:2);i>=0;i--) UI.feed[i].t+=dt;   // what has no room now waits for it, nothing is lost
   const W=innerWidth,H=innerHeight,k=UI.$touch,mode=[W,H,ACC.ts,ACC.big,ACC.left,INP.touch].join(),big=UI.$big.classList.contains('on'),c_=e=>e.className+(e._t||''),sig=[mode,UI.lines[0]&&UI.lines[0].t,ACC.C.length,UI.feed.length,UI.$asks_||(UI.$asks_=el('asks')).textContent,c_(UI.$ask),c_(UI.$ask2),c_(UI.$job),c_(UI.$jobn),c_(UI.$jobt),UI.$clock.className,UI.$meter.className,c_(UI.$tip),UI.$flags.className,UI.$hide.className,!!PL.car,k.className,PHONE.on,c_(UI.$place),UI.$arm.className,big].join('|'); ACC.layT=(ACC.layT||0)-dt; if(sig===ACC.sig&&ACC.layT>0) return; ACC.sig=sig; ACC.layT=.7;
   if(ACC.natK!==mode){ accFree(); ACC.natK=mode; ACC.laid=true; ACC.pad=parseFloat(getComputedStyle(UI.$mini).left)||10; for(const id of ACC_BOX){ if(id==='feed'&&PHONE.on){ ACC.natK=''; continue; } const e=el(id),c=getComputedStyle(e); ACC.lay[id]={nx:id==='flags'||id==='low'?null:e.offsetLeft,ny:id==='low'?null:e.offsetTop,nb:id==='low'?parseFloat(c.bottom)||0:0,r:id==='feed'&&!(parseFloat(c.left)<W*.3)}; } }
-  const G=ACC.pad,O=[],add=r=>{ if(r.width>1&&r.height>1) O.push([r.left,r.top,r.right,r.bottom]); },see=e=>{ if(getComputedStyle(e).visibility!=='hidden') add(e.getBoundingClientRect()); }; for(const id of ['vitals','purse','mini','pbadge','arm','ride']) see(el(id)); if(INP.touch) for(const b of k.querySelectorAll('button')) see(b); if(big) for(const e of [UI.$bigt,UI.$bigs]){ const q=document.createRange(); q.selectNodeContents(e); add(q.getBoundingClientRect()); }
-  const live={low:true,flags:LAW.heat>0,job:UI.$job._on||UI.$job._bar||/\b(on|bar)\b/.test(UI.$job.className),feed:UI.feed.length>0&&!PHONE.on,tip:UI.$tip.classList.contains('on'),place:UI.$place.classList.contains('on')};
+  const G=ACC.pad,O=[],add=(r,q=1)=>{ if(r.width>1&&r.height>1) O.push([r.left,r.top,r.right,r.bottom,q]); },see=(e,q)=>{ if(getComputedStyle(e).visibility!=='hidden') add(e.getBoundingClientRect(),q); }; for(const id of ['vitals','purse','mini','pbadge','arm','ride']) see(el(id)); if(INP.touch) for(const b of k.querySelectorAll('button')) see(b,12); if(big) for(const e of [UI.$bigt,UI.$bigs]){ const q=document.createRange(); q.selectNodeContents(e); add(q.getBoundingClientRect()); }
+  const live={low:true,flags:UI.$flags.classList.contains('on'),job:/\b(on|bar)\b/.test(UI.$job.className),feed:UI.feed.length>0&&!PHONE.on,tip:UI.$tip.classList.contains('on'),place:UI.$place.classList.contains('on')};
   // the best spot for a box w by h: [cost, x, y]. Anything over 4000 covers something
   const spot=(L,id,w,h)=>{ const nx=L.nx===null?(W-w)/2:L.r?W-G-w:L.nx,ny=L.ny===null?H-L.nb-h:L.ny,X=[nx,G,W-w-G,(W-w)/2],Y=[ny,G,H-h-G]; let best=[1e18,clamp(nx,4,max(4,W-w-4)),clamp(ny,4,max(4,H-h-4))]; if(L.x!==undefined){ X.push(L.x); Y.push(L.y); } for(const o of O){ X.push(o[2]+8,o[0]-w-8); Y.push(o[3]+6,o[1]-h-6); }
-    for(const x of X){ if(x<4||x+w>W-4) continue; for(const y of Y){ if(y<4||y+h>H-4) continue; let c=abs(x-nx)+abs(y-ny)*1.3; if(x===L.x&&y===L.y) c-=30; for(const o of O){ if(c>=best[0]) break; const a=min(x+w,o[2])-max(x,o[0]),b=min(y+h,o[3])-max(y,o[1]); if(a>1&&b>1) c+=4000+a*b*4; } if(c<best[0]) best=[c,x,y]; } } return best; };
+    for(const x of X){ if(x<4||x+w>W-4) continue; for(const y of Y){ if(y<4||y+h>H-4) continue; let c=abs(x-nx)+abs(y-ny)*1.3; if(x===L.x&&y===L.y) c-=30; for(const o of O){ if(c>=best[0]) break; const a=min(x+w,o[2])-max(x,o[0]),b=min(y+h,o[3])-max(y,o[1]); if(a>1&&b>1) c+=(4000+a*b*4)*o[4]; } if(c<best[0]) best=[c,x,y]; } } return best; };
   for(const id of ACC_BOX){ if(!live[id]) continue; const e=el(id),L=lay[id],s=e.style,wp=id==='low'?'width':'maxWidth'; if(!L) continue; s.width=s.maxWidth=s.fontSize=''; e.classList.remove('one'); let w=e.offsetWidth,h=e.offsetHeight; if(!w||!h) continue; let B=[...spot(L,id,w,h),w,h,'',false,'']; const w0=w;
     if(B[0]>=4000&&id!=='flags') for(const [one,f] of id==='feed'?[[false,''],[true,'']]:id==='job'||id==='low'?[[false,''],[false,'.8em']]:[[false,'']]){ e.classList.toggle('one',one); s.fontSize=f; for(const v of [w0*.82,w0*.66,w0*.52,W-2*G]){ if(v<140) continue; const q=round(v)+'px'; s[wp]=q; w=e.offsetWidth; h=e.offsetHeight; const c=spot(L,id,w,h); c[0]+=f?300:60; if(c[0]<B[0]) B=[...c,w,h,q,one,f]; if(B[0]<4000) break; } if(B[0]<4000) break; }
-    const [c,x,y]=B; w=B[3]; h=B[4]; s[wp]=B[5]; s.fontSize=B[7]; e.classList.toggle('one',B[6]); L.x=x; L.y=y; L.one=B[6]; L.hid=c>=4000&&ACC_SOFT.has(id); s.visibility=L.hid?'hidden':''; if(L.hid) continue; O.push([x,y,x+w,y+h]);
+    const [c,x,y]=B; w=B[3]; h=B[4]; s[wp]=B[5]; s.fontSize=B[7]; e.classList.toggle('one',B[6]); L.x=x; L.y=y; L.one=B[6]; L.hid=c>=4000&&ACC_SOFT.has(id); s.visibility=L.hid?'hidden':''; if(L.hid) continue; O.push([x,y,x+w,y+h,1]);
     if(id==='low'){ s.left=x+w/2+'px'; s.bottom=H-y-h+'px'; } else if(id==='flags'){ s.left=x+w/2+'px'; s.top=y+'px'; } else if(id==='feed'&&x+w/2>W/2){ s.left='auto'; s.right=W-x-w+'px'; s.top=y+'px'; } else { s.left=x+'px'; s.right='auto'; s.bottom='auto'; s.top=y+'px'; } } }
 { const lines=PHONE.lines; PHONE.lines=function(on){ for(const p of ['left','right','top','bottom']) UI.$feed.style[p]=''; UI.$feed.style.maxWidth=UI.$feed.style.visibility=''; UI.$feed.classList.remove('one'); ACC.lay.feed&&(ACC.lay.feed.hid=ACC.lay.feed.one=false); ACC.sig=''; lines.call(this,on); };
   // the phone with bigger words is a bigger phone: its whole screen grows, and it gets wider where the window has room, so that every app keeps the width it was drawn for. On a narrow window it takes the whole screen
-  PHONE.fit=function(){ const W=innerWidth,H=innerHeight,k=min(1.15,(H-28)/744,W*(W<=430?.97:.92)/364),T=ACC.k; let full=k<.62,z=1,w=360; if(T>1){ if(W<560) full=true; if(full) z=min(T,max(1,W/288)); else { w=min(22+338*T,W*.92/k); z=min(T,(w-22)/300); } }
+  PHONE.fit=function(){ const W=innerWidth,H=innerHeight,k=min(1.15,(H-28)/744,W*(W<=430?.97:.92)/364),T=ACC.k; let full=k<.62,z=1,w=360; if(T>1){ if(W<560) full=true; if(full) z=min(T,max(1,W/288),max(1.15,H/300)); else { w=min(22+338*T,W*.92/k); z=min(T,(w-22)/300); } }
     const s=this.$.style; setC(this.$,'full',full); const in_=(full?min(440*z,W):w-22)/z; setC(this.$,'short',T>1&&(full?H:718)/z<640); setC(this.$,'wide',in_>=400); setC(this.$,'nar',in_<324); s.setProperty('--pk',full?1:k.toFixed(3)); s.setProperty('--pz',z.toFixed(3)); s.setProperty('--pw',round(w)+'px'); }; }
 
 // ---------------------------------------------------------------- keys and controller: in menus, on the map and on the phone
@@ -170,19 +170,19 @@ const ACC_CSS=`
 .tx .touch #job,.tx .touch #tip{max-width:min(19em,74vw)}
 .tx #feed{max-width:min(20em,62vw)}
 .tx #tune{display:none}
-.tx .touch #gain{position:absolute;top:100%;right:58px}
+.touch #gain{position:absolute;top:100%;right:58px}
 #feed.one .toast:not(:last-child){display:none}
-.tx #phone.nar .home{padding-left:14px;padding-right:14px}.tx #phone.nar .pages .grid{grid-template-columns:repeat(3,1fr)}.tx #phone.nar .dock{padding:12px 4px}.tx #phone.nar .dock .grid{gap:0}.tx #phone.nar .dock .app i{width:54px;height:54px}.tx #phone.nar .dock .app{letter-spacing:-.02em}
-.tx #asks button{max-width:100%}
+.tx #phone .rowl .tx span,.tx #phone .plc .tx b{white-space:normal}.tx #phone .rowl .tx span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.tx #phone.short .call{padding-top:44px;padding-bottom:52px}.tx #phone.nar .home{padding-left:14px;padding-right:14px}.tx #phone.nar .pages .grid{grid-template-columns:repeat(3,1fr)}.tx #phone.nar .dock{padding:12px 4px}.tx #phone.nar .dock .grid{gap:0;grid-template-columns:repeat(4,minmax(0,1fr))}.tx #phone.nar .dock .app i{width:48px;height:48px}.tx #phone.nar .dock .app{letter-spacing:-.02em}
+.tx #asks,.touch #asks{min-height:0}.tx #asks button{max-width:100%}.tx #phone .weather .two{grid-template-columns:repeat(2,minmax(0,1fr))}.tx #phone.nar .weather .two .box{column-gap:6px;padding:12px 10px}
 .tx .fld input.code{font-size:1.5rem}
 .tx #phone .scr{zoom:var(--pz,1)}
 .tx #phone:not(.full) .dev{width:var(--pw,360px)}
 .tx #pnote{font-size:.95em}
 .tx #place{white-space:normal;text-wrap:balance;font-size:1.4em;max-width:60vw}
-@media(max-width:640px){.tx #map{grid-template-columns:1fr;grid-template-rows:1fr minmax(150px,46%)}.tx .chit header,.tx .row,.tx .fld,.tx .keys,.tx .prose{padding-left:18px;padding-right:14px}
+@media(max-width:640px){:is(.tx,.bigt) .touch #big{right:62px}.bigt .touch #big{right:76px}.tx .vit{grid-template-columns:2.7em 1fr auto;padding:0 .4em 0 .5em}.tx .vit span{letter-spacing:0;font-size:.76em}.tx #map{grid-template-columns:1fr;grid-template-rows:1fr minmax(150px,46%)}.tx .chit header,.tx .row,.tx .fld,.tx .keys,.tx .prose{padding-left:18px;padding-right:14px}
   .tx .row:has(.v){grid-template-columns:1fr}.tx .row .v{grid-column:1;grid-row:auto;justify-self:start;margin-left:-12px}.tx .row .v em{min-width:4em}.tx .row .t:not(:has(+.d)){grid-row:auto}.tx .row .p{grid-row:1/span 2}
   .tx .keys tr{display:grid}.tx .keys td{text-align:left}}
-@media(max-height:480px){.tx .touch #vitals{width:min(14em,40vw)}.tx .touch #dash{right:122px;top:calc(var(--pad) + 3.6em)}.tx #touch [data-t=pause]{top:80px}.tx #touch [data-t=map],.tx #touch [data-t=phone]{top:134px}.tx h1{font-size:52px}.tx #tmenu{width:min(34rem,94vw)}.tx #tmenu .row .t{font-size:1.2rem}.tx .chit{width:min(34rem,100%)}.tx #title{overflow:auto}}
+@media(max-height:480px){.tx .touch #vitals{width:min(14em,40vw)}.touch #dash{right:122px}.tx .touch #dash{top:calc(var(--pad) + 3.6em)}.tx #touch [data-t=pause]{top:80px}.tx #touch [data-t=map],.tx #touch [data-t=phone]{top:134px}.tx h1{font-size:52px}.tx #tmenu{width:min(34rem,94vw)}.tx #tmenu .row .t{font-size:1.2rem}.tx .chit{width:min(34rem,100%)}.tx #title{overflow:auto}}
 
 .cbx #varm .fill{background-image:repeating-linear-gradient(115deg,#0000 0 5px,#10262a99 5px 8px)}
 .cbx .up .cloth{stroke-width:2.6}.cbx .cloth{stroke-dasharray:3 2.4}.cbx .up .cloth{stroke-dasharray:none}
@@ -210,14 +210,14 @@ const ACC_CSS=`
 .hc #phone .btn.g,.hc #phone .f-head{--g:#0b5f30}.hc #phone .btn[aria-disabled=true]{opacity:.7}.hc #phone .rowl.off{opacity:.75}.hc #phone .wid,.hc #phone .dock{background:#081416c0}
 
 .touch #dash,.touch #purse{z-index:1}
-.bigt #touch{zoom:1.25}.bigt #stick{zoom:.8}
+.bigt .touch #dash{right:82px}.bigt #touch{zoom:1.25}.bigt #stick{zoom:.8}
 .lefty #touch :is([data-t=fire],[data-t=aim],[data-t=jump],[data-t=wep],[data-t=car],[data-t=gas],[data-t=brake],[data-t=hb],[data-t=horn],[data-t=radio]){right:auto}
 .lefty [data-t=fire]{left:22px}.lefty [data-t=aim],.lefty [data-t=wep]{left:104px}.lefty [data-t=jump],.lefty [data-t=car],.lefty [data-t=hb]{left:30px}.lefty [data-t=gas]{left:20px}.lefty [data-t=brake],.lefty [data-t=radio]{left:108px}.lefty [data-t=horn]{left:184px}
 .lefty .touch #phone:not(.full) .dev{right:auto;left:max(5vw,24px);transform-origin:0 50%}
 .lefty .touch #panel{justify-content:flex-start}
 @media(max-height:480px){.lefty #touch [data-t=car]{right:auto;left:184px}
-  .bigt #touch [data-t=pause]{top:8px;right:136px}.bigt #touch [data-t=map]{top:8px;right:190px}.bigt #touch [data-t=phone]{top:8px;right:244px}
-  .lefty.bigt .touch #mini{width:88px;height:88px}}
+  .touch #dash{right:122px}.bigt .touch #dash{right:var(--pad)}.bigt #touch [data-t=pause]{top:8px;right:136px}.bigt #touch [data-t=map]{top:8px;right:190px}.bigt #touch [data-t=phone]{top:8px;right:244px}
+  .lefty.bigt .touch #mini{width:88px;height:88px}.tx.lefty.bigt .touch #mini{left:calc(var(--pad)*2 + min(calc(var(--u)*14),40vw));top:var(--pad)}}
 @media(max-width:640px){.lefty .touch #panel{justify-content:center}}
 @media(forced-colors:active){.trk i,#meter i,.row.sel,#touch button.dn{forced-color-adjust:none}}
 `;
