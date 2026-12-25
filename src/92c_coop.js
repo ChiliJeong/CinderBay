@@ -9,7 +9,7 @@
 // A job: {id, name, by, ico, mins, pay:[least,most], floor: seconds, d, how:[…], words:[…], hz: how often the state is told,
 //   s one line for the list, d what it is about. parts(n)   the parts for n players, the ones that can't be done without first (numbers into `role`); role:[[name, what you do],…]
 //   plan(rnd)  the places, the same for everybody: made from one shared number, never sent
-//   init(P,n)  the state at the start. Its shape is also what a state from somebody else is checked against
+//   init(P,n)  the state at the start. Its shape is also what a state from somebody else is checked against      lim  what its numbers may be: {name: (v,plan)=>v}, see copInt and copNum
 //   sim(C,dt)  the lead only: the clock, what goes wrong, when it is over (S.done 1 done, 2 lost, 3 stopped because the others left; S.qu how well, 0 to 100; S.why)
 //   ev(C,slot,c,v)  the lead hears that somebody did something      me(J,C,role,dt)  your own part, every step      draw(C)  the scene, for everybody near
 //   site(C,i) where the i-th player starts      off() your own things put away      bad:[…] why it was lost      say(C) one line about how far you are}
@@ -26,24 +26,26 @@ const copBusy=()=>!!(COP.J&&STORY.cur===COP.J);
 function copDeal(C){ const P=C.job.parts(C.cr.length).slice(),want=C.cr.map(s=>[s,C.ro[s]]); C.ro={}; for(const [s,r] of want){ const i=P.indexOf(r); if(i>=0){ C.ro[s]=r; P.splice(i,1); } } for(const s of C.cr) if(C.ro[s]===undefined) C.ro[s]=P.shift()??0; C.inp={}; C.dirty=true; }
 function copPack(C){ return {t:'s',id:C.id,j:C.job.id,l:C.lead,e:C.e,q:++C.q,st:C.st,cr:C.cr,rd:C.cr.map(s=>C.rd[s]?1:0),ro:C.cr.map(s=>C.ro[s]|0),sd:C.sd,...(C.S?{S:C.S}:{})}; }
 function copShow(C){ if(UI.modal&&UI.top&&UI.top.fn===copMenu) COP.re=true; }
-function copAsk(job){ const w=copWhy(); if(w||!NET.live()){ sfx.dry(); UI.toast(w||'This needs a friend. Nobody else is in the room yet.'); return; } if(COP.C){ sfx.dry(); UI.toast('One job at a time in a room.'); return; } const me=NET.me; COP.C={id:nRnd(8),job,lead:me,e:0,q:0,st:0,cr:[me],rd:{},ro:{},sd:floor(Math.random()*1e9),S:null,P:null,heard:nNow(),t0:nNow()}; copDeal(COP.C); COP.pg=null; UI.refresh(); }
+function copAsk(job){ const w=copWhy(); if(w||!NET.live()){ sfx.dry(); UI.toast(w||'This needs a friend. Nobody else is in the room yet.'); return; } if(COP.C){ sfx.dry(); UI.toast('One job at a time in a room.'); return; } const me=NET.me; COP.C={id:nRnd(8),yes:true,job,lead:me,e:0,q:0,st:0,cr:[me],rd:{},ro:{},sd:floor(Math.random()*1e9),S:null,P:null,heard:nNow(),t0:nNow()}; copDeal(COP.C); COP.pg=null; UI.refresh(); }
 function copDrop(C,s,how){ const i=C.cr.indexOf(s); if(i<0) return; C.cr.splice(i,1); delete C.rd[s]; delete C.ro[s]; delete C.inp[s]; if(C.S&&C.job.gone) C.job.gone(C,s); if(C.cr.length) copDeal(C); if(how) copNote(`${copNm(s)} ${how}`); }
 const copNote=t=>{ UI.toast(t); COP.re=true; };
 // the job is over for the room: forgotten here, and never taken up again if a late message still speaks of it
 function copEnd(C){ COP.over.push(C.id); if(COP.over.length>12) COP.over.shift(); if(COP.C===C) COP.C=null; if(COP.inv&&COP.inv.id===C.id) COP.inv=null; COP.re=true; }
 function copCall(C,w){ copPost({t:'x',id:C.id}); copEnd(C); if(w) UI.toast(w); }
-// you step out: of the ready screen, or of a job that is running
-function copOut(C){ if(!copIn(C)) return; copPost({t:'out',id:C.id}); const L=copLead(C); C.cr=C.cr.filter(s=>s!==NET.me); if(!C.cr.length){ copCall(C); return; } if(L) copNext(C); COP.re=true; }
+// you step out: of the ready screen, or of a job that is running. C.yes: you have said yes yourself, and haven't stepped out since. Without it nobody can put you into a job
+function copOut(C){ C.yes=false; if(!copIn(C)) return; copPost({t:'out',id:C.id}); const L=copLead(C); C.cr=C.cr.filter(s=>s!==NET.me); if(!C.cr.length){ copCall(C); return; } if(L) copNext(C); COP.re=true; }
 const copNext=C=>{ C.lead=C.cr.filter(s=>s!==C.lead&&NET.M[s]&&!NET.M[s].away).sort()[0]??C.cr[0]; C.heard=nNow(); };
 function copReady(C,on){ const w=on?copWhy():null; if(w){ sfx.dry(); UI.toast(w); return; } if(copLead(C)){ C.rd[NET.me]=on; C.dirty=true; } else { C.rd[NET.me]=on; copPost({t:'rd',id:C.id,b:on?1:0},C.lead); } COP.re=true; }
 function copWant(C,s,r){ const P=C.job.parts(C.cr.length); if(!P.includes(r)||C.st) return; const o=copWho(C,r),was=C.ro[s]; if(o!==undefined&&o!==s){ if(C.rd[o]) return; C.ro[o]=was; } C.ro[s]=r; C.dirty=true; COP.re=true; }
-function copJoin(C){ const w=copWhy(); if(w){ sfx.dry(); UI.toast(w); return; } COP.inv=null; copPost({t:'in',id:C.id},C.lead); COP.join=nNow(); UI.toast(C.st?'Stepping in…':'You are in'); }
+function copJoin(C){ const w=copWhy(); if(w){ sfx.dry(); UI.toast(w); return; } COP.inv=null; C.yes=true; C.tried=false; copPost({t:'in',id:C.id},C.lead); COP.join=nNow(); UI.toast(C.st?'Stepping in…':'You are in'); }
 function copAdd(C,s){ if(C.cr.includes(s)||C.cr.length>=4) return; C.cr.push(s); C.cr.sort(); copDeal(C); if(C.S){ if(C.job.came) C.job.came(C,s); C.S.lone=0; } copNote(`${copNm(s)} ${C.st?'steps in':'is in'}`); }
 function copGo(C){ C.st=1; C.P=null; C.S=C.job.init(copPlan(C),C.cr.length); Object.assign(C.S,{t:0,done:0,qu:100,why:0,lone:0}); C.T=C.job.init(copPlan(C),C.cr.length); C.inp={}; C.dirty=true; }
 
 // ---- what others say. Every field is checked: it came from another machine
 const copSlots=a=>Array.isArray(a)?[...new Set(a.slice(0,4).map(v=>floor(nNum(v,0,3))))].filter(s=>s===NET.me||NET.M[s]):[];
-function copClean(T,s){ const o={}; if(!s||typeof s!=='object') return null; for(const k of [...Object.keys(T),'t','done','qu','why','lone']){ const d=T[k]; o[k]=Array.isArray(d)?d.map((v,i)=>nNum(Array.isArray(s[k])?s[k][i]:v,-1e7,1e7,v)):nNum(s[k],-1e7,1e7,d||0); } return o; }
+// a job's lim: the numbers that may only be so big (a place on the map) or have to be whole (a place in a list)
+const copInt=(a,b)=>v=>clamp(floor(v),a,b), copNum=(a,b)=>v=>clamp(v,a,b), COP_LIM={done:copInt(0,3),why:copInt(0,9)}, COP_EDGE=2300;
+function copClean(job,T,s,P){ const o={}; if(!s||typeof s!=='object') return null; for(const k of [...Object.keys(T),'t','done','qu','why','lone']){ const d=T[k]; o[k]=Array.isArray(d)?d.map((v,i)=>nNum(Array.isArray(s[k])?s[k][i]:v,-1e7,1e7,v)):nNum(s[k],-1e7,1e7,d||0); const f=job.lim[k]||COP_LIM[k]; if(f) o[k]=Array.isArray(d)?o[k].map(v=>f(v,P)):f(o[k],P); } return o; }
 NET_APP.cop=(M,m)=>{ const R_=M.copR||(M.copR=[]); if(frdMuch(R_,160,4)) return; const C=COP.C,s=M.slot,mine=C&&C.id===m.id,led=mine&&copLead(C); if(m.t!=='hi'&&(typeof m.id!=='string'||!COP_ID.test(m.id))) return;
   switch(m.t){
     case 'hi': M.cop=floor(nNum(m.v,1,99)); if(!m.r) copPost({t:'hi',v:COP.v,r:1},s); COP.re=true; break;
@@ -61,8 +63,9 @@ function copHear(M,m){ let C=COP.C; const s=M.slot,job=copJob(m.j),e=floor(nNum(
   if(C&&C.id!==m.id){ /* two at once: a job that is running stays, else the one the lower number asked for */ const dead=nNow()-C.heard>8&&!copLead(C); if(!dead&&(C.st>st||C.st===st&&C.lead<s)) return; const mine=copIn(C); if(copLead(C)) copPost({t:'x',id:C.id}); copEnd(C); C=null; if(mine) UI.toast(`${M.name} asked at the same moment. One job at a time in a room.`,5000); }
   if(!C){ if(frdMuch(M.copN||(M.copN=[]),5,60)) return; C=COP.C={id:m.id,job,lead:s,e,q:-1,st:0,cr:[],rd:{},ro:{},sd:floor(nNum(m.sd,0,1e9)),S:null,P:null,inp:{},heard:nNow(),t0:nNow()}; if(!st) copInvite(C,M); }
   else { if(e<C.e||e===C.e&&(C.lead===s?q<=C.q:C.lead<s&&C.lead!==NET.me||copLead(C)&&NET.me<s)) return; if(copLead(C)&&(e>C.e||s<NET.me)) C.dirty=false; }
+  if(cr.includes(NET.me)&&!C.yes){ /* sent before they heard that you stepped out, or you were never asked */ if(!(C.outT>nNow())){ C.outT=nNow()+1; copPost({t:'out',id:C.id}); } cr.splice(cr.indexOf(NET.me),1); if(!cr.length) return; }
   const was=C.st+','+C.cr.join()+','+JSON.stringify(C.ro)+JSON.stringify(C.rd),had=copIn(C); C.lead=s; C.e=e; C.q=q; C.cr=cr; C.heard=nNow(); C.st=st; const rd=Array.isArray(m.rd)?m.rd:[],ro=Array.isArray(m.ro)?m.ro:[],ids=Array.isArray(m.cr)?m.cr:[]; C.rd={}; C.ro={}; ids.slice(0,4).forEach((v,i)=>{ if(cr.includes(v)){ C.rd[v]=!!rd[i]; C.ro[v]=floor(nNum(ro[i],0,job.role.length-1)); } });
-  if(st){ if(!C.T) C.T=job.init(copPlan(C),2); const S=copClean(C.T,m.S); if(S){ if(C.S&&job.keep) job.keep(C,C.S,S); C.S=S; } } if(!had&&copIn(C)) COP.join=0; if(was!==C.st+','+C.cr.join()+','+JSON.stringify(C.ro)+JSON.stringify(C.rd)) COP.re=true; }
+  if(st){ if(!C.T) C.T=job.init(copPlan(C),2); const S=copClean(job,C.T,m.S,copPlan(C)); if(S){ if(C.S&&job.keep) job.keep(C,C.S,S); C.S=S; } } if(!had&&copIn(C)) COP.join=0; if(was!==C.st+','+C.cr.join()+','+JSON.stringify(C.ro)+JSON.stringify(C.rd)) COP.re=true; }
 function copInvite(C,M){ if(STORY.cur||UI.modal&&GAME.state==='menu'&&UI.top&&UI.top.fn===copMenu) { copNote(`${M.name} asks: ${C.job.name}`); COP.inv={id:C.id,s:M.slot,t:nNow()+60}; return; } COP.inv={id:C.id,s:M.slot,t:nNow()+60}; PHONE.banner('#c9502f',M.name.slice(0,1).toUpperCase(),`${M.name} asks for help`,`${C.job.name}. Open Odd Jobs, or press ${INP.touch?'the button below':'E'}.`,'gigs'); }
 
 // ---- every step
@@ -83,7 +86,7 @@ function copRun(C,dt){ const me=NET.me,t=nNow(); C.inp=C.inp||{};
     else { const S=C.S; if(S.done){ C.endT=(C.endT||0)+dt; } else if(C.cr.length<2){ /* the last one waits a little for somebody to step in */ if(!S.lone) S.lone=30; S.lone-=dt; if(S.lone<=0||!NET.live()){ S.lone=.01; S.done=3; C.dirty=true; } } else { S.lone=0; S.t+=dt; C.job.sim(C,S,dt); if(S.done) C.dirty=true; } }
     C.tell=(C.tell||0)-dt; C.sure=(C.sure||0)-dt; if(C.dirty||C.sure<0){ C.dirty=false; C.sure=C.st?1.5:1; C.tell=C.st?1/(C.job.hz||4):1; copPost(copPack(C)); COP.re=true; } else if(C.st&&C.tell<0){ C.tell=1/(C.job.hz||4); copPost(copPack(C),undefined,false); }
     if(C.endT>3){ copEnd(C); return; } } else if(C.S&&!C.S.done&&!(C.S.lone>0)) C.S.t+=dt;
-  if(C.st&&copIn(C)&&!COP.J&&!C.S.done&&C.S&&C.tried!==C.e+','+C.cr.length){ C.tried=C.e+','+C.cr.length; copBegin(C); }
+  if(C.st&&copIn(C)&&C.yes&&!COP.J&&!INT.fade&&C.S&&!C.S.done&&!C.tried){ C.tried=true; copBegin(C); }
   if(C.st&&C.S){ if(C.job.see&&C.S) C.job.see(C,C.S,dt); if(C.S.done&&!copLead(C)&&(C.endT=(C.endT||0)+dt)>3) copEnd(C); } }
 function copReset(){ copOff(); COP.C=COP.inv=COP.fin=COP.pg=null; COP.over.length=0; COP.room=''; COP.re=false; }
 // your own things put away: the place you were held in, the camera, a card on the screen
@@ -103,7 +106,7 @@ function copPay(C,S,t){ const b=copBook(),job=C.job,id=job.id; if(b.x.includes(C
   b.n++; b.p[id]=(b.p[id]|0)+1; b.x.push(C.id); if(b.x.length>8) b.x.shift(); n=max(S.done===3?0:5,round(n/5)*5); return {pay:n+first,note:`${note}. ${fmtMoney(n)}${first?`, and ${fmtMoney(first)} for the first time`:''}${k<1?'. Less today, you have done a lot':''}`}; }
 
 // ---- held in a place that moves (under a house, on a bench of a boat): on foot, so that everybody sees you there. pose: how you look
-function copSit(x,y,z,yaw,pose){ if(PL.dead||PL.down||PL.car) return false; let s=PL.seat; if(!s||!s.my||s.my.kind!=='cop'){ if(s) return false; s=PL.seat={back:[PL.x,PL.z],my:{kind:'cop'},h:.46}; PL.swim=false; PL.climb=null; } s.x=x; s.y=y; s.z=z; s.yaw=yaw; s.hold=true; s.my.x=x; s.my.z=z; s.my.y=y; s.my.pose=pose; PL.x=x; PL.y=y; PL.z=z; return true; }
+function copSit(x,y,z,yaw,pose){ if(PL.dead||PL.down||PL.car) return false; let s=PL.seat; if(!(abs(x)<COP_EDGE&&abs(z)<COP_EDGE&&abs(y)<COP_EDGE)){ /* off the map: not there */ if(s&&s.my&&s.my.kind==='cop'){ [PL.x,PL.z]=s.back; copStand(); } return false; } if(!s||!s.my||s.my.kind!=='cop'){ if(s) return false; s=PL.seat={back:[PL.x,PL.z],my:{kind:'cop'},h:.46}; PL.swim=false; PL.climb=null; } s.x=x; s.y=y; s.z=z; s.yaw=yaw; s.hold=true; s.my.x=x; s.my.z=z; s.my.y=y; s.my.pose=pose; PL.x=x; PL.y=y; PL.z=z; return true; }
 function copStand(){ const s=PL.seat; if(s&&s.my&&s.my.kind==='cop'){ PL.seat=null; const g=groundAt(PL.x,PL.z,PL.y+1.5); if(g.y>PL.y-3) PL.y=g.y; PL.vx=PL.vy=PL.vz=0; } }
 // a friend who is held the same way is drawn where the thing is, not where the last message said
 function copPin(s,x,y,z,yaw,r=14){ const M=NET.M[s]; if(!M||M.away||M.car||len2(M.x-x,M.z-z)>r) return; M.x=x; M.y=y; M.z=z; M.yaw=yaw; }
