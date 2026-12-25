@@ -127,7 +127,7 @@ Q:`chilli|Tell me true. Chilli: a little, or like a grown person?
 last|Who cooked for you, when you were small?
 >My grandmother|Then she is in every spoon you hold. You know that.|I thought of your grandmother when I salted today. A little less than I wanted. She would say so.
 >Nobody much|Then we start now. It is never late for soup.|I put a bowl aside for you. From before, for when you were small.`},
-aida:{G:`new|Mind your feet, there is a nest by that stick. I am Aida. You are visitor number {day9} today, and the first to look down.
+aida:{G:`new|Mind your feet. I say that to everybody, near turtles it is never wrong. I am Aida. You are number {day9} today.
 new|Hello. Aida, from the hatchery. Do you have a torch? A phone? Then keep them off near the sand, please.
 gap3|{ago}. I count things, you know. I counted that.
 gap8|You were gone so long I moved you to the list of animals that migrate.
@@ -162,7 +162,7 @@ rides|You take a Greb out here? They never know which gate. It is the one with t
 know:rosa|Rosa brings me soup when her shift lets her. She says I count the peas. I do not. There were forty.
 know:lenggang|Lenggang says he does not count birds, he greets them. I asked how many he greets. He walked away.
 !know:lenggang|There is a guide in the rainforest who can call a hornbill. Lenggang. He is very annoying about it.
-know:muthu|Mr. Muthu smelled my beach and told me which way the wind was yesterday. He was right. I checked.
+know:muthu|Mr. Muthu smelled my beach and told me which way the wind had been the day before. He was right. I checked.
 know:pakdin|Pak Din says the sea is just a field that will not keep still.
 fv:wei.1|You found Uncle Wei’s clock parts. He counts teeth and I count flippers. We should have a club.
 st|I hear you sell things now. Paper bags, please. I will come and check.
@@ -204,7 +204,7 @@ k3|I do not have to look up when you come in. The clocks go a little quicker.
 poor|No coins? Then you cannot lose time in a parking meter. Always a bright side.`,
 T:`|A clock does not know what time it is. It only knows how to go on. Good advice, that.
 |People bring me a watch that stopped and ask what I think of the weather. They want to say: my husband wore it.
-|This radio has one valve, two wires and a mouse. The mouse is not part of the repair.
+bench|This radio has one valve, two wires and a mouse. The mouse is not part of the repair.
 |My left ear is deaf. Or the right. It depends on who is talking.
 |The young ones look at the telephone for the time. Then they put it away and look again. They did not see it.
 |I set thirty clocks to five minutes past. Then the shop laughs in little pieces instead of all at once.
@@ -240,8 +240,8 @@ Q:`late|Tell me. Are you early, or are you late?
 hear|If you could hear one sound again, from long ago, what would it be?
 >A voice|Yes. Yes, that is what everybody says, when they are honest.|I thought of what you said. A voice. I turned the shop off for a minute, to listen.
 >A door|A door! Somebody coming home. That is clever. That is sad and clever.|I oiled no doors since you told me. Let them creak. Somebody is coming home.`},
-muthu:{G:`new|Good day. Muthu. Forty years I drove the hill train. You are standing exactly where the third carriage stopped.
-new|Do you smell that? Warm iron and wet leaves. My name is Muthu, and that is the best smell in the world.
+muthu:{G:`new|Good day. Muthu. Forty years I drove the hill train. You have the face of somebody who looks out of the window. I like that.
+new|My name is Muthu. For forty years I smelled of warm iron and wet leaves. Now it is only soap. Sit, please.
 gap3|{ago}! In my time the train would have waited for you. Well. Two minutes.
 gap8|You were away so long that I told Wei you had been transferred.
 gap0|Twice on one ticket! I will allow it.
@@ -258,21 +258,21 @@ sea|{fest}! I drove on every one of them, so that everybody else could get home.
 k2|I kept you the window seat. It is a bench, but it is the window end.
 k3|My stoker! That is what I call you to Wei. It is a promotion.
 poor|No fare? In forty years I never saw a person without a ticket. I was looking at the view.`,
-T:`|Every bend on this hill has a smell. The fourth is eucalyptus. The fifth is somebody’s curry, since 1981.
+T:`|Every bend on the hill line has a smell. The fourth is eucalyptus. The fifth is somebody’s curry, since 1981.
 |A train does not turn. The hill turns, and the train agrees with it.
 |I never once blew the whistle in anger. Twice for a buffalo, but we were friends.
 |Goats have no idea of a timetable. I carried one to the top once. It got off at the right station.
 |My wife said I talked to the engine more than to her. The engine never answered, so it was easier to be right.
 |People wave at a train. Nobody waves at a bus. I have thought about it for years.
-rain|In rain you hear the hill drink. Listen. There, by the ferns.
-morn|In the mist you drive by your nose. Tea, tea, wet stone, tea, station.
+rain|In rain you can hear the hill drink. You must stand quite still by the ferns for it.
+morn|In the morning mist you drive by your nose. Tea, tea, wet stone, tea, station.
 kopi|Wei thinks I am asleep when I play. I am. I still win.
 aft|In the afternoon I like to sit where people change trains. Everybody looks up at the same board.
 !know:wei|My friend Wei mends clocks on the main street. Shout on the left side. Or the right. Try both.
 bust|The wardens took you for a ride. Did they stop at every station?
 outs|You had a derailment, I heard. Were the passengers all right?
 rides|A Greb! The driver looks at the telephone and the telephone looks at the road. Where is the nose in all this?
-fares|You drive passengers yourself now. Then you know it: the best ones sleep, and trust you.
+fares|You drive passengers yourself, I hear. Then you know it: the best ones sleep, and trust you.
 |Driving is the art of arriving without anybody noticing the driver.
 know:pakdin|Pak Din gets on at the last moment, always, and always slowly. I never once left without him.
 know:lenggang|Lenggang walks the whole hill rather than take a moving stair in the city. He told me, so it is no secret. Or it is now.
@@ -318,7 +318,7 @@ k3|There is a place on the veranda that is yours now. The dog has agreed.
 poor|No money? The forest takes no cards either.`,
 T:`|Tourists ask if there are snakes. I say no. The snakes ask me the same about tourists.
 |If you are lost, stand still. If you are not lost, also stand still. You see more.
-|That tree is four hundred years old. It has never been to a meeting.
+!city|That tree is four hundred years old. It has never been to a meeting.
 |A man asked me the name of a leaf. I told him. He asked what it does. It is a leaf. It leafs.
 |The hornbill sounds like a train that is late. When she flies, you hear every feather pay for itself.
 |My grandmother could smell a pig at two hundred steps. My grandfather washed after that.
@@ -364,7 +364,7 @@ gap0|You again! Did you forget something, or did you just like it?
 gap1|There you are! You look awake. Tell me how that feels.
 heat|No sirens near my patients, please! Go round the block and come back boring.
 hurt|Stop. Sit. Look at me. How many fingers? It was three. Nearly.
-rain|Come in out of that, or I will see you again tonight with a cough.
+rain|Come out of the wet, or I will see you again tomorrow, with a cough.
 morn|Good morning! For me it is good night. I say both, to be safe.
 eve|Evening! I have just got up, so do not ask me anything clever.
 night|Quiet night so far. I did not say that. Nobody heard me say that.
@@ -414,7 +414,7 @@ Q:`sing|Do you sing? Everybody sings. Where do you sing?
 sick|When you are ill, are you brave or terrible?
 >Brave|The brave ones are the worst. They come on Friday with something from Monday.|You are one of the brave ones, so I ask twice. Are you well? Are you really?
 >Terrible|Thank you! At last. Tell me where it hurts, all of it, slowly.|I tell the others about you. “Terrible when ill”, I say, “and honest.” They want to meet you.`},
-pakdin:{G:`new|Peace. Sit first. Then we find out who you are. I am Pak Din, and that is my rice.
+pakdin:{G:`new|Peace. Sit first. Then we find out who you are. I am Pak Din. I grow rice, and it lets me.
 new|You came quickly. From where? Never mind, you are here now. They call me Pak Din.
 gap3|{ago}. That is nothing. The rice needs four months, and I still like it.
 gap8|You were long away. The field was green when you were here. Or was it another one? Sit.
@@ -436,7 +436,7 @@ T:`|A man told me time is money. I asked him what he bought with it. He had to g
 |You cannot pull at rice to make it grow. My son tried. He is in insurance now.
 |The buffalo knows when we stop. I only tell him so that he thinks it is my idea.
 |Everybody has a drum in them. Put your hand here. You see? And nobody taught you.
-|My father planted this corner. I walk round the edge of it every day, to say good morning to his feet.
+field|My father planted this corner. I walk round the edge of it every day, to greet his feet.
 |They made the road straight, to save four minutes. Nobody has shown me the four minutes yet.
 rain|Listen to the frogs. First one, then three, then all. The dikir barat is just the same.
 morn|I look at the water first. If the water is right, the rest of the day may do as it likes.
