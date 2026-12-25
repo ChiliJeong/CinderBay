@@ -317,6 +317,15 @@ h1 span{display:block}h1 span+span{margin-left:.62em;color:var(--sulfur)}
 #phone .pad button:active{background:#c9cec9}
 #phone .num{height:64px;display:grid;place-items:center;font-size:34px;font-weight:400;letter-spacing:.04em}
 #phone .dial{width:76px;height:76px;border-radius:50%;background:#34c759;color:#fff;display:grid;place-items:center;margin:14px auto 0}
+/* the keys get as big as the page has room for, so that the green button is never under the tabs; where it is low the button goes beside them */
+@supports (height:1cqh){
+  #phone .scroll:has(>.pad){container-type:size}#phone .scroll>:is(.num,.pad,.dial){--q:min(76px,(100cqh - 8px)/6.6,100cqw/3.9)}
+  #phone .num{height:calc(var(--q)*.75);font-size:calc(var(--q)*.45)}#phone .pad{grid-template-columns:repeat(3,var(--q));gap:calc(var(--q)*.2) calc(var(--q)*.33);margin-top:calc(var(--q)*.1)}#phone .pad button{width:var(--q);height:var(--q);font-size:calc(var(--q)*.42)}#phone .dial{width:var(--q);height:var(--q);margin-top:calc(var(--q)*.18)}
+  @container (max-height:330px){
+    #phone .scroll>:is(.num,.pad,.dial){--q:min(64px,(100cqh - 8px)/3.1,100cqw/8.8)}
+    #phone .pad{grid-template-columns:repeat(6,var(--q));gap:calc(var(--q)*.17);justify-content:start;margin:calc(var(--q)*.1) 0 0 calc((100cqw - var(--q)*8.15)/2)}#phone .pad button{line-height:.95}#phone .dial{position:absolute;right:calc((100cqw - var(--q)*8.15)/2);top:calc(var(--q)*1.83 + 0px);margin:0}
+  }
+}
 #phone .dial svg,#phone .hang svg,#phone .callb svg{width:34px;height:34px;fill:currentColor}
 #phone .callb{width:44px;height:44px;border-radius:50%;background:#34c759;color:#fff;display:grid;place-items:center;flex:none}#phone .callb svg{width:20px;height:20px}
 #phone .call{position:absolute;inset:-44px 0 -28px;padding:110px 24px 70px;background:linear-gradient(#2c3a40,#10262a);color:#fff;display:flex;flex-direction:column;align-items:center;text-align:center}

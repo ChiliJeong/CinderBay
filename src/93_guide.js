@@ -1,15 +1,17 @@
 // ============================================================ the first day: Auntie Sunday's list, one small thing at a time, and a few hints that come once each
 // The list is a card in the corner where the job box goes, so it gives way to a job, a chase, a fight, a tip and every menu. Everything it says (what is open, until
 // when, how far) is asked of the game when it is shown. A thing you do in your own way, before or after its turn, counts as done.
-//   kept in the save: appBook('guide') {s:'on'|'away'|'off'|'done', d:{step:1 done, 2 skipped}, b: what was there when the list began, hi: she has rung, nh: no hints here, h:{hint:1}}
-//   kept on this device: guiRec {d, h, fin, off, paid, nh}. The thanks are paid once on a device, ever, so a new game or a new room does not pay again
+//   kept in the save: appBook('guide') {s:'on'|'away'|'off'|'done', d:{step:1 done, 2 skipped}, b: what was there when the list began, hi: she has rung, h:{hint:1}}
+//   kept on this device: guiRec {d, h, fin, off, paid, nh}. The thanks are paid once on a device, ever, so a new game or a new room does not pay again.
+//   Another tab may have written there since this one looked (guiKeep): what is done stays done, and the switches (off; nh: 1 no hints, 0 hints, null never asked) go by the last one who turned them
 const GUI_KEY='cinder-bay-guide', GUI_PAY=15, GUI_MOST=150;
 const GUI_SOLO=['walk','car','eat','phone','route','ride','try','jobs','home'], GUI_ROOM=['car','eat','route','try','home'];
-const guiRec={d:{},h:{},fin:0,off:0,paid:0,nh:0};
+const guiRec={d:{},h:{},fin:0,off:0,paid:0,nh:null};
 const GUI={ok:false,B:null,t:0,look:0,yaw:null,free:0,cur:null,was:null,wasT:0,small:0,tgt:null,tT:0,mk:null,X:null,on:false,html:'',hT:60,eat:false,nap:0,way:null,dev:'key',ring:0,end:0,told:'',near:'',note:'',rd:false};
 const guiObj=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{};
-function guiRead(){ GUI.rd=true; try{ const s=guiObj(JSON.parse(localStorage.getItem(GUI_KEY)||'null')); for(const k of ['fin','off','paid']) if(s[k]) guiRec[k]=1; guiRec.nh=s.nh?1:0; Object.assign(guiRec.d,guiObj(s.d)); Object.assign(guiRec.h,guiObj(s.h)); }catch(_){ } }
-function guiKeep(){ try{ localStorage.setItem(GUI_KEY,JSON.stringify(guiRec)); }catch(_){ } }
+function guiRead(){ GUI.rd=true; try{ const s=guiObj(JSON.parse(localStorage.getItem(GUI_KEY)||'null')); for(const k of ['fin','paid']) if(s[k]) guiRec[k]=1; if('off' in s) guiRec.off=s.off?1:0; if(s.nh===0||s.nh===1) guiRec.nh=s.nh; Object.assign(guiRec.d,guiObj(s.d)); Object.assign(guiRec.h,guiObj(s.h)); }catch(_){ } }
+function guiKeep(o){ guiRead(); Object.assign(guiRec,o); try{ localStorage.setItem(GUI_KEY,JSON.stringify(guiRec)); }catch(_){ } }
+addEventListener('storage',e=>{ if(e.key===GUI_KEY) guiRead(); });
 
 // ---- who gets the list
 const guiSteps=()=>NET.mp?GUI_ROOM:GUI_SOLO, guiLive=()=>!!GUI.B&&(GUI.B.s==='on'||GUI.B.s==='away');
@@ -17,10 +19,10 @@ const guiSteps=()=>NET.mp?GUI_ROOM:GUI_SOLO, guiLive=()=>!!GUI.B&&(GUI.B.s==='on
 const guiPlayed=(done,day,S)=>Object.keys(guiObj(done)).length>0||day>1||(+S.drove||0)>400||(+S.ran||0)>400||(+S.earned||0)>0;
 function guiOther(){ let a=null,b=null; try{ a=JSON.parse(localStorage.getItem('cinder-bay-1')||'null'); }catch(_){ } try{ b=JSON.parse(localStorage.getItem('cinder-bay-mp-1')||'null'); }catch(_){ } return [a,b].some(s=>{ if(!s||s.v!==1) return false; const S=guiObj(s.stat); return !guiObj(S.app).guide&&guiPlayed(s.done,s.day||1,S); }); }
 function guiBoot(){ const G=GUI,B=G.B=appBook('guide'); G.ok=true; guiRead(); G.yaw=CAMR.yaw; G.way=MAP.way;
-  if(!['on','away','off','done'].includes(B.s)){ const old=guiPlayed(STORY.done,GAME.day,STAT); if(old||guiOther()){ guiRec.off=1; guiKeep(); /* somebody who knows the island: a new game or a room does not start with it either */ } B.s=guiRec.fin||guiRec.off?'off':'on'; if(old) B.nh=1; B.d={}; if(B.s==='on') for(const k of guiSteps()) if(guiRec.d[k]===1) B.d[k]=1; B.b=guiBase(); if(B.s==='on'&&guiSteps().every(k=>B.d[k])) B.s='done'; /* all of it was done in the other kind of game */ }
+  if(!['on','away','off','done'].includes(B.s)){ const old=guiPlayed(STORY.done,GAME.day,STAT); if(old||guiOther()) guiKeep({off:1,nh:guiRec.nh??1}); /* somebody who knows the island: a new game or a room does not start with it either, and no hints unless they are asked for */ B.s=guiRec.fin||guiRec.off?'off':'on'; B.d={}; if(B.s==='on') for(const k of guiSteps()) if(guiRec.d[k]===1) B.d[k]=1; B.b=guiBase(); if(B.s==='on'&&guiSteps().every(k=>B.d[k])) B.s='done'; /* all of it was done in the other kind of game */ }
   B.d=guiObj(B.d); B.h=guiObj(B.h); B.b=guiObj(B.b); }
 const guiBase=()=>({ran:STAT.ran||0,rides:STAT.rides||0});
-function guiStart(){ const B=GUI.B=appBook('guide'); B.s='on'; B.d={}; B.b=guiBase(); B.hi=1; GUI.cur=null; GUI.look=0; GUI.way=MAP.way; GUI.free=0; GUI.eat=false; guiRec.off=0; guiKeep(); }
+function guiStart(){ const B=GUI.B=appBook('guide'); B.s='on'; B.d={}; B.b=guiBase(); B.hi=1; GUI.cur=null; GUI.look=0; GUI.way=MAP.way; GUI.free=0; GUI.eat=false; guiKeep({off:0}); }
 function guiReset(){ guiMark(null); Object.assign(GUI,{ok:false,B:null,t:0,look:0,yaw:null,free:0,cur:null,was:null,wasT:0,small:0,tgt:null,tT:0,X:null,hT:60,eat:false,nap:0,way:null,ring:0,end:0,told:'',near:'',note:''}); guiShow(false); }
 
 // ---- the words. {E} use, {F} the car, {T} the phone: the key, the button or the thumb for what you are holding
@@ -51,7 +53,7 @@ function guiCar(){ const r=PL.ride; if(r&&!r.gone&&!r.dead&&!r.boat&&len2(r.x-PL
 
 // t the heading, x the one thing to do, at where, ok can it be done now, yes what she says when it is
 const GUI_DO={
-  walk:{t:'Stretch your legs',yes:'That is the way.',x:()=>({key:'Walk with <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> and look round with the mouse. <kbd>Shift</kbd> to run.',pad:'Walk with the left stick and look round with the right one.',touch:'Walk with your left thumb, and drag on the right to look round.'})[GUI.dev]},
+  walk:{t:'Stretch your legs',yes:'That is the way.',x:()=>({key:'Walk with <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> and look round with the mouse. <kbd>Shift</kbd> to run.',pad:'Walk with the left stick and look round with the right one.',touch:accSide('Walk with your left thumb, and drag on the right to look round.')})[GUI.dev]},
   car:{t:'Get in a car',yes:'Mind the paint.',at:guiCar,x:T=>T?T.k==='own'?'Walk up to your car and {F}.':'Walk up to a parked car and {F}.':'Find a parked car, walk up to it and {F}.'},
   eat:{t:'Eat something',yes:'Good. Some colour in your face.',at:guiFood,ok:T=>!!T,x:T=>T.t},
   phone:{t:'Take out your phone',yes:'There. Everything is in it.',x:()=>'{T}, and have a look at what is on it.'},
@@ -76,7 +78,7 @@ const guiBite=i=>{ const a=i&&i.act; if(!a) return i; i.act=function(){ const c=
 { const f=VL.food; VL.food=(t,p,hp,msg,o)=>hp>=5?guiBite(f(t,p,hp,msg,o)):f(t,p,hp,msg,o); const s=SHOPS.noodle,m=s.menu; s.menu=()=>{ const q=m(); for(const i of q.items) if(i.p<0) guiBite(i); return q; }; }
 
 // ---- the end: a small thank you, once ever
-function guiEnd(){ const G=GUI,B=G.B,L=guiSteps(); if(!L.every(k=>B.d[k]>0)) return false; const n=L.filter(k=>B.d[k]===1).length; B.s='done'; if(!NET.mp) guiRec.fin=1; const pay=n&&!guiRec.paid&&!B.paid?min(GUI_MOST,n*GUI_PAY):0; if(pay){ guiRec.paid=1; B.paid=1; } guiKeep(); guiMark(null); G.cur=null; if(!n) return true;
+function guiEnd(){ const G=GUI,B=G.B,L=guiSteps(); if(!L.every(k=>B.d[k]>0)) return false; guiRead(); const n=L.filter(k=>B.d[k]===1).length; B.s='done'; if(!NET.mp) guiRec.fin=1; const pay=n&&!guiRec.paid&&!B.paid?min(GUI_MOST,n*GUI_PAY):0; if(pay){ guiRec.paid=1; B.paid=1; } guiKeep(); guiMark(null); G.cur=null; if(!n) return true;
   UI.say('Sunday','That was your first day, and you are still here. Good.',3400); if(pay){ PL.pay(pay,'from Auntie Sunday'); UI.say('Sunday','A little something from me. The rest of the island is yours to find.',4200); } else UI.say('Sunday','The rest of the island is yours to find.',3400); GUI.end=4; SAVE.write(); return true; }
 
 // ---- the mark, in the street, on the radar and on the map. It only draws the red line when nothing else wants it
@@ -95,7 +97,7 @@ function guiAway(){ if(!guiLive()) return; GUI.B.s='away'; guiMark(null); guiSho
 const guiBusy=()=>GAME.state!=='play'||STORY.cur||LAW.heat||PL.dead||PL.down||GAME.hold||GAME.napping||UI.modal||SNAP.on||CRF.A||FES.act||INT.fade||UI.tipT>0||UI.$job.classList.contains('on')||UI.$job.classList.contains('bar')||trouble();
 function guiDraw(){ const G=GUI,k=G.cur,D=GUI_DO[k||G.was]; if(!G.on||!D) return; const L=guiSteps(),n=L.filter(q=>G.B.d[q]>0).length,done=!k,T=G.tgt; setC(G.$,'ok',done); setC(G.$,'sm',!done&&G.small<=0);
   setT(G.$n,done?`${n} of ${L.length}`:`${n+1} of ${L.length}`); setT(G.$t,done?'Done':D.t); const h=done?esc(D.yes):guiKeys(D.x(T)).replace(/&(?!\w+;)/g,'&amp;'); if(h!==G.html){ G.html=h; G.$x.innerHTML=h; } setS(G.$x,'display',done&&!h?'none':'');
-  const w=done||!T?'':[D.tag?D.tag(T):T.n,D.idea?'':T.H!==undefined?guiTill(T.H):'',appKm(expDist(T.x,T.z))].filter(Boolean).join(' · '); setT(G.$w,w); setS(G.$w,'display',w?'':'none'); if(!INP.touch){ const m=done?'':GUI.dev==='pad'?'<kbd>Menu</kbd> to put this away':'<kbd>P</kbd> to put this away'; if(G.$m._h!==m) G.$m.innerHTML=G.$m._h=m; } }
+  const w=done||!T?'':[D.tag?D.tag(T):T.n,D.idea?'':T.H!==undefined?guiTill(T.H):'',appKm(expDist(T.x,T.z))].filter(Boolean).join(' · '); setT(G.$w,w); setS(G.$w,'display',w?'':'none'); if(!INP.touch){ const m=done?'':GUI.dev==='pad'?'<kbd>Menu</kbd>, then Your first day, to put this away':'<kbd>P</kbd>, then Your first day, to put this away'; if(G.$m._h!==m) G.$m.innerHTML=G.$m._h=m; } }
 
 // ---- once a step while playing
 function guiTick(dt){ const G=GUI; if(!G.ok) guiBoot(); if(INP.touch) G.dev='touch'; else if(INP.pad&&(INP.lx||INP.ly||INP.gas>.2||INP.brk>.2)) G.dev='pad'; else if(!INP.pad||Object.values(INP.k).some(Boolean)) G.dev='key';
@@ -113,7 +115,7 @@ function guiTick(dt){ const G=GUI; if(!G.ok) guiBoot(); if(INP.touch) G.dev='tou
 
 // ---- hints: a text from Mags or a call from Auntie Sunday the first time one is of use, each one once, and at least three minutes apart
 const GUI_GAP=180;
-const guiAsk=()=>!guiRec.nh&&!(GUI.B&&GUI.B.nh);
+const guiAsk=()=>!(guiRec.nh??(GUI.B?0:guiOther()));   // at the title nobody has looked yet whether you know the island
 function guiTell(who,t,go){ if(who==='mags'){ PHONE.note(CON.mags,t,go); return; } psfx.ring(); UI.say('Sunday',t,4200); const th=PHONE.th.sunday; if(th){ th.m.push({me:false,t}); th.last=t; } }
 const guiShop=()=>{ let b=null; for(const k of ['garage','garage2']){ const p=POI[k],m=p&&len2(p.x-PL.x,p.z-PL.z); if(p&&(!b||m<b.m)) b={p,m}; } return b; };
 // when: is it of use now; say: who, the words, the app a tap opens. q: also while the list is still on
@@ -137,5 +139,5 @@ const guiPause=()=>GUI.ok&&guiLive()?[{t:'Your first day',d:GUI.B.s==='away'?'Th
 function guiMenu(){ const B=GUI.B,L=guiSteps(),n=L.filter(guiGot).length,k=GUI.cur||L.find(q=>!guiGot(q)); if(!guiLive()) return {title:'Your first day',sub:'The list is gone. Settings can bring it back.',items:[]}; return {title:'Your first day',sub:`Auntie Sunday’s list. ${n} of ${L.length} done.`,html:`<div class="keys one"><table>${L.map(q=>`<tr><th scope="row">${GUI_DO[q].t}</th><td>${B.d[q]===1?'Done':B.d[q]===2?'Skipped':q===k?'Next':''}</td></tr>`).join('')}</table></div>`,items:[
   B.s==='away'?{t:'Show the list',act(){ B.s='on'; GUI.free=5; GUI.small=24; UI.close(); }}:{t:'Put the list away',d:'Bring it back here any time',act(){ UI.close(); guiAway(); }},
   ...(k?[{t:'Skip the next one',d:GUI_DO[k].t,act(){ B.d[k]=2; GUI.cur=null; GUI.was=null; if(guiEnd()) UI.close(); else UI.refresh(); }}]:[]),
-  {t:'I don’t need the list',d:'It goes for good',act(){ B.s='off'; guiRec.off=1; guiKeep(); guiMark(null); guiShow(false); UI.close(); SAVE.write(); }}]}; }
-function guiSet(){ if(!GUI.rd) guiRead(); const on=guiAsk(),play=GUI.ok&&GAME.state!=='title'&&!!GUI.B; return [{t:'Hints',d:'Now and then a text from a friend, each one once',v:on?'On':'Off',adj(){ guiRec.nh=on?1:0; if(!on&&GUI.B&&GUI.B.nh){ delete GUI.B.nh; } guiKeep(); }},...(play&&!guiLive()&&!STORY.cur?[{t:'Show me around',d:'Your first day: a short list of things to try',act(){ guiStart(); UI.close(); }}]:[])]; }
+  {t:'I don’t need the list',d:'It goes for good',act(){ B.s='off'; guiKeep({off:1}); guiMark(null); guiShow(false); UI.close(); SAVE.write(); }}]}; }
+function guiSet(){ if(!GUI.rd) guiRead(); const on=guiAsk(),play=GUI.ok&&GAME.state!=='title'&&!!GUI.B; return [{t:'Hints',d:'Now and then a text from a friend, each one once',v:on?'On':'Off',adj(){ guiKeep({nh:on?1:0}); }},...(play&&!guiLive()&&!STORY.cur?[{t:'Show me around',d:'Your first day: a short list of things to try',act(){ guiStart(); UI.close(); }}]:[])]; }
