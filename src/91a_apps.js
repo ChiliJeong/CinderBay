@@ -23,7 +23,7 @@
 //     did(id)   the player has done something that counts once a day (herMark in 23n_heritage.js)
 //     css       rules of its own, all of them starting with  #phone .<id>
 //   PHONE.dirty=true asks for a redraw. PHONE.banner(col,ini,name,text,app) is a notification that opens the app when tapped.
-const APP={}, APP_ORDER=['explore','passport','weather','music','food','gigs','bank','cars','friends'];
+const APP={}, APP_ORDER=['explore','passport','weather','music','food','gigs','bank','cars','friends','calendar','stall','people'];
 const apps=()=>APP_ORDER.filter(k=>APP[k]).map(k=>APP[k]);
 // ---- what an app keeps in the save (a plain object of numbers, strings and lists; keep it small). Saves without it load as before
 const appBook=id=>{ const A=STAT.app&&typeof STAT.app==='object'?STAT.app:(STAT.app={}); return A[id]&&typeof A[id]==='object'?A[id]:(A[id]={}); };
