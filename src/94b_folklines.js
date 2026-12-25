@@ -21,7 +21,8 @@ armed|Put that away. I have nothing here worth it, and I would only be annoyed.
 sea|{fest}! Even I washed my hands. Look. Well, look at that one.
 k2|Pull up a tyre, driver. The good one, not that one.
 k3|There is my favourite bad influence. Tea is behind the welding mask.
-poor|You have the look of an empty wallet. Sit. Sitting is free.`,
+poor|You have the look of an empty wallet. Sit. Sitting is free.
+m:chpLight|There you are. I slept eight hours last night. After thirty years. I had forgotten how long that is.`,
 T:`|People say a tow yard is where cars go to die. Rubbish. It is where they go to think.
 |I can tell a driver by the pedals. Yours tell me you are in a hurry and wrong about it.
 |Never buy a car from a man who calls it “she” and will not open the bonnet.
@@ -52,13 +53,15 @@ sean|{next} is {nextin}. I will clean the yard. Part of it. The part you can see
 rich|You have money. You still smell of petrol. Keep it that way round.
 mp|You brought company. Tell them the tyres are for sitting, not for rolling.
 fit:3|Black tie, no tie. Are you selling me something or burying it?
-fit:5|Race crew colours. They make you two seconds faster and look at how you stand now.`,
+fit:5|Race crew colours. They make you two seconds faster and look at how you stand now.
+m:chpLight|Aida sends me a photograph of the light every evening. It is always the same photograph. I keep them all.`,
 A:`0|She runs the tow yard in Slagside and answers to nobody|My yard, my name, my crane. I answer to nobody, and I answer the phone when I like.
 0|Her father built the yard with one crane|My father started with one crane and one hand free, because I was in the other one.
 1|She learned to weld at nine|I could weld at nine. I could not spell “weld” until eleven.
-1|She has never left the bay|I have never been further than the bridge. Everything comes past here in the end, broken.
+1|She hardly ever leaves the yard|I go over that bridge once in ten years, and I regret it every time. Everything comes past here in the end, broken.
 2|She keeps every key nobody came back for|I keep the keys people never came back for. You never know. My father never knew either.
-3 !me3|His old car stands at the back. She cannot crush it|There is one car I cannot crush. It was his. I walk round it. Do not make it a thing.`,
+3 !me3|His old car stands at the back. She cannot crush it|There is one car I cannot crush. It was his. I walk round it. Do not make it a thing.
+1 m:chpLight|With Sunday and Dov she paid the hatchery’s bills, in secret|Every month an envelope with no name on it. Mine, Sunday’s and Dov’s. It was never enough and it was never late. Now I go over there and say it to her face.`,
 Q:`tea|Tea. Do you put the milk in first or last?
 >First|First! Sit further away. No, stay. We will work on it.|You are the milk-first one. I told the crane. It sighed.
 >Last|Correct. There is hope for you and none for my cousin.|Milk last, was it? I remember the important things.
@@ -84,7 +87,8 @@ poor|No money? Did I ask? Sit.
 sea|{fest}, and you come and see your Auntie. Good child.
 k2|My favourite customer. Do not tell the others, I say it to all of them. To you I mean it.
 k3|You do not say hello here any more. You just come in, like family.
-rich|Look who can pay for the whole table. Still, elbows off it.`,
+rich|Look who can pay for the whole table. Still, elbows off it.
+m:chpLight|Driver! There is still soup from the pier. There will always be soup from the pier.`,
 T:`|The secret of soup is time. The other secret is not telling people the first secret.
 |A man asked me for a fork. I gave him a fork, and a look.
 |I taste with my eyes shut. If I open them I start counting the bill.
@@ -114,7 +118,8 @@ st|You have a stall! Do not sell noodles near me. I say it with a smile. See? Sm
 sean|{next} is {nextin}. Three days of cooking. My knees know the calendar better than I do.
 mp|You have friends with you! Bring them. I have more bowls than chairs and more chairs than manners.
 fit:2|That hat is for the beach. In my shop the only wave is steam.
-fit:4|Sunday best! That is my name on your clothes, you know.`,
+fit:4|Sunday best! That is my name on your clothes, you know.
+m:chpLight|I told Aida all of it, twice. The second time she counted the parts I left out the first time.`,
 A:`0|She cooks at Sunday Noodles in Saltmarket, until late|Ten in the morning until two at night. In between I am old.
 0|She buys her greens at the Old Quay Market, early|Early, some days, I take the bridge to the Old Quay Market. The greens there have not learned to lie yet.
 1|She learned from her mother, on one small stove|My mother had one stove and seven of us. You learn to wait and you learn to push.
@@ -144,7 +149,8 @@ armed|No. Whatever that is for, it is not for here.
 sea|{fest} today, and somebody still has to count. I do not mind. I was given cake.
 k2|There you are. I kept you a page.
 k3|My second pair of eyes. The first pair needs coffee.
-poor|You look the way I look before the grant comes.`,
+poor|You look the way I look before the grant comes.
+m:chpHatch|Mind the pegs. And before you ask: no, you cannot have the pot. It hangs on the wall now.`,
 T:`|One in a thousand grows up. So I do not say “only one”. I say “one”.
 |I have {eggs} eggs under numbers just now. If anybody asks, they are all my favourite.
 |People ask what turtles do all day. They swim to the other side of the world and come back to the right beach. What did you do?
@@ -171,13 +177,16 @@ mp|You came in a group. Walk in one line, like ducks. It leaves only one track.
 fit:1|You are dressed for the docks. Good. Those boots know about water.
 fit:2|Shades and a sun hat. The first visitor dressed for the beach since Tuesday.
 m:cargo|Somebody told me about you and that cargo. I decided not to write it down.
-|I left a job in an office for this. The office had one window. This has all of them.`,
+|I left a job in an office for this. The office had one window. This has all of them.
+m:chpHatch|People ask how we saved the beach. I say: with one cooking pot. They think it is a figure of speech.
+m:chpLight|Red light, with a hood. The little ones walk straight past it to the sea. I have checked every night.`,
 A:`0|She looks after the turtle hatchery at Fisher Cove|This is my beach. Not on paper. On paper it belongs to four offices and a duck farm.
 0|She counts everything|I count when I am nervous. And when I am not, to see if it is still the same.
 1|At night she works in red light only|Red light at night. Turtles hardly see it. You learn to read faces in red. Everybody looks a bit guilty.
 1|She used to work in an office in the city|I sat in an office for three years and moved numbers about. Now I move turtles. The numbers were heavier.
 2|Her mother thinks this is a phase|My mother calls every Friday and asks if I am finished with the turtles. As if they were an exam.
-3 !me3|Turtle number 41 is the first she ever let go|The first one I ever set free wears number 41. I look for her every season. I have not told the others.`,
+3 !me3|Turtle number 41 is the first she ever cut out of a net|The first one I ever cut out of a net and set free wears number 41. Fully grown, and very cross with me. I look for her every season. I have not told the others.
+1 m:chpNets|Her grandfather’s boat was the Cahaya|My grandfather’s boat was called Cahaya. It means light. He told me about her every evening, and never about the last one.`,
 Q:`name|If you found a turtle, what would you call it?
 >A number|You see? Everybody laughs, but a number never gets it wrong.|You said you would give a turtle a number. I told my mother. She sighed twice.
 >A real name|Go on then. But quietly. If you name one, you worry.|I caught myself giving one a name yesterday. That is your fault.
@@ -201,7 +210,8 @@ armed|Put that away. It is badly oiled and you hold it like a spoon.
 sea|{fest}! Today I wind only the pretty ones.
 k2|I kept you the good stool. It has three legs, but they like each other.
 k3|I do not have to look up when you come in. The clocks go a little quicker.
-poor|No coins? Then you cannot lose time in a parking meter. Always a bright side.`,
+poor|No coins? Then you cannot lose time in a parking meter. Always a bright side.
+m:chpLight|It is exactly the time that it is. I have promised to leave it alone for a while.`,
 T:`|A clock does not know what time it is. It only knows how to go on. Good advice, that.
 |People bring me a watch that stopped and ask what I think of the weather. They want to say: my husband wore it.
 bench|This radio has one valve, two wires and a mouse. The mouse is not part of the repair.
@@ -227,7 +237,8 @@ sean|{next} is {nextin}. I tell you so that you do not have to look at that tele
 mp|You bring friends. Good. More ears. Let them stand on the side that works.
 fit:0|That jacket is from the night. You look like somebody who is just coming home, all day long.
 fit:3|So smart! Who died? Or who is getting married? I have a watch for both.
-|My wife said I was born ten minutes late and spent my life catching up.`,
+|My wife said I was born ten minutes late and spent my life catching up.
+m:chpBund|That handwriting in Pell’s book was so small that I read the insides of watches now to rest my eyes.`,
 A:`0|He repairs clocks and radios in Old Quay|Fifty years at the same bench. The bench has gone down on my side.
 0|He is seventy, and deaf in one ear when it suits him|Seventy. This ear is thirty. The other one retired.
 1|He has kept the time of the tower clock since he was young|The tower clock? I used to climb up and wind her. Now I look at her from below and we both feel it.
@@ -257,7 +268,8 @@ armed|There was one rule on my train that had no exceptions, and that was it. Pu
 sea|{fest}! I drove on every one of them, so that everybody else could get home.
 k2|I kept you the window seat. It is a bench, but it is the window end.
 k3|My stoker! That is what I call you to Wei. It is a promotion.
-poor|No fare? In forty years I never saw a person without a ticket. I was looking at the view.`,
+poor|No fare? In forty years I never saw a person without a ticket. I was looking at the view.
+m:chpTea|Ah, my tea driver! When I tell it, it is always twelve sacks. Do not correct me.`,
 T:`|Every bend on the hill line has a smell. The fourth is eucalyptus. The fifth is somebody’s curry, since 1981.
 |A train does not turn. The hill turns, and the train agrees with it.
 |I never once blew the whistle in anger. Twice for a buffalo, but we were friends.
@@ -285,7 +297,8 @@ sean|{next} is {nextin}. In my time we put paper flowers on the engine for all o
 mp|A whole group! Stand behind the yellow line, please. There is no line. Imagine it.
 fit:4|You are dressed for a journey. Now you only need a sandwich and a reason.
 fit:5|Race crew. My goodness. My engine did nineteen miles an hour, and people held on to their hats.
-|The young driver on the railcar is a good girl. She takes the seventh bend like me. I never told her how I do it.`,
+|The young driver on the railcar is a good girl. She takes the seventh bend like me. I never told her how I do it.
+m:chpLight|They let me bring the train in one more time, that evening. Four minutes late, and I waved to the seventh bend.`,
 A:`0|He drove the hill train for forty years|Forty years, one hill. People say, was it not boring? I say, is your wife boring? Then they are quiet.
 0|He knows every bend by its smell|My eyes are not so good now. My nose is still a first-class nose.
 1|In the evening he plays draughts with Uncle Wei|In the evening you find me at the coffee shop, letting Wei think.
@@ -315,7 +328,8 @@ armed|You brought that to look at birds?
 sea|{fest}. I have eaten three times in two houses. Please walk slowly.
 k2|Ah. Somebody I do not have to be polite to. Sit.
 k3|There is a place on the veranda that is yours now. The dog has agreed.
-poor|No money? The forest takes no cards either.`,
+poor|No money? The forest takes no cards either.
+m:chpTrail|You walk better now. Like a smaller bus.`,
 T:`|Tourists ask if there are snakes. I say no. The snakes ask me the same about tourists.
 |If you are lost, stand still. If you are not lost, also stand still. You see more.
 !city|That tree is four hundred years old. It has never been to a meeting.
@@ -342,7 +356,8 @@ sean|{next} is {nextin}. I know because my aunt has begun to count chickens.
 mp|There are more of you. Walk behind each other. The last one tells me if he is gone.
 fit:3|A dinner jacket. In the forest. The mosquitoes will think it is a wedding.
 fit:2|Sunglasses. Under trees. All right.
-|I have a daughter in the city. She studies how to build bridges. We cross the river on a log. She has opinions about the log.`,
+|I have a daughter in the city. She studies how to build bridges. We cross the river on a log. She has opinions about the log.
+m:chpHatch|There is still sand from that night in my pack. And one sock. It is not mine.`,
 A:`0|He is an Iban guide from the longhouse in the Rainforest|We are twenty-two doors under one roof. If I sneeze, twenty-one doors say something.
 0|He guides people through the forest and brings most of them back|I guide. I walk in front, they talk behind. At the end they thank the forest and pay me.
 1|He goes to the city now and then, to sell baskets at the craft market|The mats and baskets are my aunt’s work. She stays home. She says the city should come to her.
@@ -374,7 +389,8 @@ armed|If that goes off, I am the one who works late. Away with it, please.
 sea|{fest}! I swapped two shifts and cooked for eleven. Nine came. We need you.
 k2|My favourite healthy person!
 k3|I sang on the way here and you know which one. Come on, you do the second line.
-poor|Have you eaten? You have not. I know that look, it is not in the medical books.`,
+poor|Have you eaten? You have not. I know that look, it is not in the medical books.
+m:chpTrail|There is the one who brought me the centipede man! His hand is fine. He writes to me about his shoes.`,
 T:`|I cook when I cannot sleep. My neighbours have never been so well and so tired.
 |On nights everybody tells the truth. At four in the morning nobody has the strength for anything else.
 |People say hospitals smell of soap. Mine smells of my ginger soup. I may have done that.
@@ -401,7 +417,8 @@ sean|{next} is {nextin}! Who is cooking? If nobody says anything, it is me.
 mp|So many friends! Is anybody allergic to peanuts? Hands up. Good.
 fit:0|You are dressed for a night shift too. We should start a club. We would never all be awake.
 fit:2|Beach clothes! Did you put cream on? The back of the neck. Nobody ever does the back of the neck.
-|My shoes have done more kilometres than my car. The car is jealous.`,
+|My shoes have done more kilometres than my car. The car is jealous.
+m:chpLight|My three fishermen sleep at home again. Three empty beds, and I was never so pleased about anything.`,
 A:`0|She is a night nurse at the island clinic|Eight in the evening until six in the morning. The moon and I are colleagues.
 0|She cooks for everybody|I only know recipes for twelve. So I need eleven people. It is not my fault, it is arithmetic.
 1|She is Kadazan, from a village under a big mountain|My village is far, under a mountain with its head in the clouds. When I miss it, I cook louder.
@@ -431,7 +448,8 @@ armed|What is that for? The birds? They would only laugh. Put it down.
 sea|{fest}! Eat slowly today. It is a long day if you do it properly.
 k2|I knew it was you. The frogs did not stop for you.
 k3|Sit where you always sit. I did not let the cat have it.
-poor|No money? The rice is up to here. We have never been so rich.`,
+poor|No money? The rice is up to here. We have never been so rich.
+m:chpBund|You have got off the motorbike. Good. It has been resting ever since. So have I.`,
 T:`|A man told me time is money. I asked him what he bought with it. He had to go.
 |You cannot pull at rice to make it grow. My son tried. He is in insurance now.
 |The buffalo knows when we stop. I only tell him so that he thinks it is my idea.
@@ -459,7 +477,8 @@ sean|{next} is {nextin}. That is soon. We should begin to think about beginning.
 mp|You came with others. Good. Rice is never planted by one.
 fit:1|Dock clothes. Honest clothes. You could plant in those.
 fit:5|You are dressed for a race. I hope you win it and then come back and sit down.
-|When you have nothing to say, plant something. After four months you do.`,
+|When you have nothing to say, plant something. After four months you do.
+m:chpHatch|My wife asked about her second-best pot. I said it is famous now. She said, it is still a pot.`,
 A:`0|He grows rice in the Paddy Flats|Rice. My father, too. His father had also thought of something else, for a week.
 0|He is never in a hurry|I was in a hurry once. I arrived, and it was only me there.
 1|He plays the drum in the dikir barat group|The rebana is the big drum. You hit it with the hand, but you play it with the waiting.
@@ -481,7 +500,8 @@ night|You are up. I am up. That makes it a programme.
 morn|Morning? I have heard of it.
 sea|{fest}, on air all day. I have records for this that nobody else alive will admit to.
 k2|My best listener. Do not tell the other one.
-k3|You do not have to say who it is. I know your breathing. That sounded better in my head.`,
+k3|You do not have to say who it is. I know your breathing. That sounded better in my head.
+m:chpLight|This is Dov Perrault, the keeper’s boy. I say it like that now. Good evening.`,
 T:`|You will never see me. It is nothing personal. A voice with a face is just a man in a shed.
 |I play what the big stations are afraid of. Mostly accordions.
 |I once had the whole bay listening. Then I sneezed. People still write about it.
@@ -496,13 +516,15 @@ know:mags|Do not mention the battery to Mags.
 know:sunday|I put a hand round Sunday’s door and soup comes out. That is the whole of our friendship. It is a very good one.
 sean|{next} is {nextin}. I am looking for the right records. They are under the wrong records.
 mp|I hear more of you on the line. Hello, everybody. Do not all breathe at once.
-|If the hum comes back, wiggle something. That is all of radio.`,
+|If the hum comes back, wiggle something. That is all of radio.
+m:chpLight|I have a red lamp on my horizon these days. It goes off and it comes back. I count the seconds in between. Aida taught me.`,
 A:`0|He runs Fumarole FM, a pirate station|Fumarole FM. One man, one mast, no licence.
 0|Nobody has ever seen him|People have guessed me tall, old, twins, and a woman. I leave all of it standing.
 1|He is awake at night and asleep at noon|I sleep at noon, when nothing on the radio matters.
 1|Uncle Wei sends him parts by post|I have never met Uncle Wei. We have written to each other for nine years, about screws.
-2|His mother listened to the radio alone at night|My mother worked nights and had only the radio. I thought: somebody should be in there.
-3|He keeps the microphone on when he is lonely|Sometimes there is nothing playing and I leave the microphone open. You can hear the sea. Some people know what that means. You do.`,
+2|His mother listened to the radio alone at night|My father worked nights, and my mother had only the radio. I thought: somebody should be in there. That is half of it. The other half is quiet.
+3|He keeps the microphone on when he is lonely|Sometimes there is nothing playing and I leave the microphone open. You can hear the sea. Some people know what that means. You do.
+1 m:chpLight|He was the lightkeeper’s boy at Fisher Cove|I put a light out when I was eleven, and a boat hit the rocks. I have talked every night since, so that it is never that quiet again. Now it burns, and I still talk. It has become a habit.`,
 Q:`song|What do you want to hear when you cannot sleep?
 >Something slow|Slow it is. I have one so slow it is still going on.|I played your slow one last night. Somebody rang to ask if the station had stopped.
 >Something loud|A person after my own neighbours’ hearts.|I had your loud one on. A window broke. It may have been the wind.`}};

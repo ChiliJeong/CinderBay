@@ -35,9 +35,9 @@ const STL_D={
 const STL_K=Object.keys(STL_D), STL_ISF={cny:'yeesang',raya:'lemang',harvest:'linopot',deepa:'murukku'};
 // who shows you a dish when you have cooked well for them at your stall
 const STL_WHO={sunday:{n:'Auntie Sunday',need:'',l:()=>PEDLOOK.food_sunday(),hi:'So this is where my customers went. Something of yours, please.',yes:'Not bad. Now I show you mine: sour first, then hot, then mint.'},
-  rosa:{n:'Rosa',need:'',l:()=>makeLook({skin:0xc99a72,hair:0x17120f,top:0x5a8f8a,bot:0x2e3440,acc:0xf4f2ec,wear:['trouser','hairL','sleeve']}),hi:'I came straight from the night ward. Feed me anything.',yes:'That was made with care. Give me a knife, a fish and four limes, and I show you hinava.'},
-  pakdin:{n:'Pak Din',need:'m',l:()=>makeLook({skin:0x8a5a3a,hair:0x8d8d8a,top:0x6d7f4a,bot:0x4a4136,wear:['trouser','sleeve']}),hat:()=>fesHat.songkok(),hi:'I grew the rice. Let me see what you do with it.',yes:'You respect the rice. Good. My rendang takes patience. Come, I show you.'},
-  wei:{n:'Uncle Wei',need:'',l:()=>makeLook({skin:0xe0b48c,hair:0xd8d4cc,top:0xf2efe6,bot:0x3a3f46,wear:['trouser','hairS','sleeve','shades'],s:.95}),hi:'I have eleven minutes. That is plenty, if you are punctual.',yes:'On time, and good. My mother made wonton noodles. I still have the timing. Watch.'}};
+  rosa:{n:'Rosa',need:'',l:()=>FLK_W.rosa.look().look,hi:'I came straight from the night ward. Feed me anything.',yes:'That was made with care. Give me a knife, a fish and four limes, and I show you hinava.'},
+  pakdin:{n:'Pak Din',need:'m',l:()=>FLK_W.pakdin.look('hall').look,hat:()=>fesHat.songkok(),hi:'I grew the rice. Let me see what you do with it.',yes:'You respect the rice. Good. My rendang takes patience. Come, I show you.'},
+  wei:{n:'Uncle Wei',need:'',l:()=>FLK_W.wei.look().look,hi:'I have eleven minutes. That is plenty, if you are punctual.',yes:'On time, and good. My mother made wonton noodles. I still have the timing. Watch.'}};
 // the regulars: a favourite dish, and what they say on a first, a third and a sixth visit. need: m halal, v no meat or fish, b no beef
 const STL_REG=[
   {n:'Encik Salleh',need:'m',f:'nasilemak',look:()=>({look:makeLook({skin:0xa9704a,hair:0x8d8d8a,top:0xe9dcc2,bot:0x4a4136,wear:['trouser','sleeve']}),hat:fesHat.songkok()}),say:['A new stall? My morning just got better.','The usual, and tell me I look younger.','I brought my brother-in-law past here. He is jealous of me now.']},

@@ -2,22 +2,35 @@
 // CHP.ck   where a job goes on after it was lost (its last checkpoint). Not saved: a new game, a load or a win forgets it
 // CHP.J    the chapter's job that is running. J.draws: drawn every frame; J.use: what the use key does here and now, on foot or at the wheel; J.ends: undone when the job ends, however it ends
 const CHP={ck:{},d:null,J:null,G:{},t:0,told:14};
-// the people who give the jobs: where they stand (only while they have one for you), what they look like, and what they say while you make up your mind
+// the people who give the jobs: where they stand (only while they have one for you), pl what the phone calls that place, and what they say while you make up your mind
 CHP.WHO={
- chp_muthu:{id:'muthu',ico:'M',name:'Mr. Muthu',at:[119,-1361.2],y:30,look:{skin:0x6b4226,hair:0xb9b5ac,top:0xe9dcc2,bot:0x4a4136,shoe:0x3a2a22,acc:0x7a5a34,wear:['trouser','hairS','sleeve','vest']},sub:'He drove the hill train for forty years. He is smelling the wind.'},
- chp_leng:{id:'lenggang',ico:'L',name:'Lenggang',at:[-309.4,-1429],y:18,look:{skin:0xa06a42,hair:0x15110f,top:0x3f4a34,bot:0x4a4136,shoe:0x2a241d,acc:0x8a2f24,wear:['trouser','hairS','pack']},sub:'Guide, from the longhouse behind him. He is looking at your shoes.'},
- chp_aida:{id:'aida',ico:'A',name:'Aida',at:[598.4,-1176],y:6,look:{skin:0xb27a4c,hair:0x17120f,top:0x1f7a7a,bot:0x3b4650,shoe:0x5a4630,acc:0xe9c46a,wear:['trouser','hairL','sleeve']},sub:'She runs the hatchery, and counts everything. You are number one today.'},
- chp_din:{id:'pakdin',ico:'P',name:'Pak Din',at:[-296.5,-1001.5],y:5,look:{skin:0x8f5c36,hair:0xc9c6c0,top:0x6d7f4a,bot:0x5a4a36,shoe:0x3a2a22,acc:0xd9c08a,wear:['trouser','hairS','sunhat','sleeve']},sub:'Rice farmer. He has all day, and so, it seems, have you.'},
- chp_wei:{id:'wei',ico:'W',name:'Uncle Wei',at:[31.4,-957],y:6,look:{skin:0xe0b088,hair:0xd9d6d0,top:0xf1ece0,bot:0x3a3f46,shoe:0x1f1a17,acc:0x2b3a4a,wear:['trouser','hairS','vest','shades']},sub:'Clocks and radios, mended since before you were born. All the clocks agree with him.'}
+ chp_muthu:{id:'muthu',ico:'M',name:'Mr. Muthu',at:[119,-1361.2],y:30,pl:'the Cloud Hill Tea House, out in front',sub:'He drove the hill train for forty years. He is smelling the wind.'},
+ chp_leng:{id:'lenggang',ico:'L',name:'Lenggang',at:[-309.4,-1429],y:18,pl:'the longhouse, out in front',sub:'Guide, from the longhouse behind him. He is looking at your shoes.'},
+ chp_aida:{id:'aida',ico:'A',name:'Aida',at:[598.4,-1176],y:6,pl:'the Turtle Beach Hatchery',sub:'She runs the hatchery, and counts everything. You are number one today.'},
+ chp_din:{id:'pakdin',ico:'P',name:'Pak Din',at:[-296.5,-1001.5],y:5,pl:'the Golden Sheaf Rice Mill, by the road',sub:'Rice farmer. He has all day, and so, it seems, have you.'},
+ chp_wei:{id:'wei',ico:'W',name:'Uncle Wei',at:[31.4,-957],y:6,pl:'the arches by the clock shop, in Old Quay',sub:'Clocks and radios, mended since before you were born. All the clocks agree with him.'}
 };
-const chpLook=k=>{ const w=CHP.WHO[k]; return w.L||(w.L=makeLook(w.look)); };
+// one person, one look: in a job they wear what they wear every day (FLK_W in 94_folk.js), hat or scarf and all
+const chpWho=id=>{ const C=CHP.C||(CHP.C={}); return C[id]||(C[id]=FLK_W[id].look()); };
+const chpIs=l=>{ for(const id in CHP.C) if(CHP.C[id].look===l) return id; };
+const chpLook=k=>{ const w=CHP.WHO[k]; return w.L||(w.L=chpWho(w.id).look); };
+// who appears in which job. They are away from their everyday places from its first moment to its last
+CHP.CAST={chpTea:['muthu','aida'],chpTrail:['lenggang','rosa'],chpNets:['aida'],chpBund:['pakdin','wei'],chpHatch:['aida','lenggang','pakdin'],chpLight:['mags','sunday','aida','wei','muthu','lenggang','pakdin','rosa']};
 const chpSpot=k=>{ const w=CHP.WHO[k]; return w.p||(w.p={x:w.at[0],z:w.at[1],y:groundAt(w.at[0],w.at[1],w.y).y,yaw:0}); };
-for(const k in CHP.WHO){ const w=CHP.WHO[k]; SHOPS[k]={ico:w.ico,c:'ember',label:'Talk to '+w.name,menu:()=>({title:w.name,sub:w.sub,items:jobItems(k)})}; Object.defineProperty(POI,k,{configurable:true,enumerable:false,get(){ return !STORY.cur&&STORY.open(k).length?chpSpot(k):undefined; }}); }
+const chpDown=k=>{ const p=CHP.G[k]; return !!p&&!p.gone&&(p.down>0||p.rise>0); };
+for(const k in CHP.WHO){ const w=CHP.WHO[k]; SHOPS[k]={ico:w.ico,c:'ember',label:'Talk to '+w.name,menu:()=>({title:w.name,sub:w.sub,items:[...jobItems(k),{t:`Sit down with ${FLK_W[w.id].s} a minute`,d:'just to talk',act(){ UI.close(); flkTalk(w.id,CHP.G[k]||null); }}]})}; Object.defineProperty(POI,k,{configurable:true,enumerable:false,get(){ return !STORY.cur&&STORY.open(k).length&&(STORY.retry||!chpDown(k))?chpSpot(k):undefined; }}); }
+// is this person standing somewhere with a job for you, just now? Then the entry above
+const chpGiver=id=>{ if(!STORY.cur) for(const k in CHP.WHO){ const p=CHP.G[k]; if(CHP.WHO[k].id===id&&p&&!p.gone) return CHP.WHO[k]; } return null; };
 
 // ---------------------------------------------------------------- the frame round a job
-function chpJob(J){ J.draws=[]; J.ends=[]; J.use=null; J.n=CHP.ck[J.m.id]||0; const np=J.npc; J.npc=(x,z,l,o)=>{ chpOnly(l); return np.call(J,x,z,l,o); }; const e=J.end; J.end=()=>{ for(const c of J.cars) if(c.ai instanceof ChpLine){ c.ai=null; c.driver=null; c.thr=0; } for(const c of J.cars) c.locked=null; e.call(J); if(CHP.J===J) CHP.J=null; J.use=null; J.draws.length=0; for(const f of J.ends.splice(0)) f(); UI.bar(null); GFX.fade=1; if(J.wx) WX.timer=0; if(J.cam&&CAMR.cut===J.cam){ CAMR.cut=null; CAMR.snap=true; } }; CHP.J=J; return J; }
+function chpJob(J){ J.draws=[]; J.ends=[]; J.use=null; J.n=CHP.ck[J.m.id]||0; if(LAW.heat) clearHeat(); const cast=CHP.CAST[J.m.id]||[]; for(const id of cast) flkTake(id,true,'job'); const np=J.npc; J.npc=(x,z,l,o)=>{ const id=chpIs(l); if(!id) return np.call(J,x,z,l,o); chpOnly(id); const h=chpWho(id).hat; return np.call(J,x,z,l,{chp:id,...(h?{hat:h,draw:fesPedDraw}:{}),...o}); }; const e=J.end; J.end=()=>{ for(const c of J.cars) if(c.ai instanceof ChpLine){ c.ai=null; c.driver=null; c.thr=0; } for(const c of J.cars) c.locked=null; e.call(J); for(const p of J.peds) if(p.chp||J.stay) chpLeave(p,J.stay); for(const id of cast) flkTake(id,false,'job'); if(CHP.J===J) CHP.J=null; J.use=null; J.draws.length=0; for(const f of J.ends.splice(0)) f(); UI.bar(null); GFX.fade=1; if(J.wx) WX.timer=0; if(J.cam&&CAMR.cut===J.cam){ CAMR.cut=null; CAMR.snap=true; } }; CHP.J=J; return J; }
 // nobody of the island stands on it twice
-const chpOnly=l=>{ for(const k in CHP.WHO) if(CHP.WHO[k].L===l) for(const o of PEDS) if(o.look===l) o.gone=true; };
+const chpOnly=id=>{ for(const o of PEDS) if(o.chp===id||o.flk===id&&o.leaves!==undefined) o.gone=true; };
+// done here: they walk off and are gone round the first corner, and only then their everyday self is about again. stay: they stand where they are until you look away
+const chpLeave=(p,stay)=>{ if(p.gone) return; p.flk=p.chp; delete p.chp; delete p.hit; Object.assign(p,{amb:false,ghost:true,think:null,fixed:!!stay,leaves:stay?29:30}); if(stay){ p.W=[]; p.state='idle'; } else { p.poseFn=null; if(!p.down) p.resume(); } FLK.out.push(p); };
+// whoever has a job for you can be knocked over, but not out: they get up again, and they remember it
+const chpHit=function(d,vx,vz,by,vy){ if(by==='player') flkS(this.chp).hit=1; Ped.prototype.hit.call(this,min(d,60),vx,vz,by,vy); this.hp=200; };
+const chpFree=k=>{ delete CHP.G[k]; flkTake(CHP.WHO[k].id,false,'giver'); };
 // from here on a lost job starts again at this point
 const chpMark=(J,n)=>{ CHP.ck[J.m.id]=n; UI.toast('Checkpoint. If it goes wrong, you start again from here'); };
 const chpSay=(J,L)=>{ for(const [w,t] of L) J.say(w,t,2200+t.length*42); };
@@ -56,11 +69,11 @@ function chpSway(J,c,lim){ const v=c.fwd,a=(v-(J.v0??v))/max(J.dt,.001); J.v0=v;
 
 // ---------------------------------------------------------------- every step: the people with a job for you, and the word that they have one
 CHP.tick=dt=>{ if(STORY.done!==CHP.d){ CHP.d=STORY.done; CHP.ck={}; CHP.told=14; CHP.wire(); } if(CHP.J&&CHP.J!==STORY.cur) CHP.J=null;
-  if((CHP.t-=dt)<0){ CHP.t=.25; for(const k in CHP.WHO){ const w=CHP.WHO[k],C_=STORY.cur,d=len2(w.at[0]-PL.x,w.at[1]-PL.z); let p=CHP.G[k]; if(p&&(p.gone||!PEDS.includes(p))){ delete CHP.G[k]; p=null; }
-      const want=d<95&&(C_?!!p&&C_.m.at===k&&!C_.gave:STORY.open(k).length>0);
-      if(p&&!want){ if(d>45||!inView(p.x,p.y+1,p.z,1)) p.gone=true; else { p.fixed=false; p.amb=true; p.resume(); } delete CHP.G[k]; if(typeof flkTake==='function') flkTake(w.id,false); }
-      else if(!p&&want&&d<80){ if(typeof flkTake==='function') flkTake(w.id,true); const s=chpSpot(k); chpOnly(chpLook(k)); const q=CHP.G[k]=new Ped(s.x+.9,s.z+.5,chpLook(k),{fixed:true,noCash:true,hp:200,y:s.y}); q.yaw=chpYaw(q,PL.x,PL.z); }
-      else if(p&&d<14&&!p.down) p.yaw=dampA(p.yaw,chpYaw(p,PL.x,PL.z),4,.25); } 
+  if((CHP.t-=dt)<0){ CHP.t=.25; for(const k in CHP.WHO){ const w=CHP.WHO[k],C_=STORY.cur,d=len2(w.at[0]-PL.x,w.at[1]-PL.z); let p=CHP.G[k]; if(p&&(p.gone||!PEDS.includes(p))){ chpFree(k); p=null; }
+      const want=d<95&&(C_?C_.m.at===k&&!C_.gave:STORY.open(k).length>0);
+      if(p&&!want){ chpFree(k); if(d>45||!inView(p.x,p.y+1,p.z,1)) p.gone=true; else chpLeave(p); }
+      else if(!p&&want&&d<80&&(C_||!flkBusy(w.id))){ const s=chpSpot(k),f=chpWho(w.id); flkTake(w.id,true,'giver'); chpOnly(w.id); const q=CHP.G[k]=new Ped(s.x+.9,s.z+.5,chpLook(k),{fixed:true,noCash:true,hp:200,y:s.y,chp:w.id,hit:chpHit,...(f.hat?{hat:f.hat,draw:fesPedDraw}:{})}); q.yaw=chpYaw(q,PL.x,PL.z); q.hx=q.x; q.hz=q.z; q.lost=0; }
+      else if(p&&!chpDown(k)){ /* knocked away from the spot: back to it */ if(len2(p.x-p.hx,p.z-p.hz)>1.3){ Object.assign(p,{state:'goto',gx:p.hx,gz:p.hz,gr:.5,gv:1.6}); if((p.lost+=.25)>9){ p.x=p.hx; p.z=p.hz; p.y=chpSpot(k).y; p.fade=0; } } else { p.lost=0; if(p.state==='idle'&&d<14) p.yaw=dampA(p.yaw,chpYaw(p,PL.x,PL.z),4,.25); } } }
     if(!NET.mp&&!STORY.cur&&!LAW.heat&&(CHP.told-=.25)<0){ CHP.told=6; for(const m of MISSIONS) if(m.word&&!PHONE.told[m.id]&&!STORY.done[m.id]&&STORY.open(m.at).includes(m)){ PHONE.told[m.id]=1; const c=CON[m.word[0]]; PHONE.note(c,m.word[1],'thread'); break; } } }
   if(CHP.on()) chpLightTick(dt); };
 // asked for work on the phone, the three of the first chapter know who on the island needs a hand
