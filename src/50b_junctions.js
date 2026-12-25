@@ -2,7 +2,7 @@
 // Every way across a junction is a "move" (from this lane to that one). A driver near the line asks for his move and is let in when he can also get OUT of the junction on the far side,
 // nobody who is in there crosses his move, and nobody whose turn it is before him waits for the same bit of road. The order is the order of coming to the line, so there is always
 // exactly one who is first, and no ring of cars can wait for each other. The lamps only say who may ask.
-const JN={t:0};                                          // seconds of driving; unlike GAME.t it never goes back and never jumps
+const JN={t:0,P:[]};                                         // seconds of driving; unlike GAME.t it never goes back and never jumps
 // on another level (a road over or under ours)? On a slope the one ahead is lower or higher too, the more so the further off he is
 const jnOther=(o,c)=>{ const h=abs(o.gy-c.gy); return h>2.5&&h>2.5+.17*len2(o.x-c.x,o.z-c.z); };
 // the roads that end in nothing: only small cars go down there, seldom, and turn round at the end
@@ -16,9 +16,9 @@ function jnSeg(ax,az,bx,bz,cx,cz,dx,dz){ // how near two short straight pieces c
   return min(p(ax,az,cx,cz,dx,dz),p(bx,bz,cx,cz,dx,dz),p(cx,cz,ax,az,bx,bz),p(dx,dz,ax,az,bx,bz)); }
 // do two moves need the same bit of road? (out of the same lane they follow each other, which is another matter)
 function jnClash(n,a,b){ if(a===b||a.e===b.e&&a.li===b.li) return false; const T=n.cf||(n.cf={}),k=a.i<b.i?a.i*4096+b.i:b.i*4096+a.i; let r=T[k]; if(r!==undefined) return r; r=false; const A=a.pts,B=b.pts; if(a.f===b.f&&a.l2===b.l2) r=true; else for(let i=0;i<A.length-2&&!r;i+=2) for(let j=0;j<B.length-2;j+=2) if(jnSeg(A[i],A[i+1],A[i+2],A[i+3],B[j],B[j+1],B[j+2],B[j+3])<2.6){ r=true; break; } return T[k]=r; }
-// room on the far side for a car of this length behind whoever stands there. Those who drive on make their own room, and what is only parked there we drive round
-function jnRoom(c,m,q){ let need=c.hz*2+1.4,best=99; if(q) for(const o of q) if(o.go&&o.c!==c&&o.m.f===m.f&&o.m.l2===m.l2&&(o.c.x-m.ex)*m.ux+(o.c.z-m.ez)*m.uz<0) need+=o.c.hz*2+1.6; const x=m.ex+m.ux*8,z=m.ez+m.uz*8;
-  VG.each(x-13,z-13,x+13,z+13,o=>{ if(o===c||!o.ai&&!(o.rem&&o.driver)||o.dead||o.speed>2.5||jnOther(o,c)||o.fx*m.ux+o.fz*m.uz<.35) return; const dx=o.x-m.ex,dz=o.z-m.ez,f=dx*m.ux+dz*m.uz; if(f<-2.5||f>20||abs(dx*m.uz-dz*m.ux)>o.hx+.9) return; best=min(best,f-o.hz); }); return best>=need; }
+// room on the far side for a car of this length behind whoever stands there? 1 yes, 0 no, 2: something stands there that will not drive on. Those who are rolling make their own room
+function jnRoom(c,m,q){ let need=c.hz*2+1.4,best=99,dead=99; if(q) for(const o of q) if(o.go&&o.c!==c&&o.m.f===m.f&&o.m.l2===m.l2&&(o.c.x-m.ex)*m.ux+(o.c.z-m.ez)*m.uz<0) need+=o.c.hz*2+1.6; const x=m.ex+m.ux*8,z=m.ez+m.uz*8;
+  VG.each(x-13,z-13,x+13,z+13,o=>{ if(o===c||o.speed>2.5||jnOther(o,c)) return; const lies=o.dead||!o.driver&&!o.ai||o.driver==='player'||o.driver==='mate'||o.ai&&o.ai.halt; const at=o.fx*m.ux+o.fz*m.uz; if(!lies&&at<.35&&(at>-.35||o.speed>1.5)) return; /* who stands there facing us is getting past something: let him finish */ const dx=o.x-m.ex,dz=o.z-m.ez,f=dx*m.ux+dz*m.uz; if(f<-2.5||f>20||abs(dx*m.uz-dz*m.ux)>o.hx+.9) return; if(lies) dead=min(dead,f-o.hz); else best=min(best,f-o.hz); }); return best<need?0:dead<need?2:1; }
 const jnIn=(o,n)=>len2(o.c.x-n.x,o.c.z-n.z)<(n.jr||(n.jr=4+max(...n.e.map(e=>e.a===n?e.sa:e.len-e.sb))));
 // throw out who is through, gone, or no longer coming this way
 function jnSweep(n){ const q=n.q; n.qt=JN.t; for(let i=q.length-1;i>=0;i--){ const o=q[i],c=o.c,m=o.m,f=(c.x-m.ex)*m.ux+(c.z-m.ez)*m.uz; if(c.gone||c.dead||c.ai!==o.d||JN.t-o.d.at>.4||(o.go?f>c.hz-.4&&abs((c.x-m.ex)*m.uz-(c.z-m.ez)*m.ux)<7||JN.t-o.at>.4&&!jnIn(o,n):JN.t-o.at>.4)) q.splice(i,1); else if(o.go&&c.speed<.5) o.st+=JN.t-(o.sw||JN.t); else o.st=0; o.sw=JN.t; } }
@@ -29,12 +29,19 @@ function jnAsk(d,S,s){ const c=d.c,n=S.n,m=S.m,q=n.q||(n.q=[]); if(n.qt!==JN.t) 
   if(!o) q.push(o={d,c,m,t:JN.t+(n.tl&&m.cross?3:0)-(m.e.kind>1&&!n.tl?1.5:0),go:false,st:0,by:0}); else if(o.m!==m){ o.m=m; if(s>-1) o.go=false; } o.at=JN.t; o.s=s;
   if(o.go){ if(s>.5&&o.st>4){ o.go=false; o.st=0; o.t=JN.t; } else return true; } // let in, but something else keeps him from going: the next one, please
   if(s<-2.4) return o.go=true; if(o.ask>JN.t) return false; o.ask=JN.t+.1;
-  o.full=!jnRoom(c,m,q); if(o.full&&!((d.dest||d.route&&d.route.length)&&d.keep>16)) return false;
+  const r=jnRoom(c,m,q); o.shut=r===2; o.full=r===0&&!(jnSent(d)&&d.keep>16)||r===2&&d.keep<5; if(o.full) return false;
   let ok=true; for(const p of q){ if(p===o) continue; if(p.m.e===m.e&&p.m.li===m.li&&!p.go&&p.s<s){ return false; } if(!jnClash(n,p.m,m)) continue;
     if(p.go){ if(p.st>5&&jnIn(p,n)){ if(!jnBody(m,p.c,c.hx+.3)) continue; } ok=false; o.by=JN.t; }
     else if(!p.full&&(p.t<o.t||p.t===o.t&&p.c.n<c.n)&&!(JN.t-p.by<.3&&JN.t-p.t<7)) ok=false; }
   if(ok&&NET.nc) ok=!VG.each(n.x-22,n.z-22,n.x+22,n.z+22,b=>{ /* a friend's cars have their turns in his game: here we only see them drive, so what is on its way across goes first */ if(!b.rem||!b.driver||b.speed<1.2||jnOther(b,c)) return; for(let k=0;k<4;k++){ const x=b.x+b.vx*k*.4,z=b.z+b.vz*k*.4,P=m.pts; if(b.fx*m.e.dx+b.fz*m.e.dz>.8===(c.fx*m.e.dx+c.fz*m.e.dz>.8)&&len2(b.x-c.x,b.z-c.z)<12) return; for(let i=0;i<P.length;i+=2) if(len2(P[i]-x,P[i+1]-z)<2.4) return true; } });
   return o.go=ok; }
+// has he been sent somewhere, so that he may not just go another way?
+const jnSent=d=>!!(d.dest||d.goal||d.route&&d.route.length);
+// Something blocks one side of the road and there is no end to those who come the other way: after a while they let the ones who wait go by, and then it is their turn again
+function jnPlease(d,b){ const c=d.c; let p=null; for(let i=JN.P.length-1;i>=0;i--){ const q=JN.P[i]; if(JN.t>q.cool||q.b.gone) JN.P.splice(i,1); else if(q.b===b) p=q; } if(p) return; const e=nearestEdge(c.x,c.z,q=>q.len>6); if(!e) return; const g=e.dx*c.fx+e.dz*c.fz>=0?1:-1; JN.P.push({b,x:b.x,z:b.z,ux:e.dx*g,uz:e.dz*g,l:(b.hz||.5)+c.hz+4.5,t:JN.t+9,cool:JN.t+20}); }
+function jnYield(d,v){ const c=d.c; let r=99; for(const p of JN.P){ if(JN.t>p.t||c.fx*p.ux+c.fz*p.uz>-.7||d.off) continue; const x=c.x-p.x,z=c.z-p.z,f=x*p.ux+z*p.uz,s=f-p.l-c.hz; if(s<-1||s>32||s<v*v/11||abs(x*p.uz-z*p.ux)>8) continue; r=min(r,s); } return r; }
+// nose to nose: who is on the wrong side of the road goes back, if he can, and otherwise the other one
+function jnFace(d,b){ const c=d.c,q=b.ai; if(!q||!q.P||q.U||abs(q.lat||0)<1.2||abs(d.lat)>1.2||q.rev>0||q.sit>0) return; for(const [o,x] of [[q,b],[d,c]]){ if(o.noBack>JN.t||!jnBack(x,3)) continue; o.noBack=JN.t+5; o.off=0; o.ign=null; o.rev=2; o.sit=7; return; } }
 // ---- getting past, backing up, turning round
 // is there anything within `dist` behind us?
 function jnBack(c,dist){ const x=c.x-c.fx*(c.hz+dist*.5),z=c.z-c.fz*(c.hz+dist*.5),r=dist*.5+5,hit=(ox,oz,hx,hz)=>{ const dx=ox-c.x,dz=oz-c.z,f=-(dx*c.fx+dz*c.fz); return f>0&&f<c.hz+dist+hz&&abs(dx*c.lx+dz*c.lz)<c.hx+hx+.2; };
@@ -62,4 +69,4 @@ function jnTurning(d,dt){ const U=d.U,c=d.c,e=U.e,h=(c.fx*e.dx+c.fz*e.dz)*U.g,v=
 // is the kerb free from here to where a cab wants to stop? If something is parked there it stops beside it, in the lane, and does not wait behind it for ever
 function jnKerb(c,S){ if(S.kt>JN.t) return S.kf; S.kt=JN.t+.25; const ux=S.e.dx*S.g,uz=S.e.dz*S.g,x=(c.x+S.x)/2,z=(c.z+S.z)/2,r=len2(c.x-S.x,c.z-S.z)/2+7,me=(c.x-S.x)*ux+(c.z-S.z)*uz; return S.kf=!VG.each(x-r,z-r,x+r,z+r,o=>{ if(o===c||o.ai&&!o.ai.halt||o.rem&&o.driver||jnOther(o,c)) return; const dx=o.x-S.x,dz=o.z-S.z,f=dx*ux+dz*uz; return f>me&&f<o.hz+c.hz+1&&abs(dx*uz-dz*ux)<c.hx+o.hx+.2; }); }
 // people wait at the kerb for a gap they can cross in, and do not count on a car that is already turning in
-function pedGo(p,n,e){ if(n.sig&&n.tl&&sigState(n,e)!==0) return false; const dx=e.dx,dz=e.dz; return !VG.each(p.x-30,p.z-30,p.x+30,p.z+30,c=>{ if(c.speed<1.5||c.asleep||abs(c.gy-p.y)>3) return; const v=c.speed,ax=p.x-c.x,az=p.z-c.z,f=(ax*c.vx+az*c.vz)/v; if(f<-2||f>v*2.4+3) return; if(abs(ax*c.vz-az*c.vx)/v<e.hw*2+1&&!(c.ai&&c.ai.hold)) return true; }); }
+function pedGo(p,n,e){ if(n.sig&&n.tl&&sigState(n,e)!==0) return false; if(!(JN.t-p.gl<1)) p.gw=JN.t; p.gl=JN.t; const far=JN.t-p.gw>12?1.3:2.4; /* who has stood there for long goes as soon as the cars can still stop */ return !VG.each(p.x-30,p.z-30,p.x+30,p.z+30,c=>{ if(c.speed<1.5||c.asleep||abs(c.gy-p.y)>3) return; const v=c.speed,ax=p.x-c.x,az=p.z-c.z,f=(ax*c.vx+az*c.vz)/v; if(f<-2||f>v*far+3) return; if(abs(ax*c.vz-az*c.vx)/v<e.hw*2+1&&!(c.ai&&c.ai.hold)) return true; }); }
