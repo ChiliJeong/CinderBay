@@ -3,7 +3,7 @@
 // round: 'Ride for us', a side job with real shops and real doors. Everything on the menu, its price and its hours is read from the place that sells it.
 GLYPHS.set('ran',[{evenodd:true,d:'M-.46-.2H.46V.06H-.46ZM-.46.12H.46V.34H-.46ZM-.46.4H.46V.58Q.46.64.4.64H-.4Q-.46.64-.46.58ZM-.32-.26V-.34A.32.32 0 0 1 .32-.34V-.26H.2V-.34A.2.2 0 0 0-.2-.34V-.26Z'}]); BADGE.ran=['#dd6a14','#fff8ee']; HUE.ran=[1,.46,.08];
 const RAN_PAINT=0xef7d1a, RAN_FAR=2200, RAN_NEAR=60, RAN_V=9.5;                        // the colour of the scooters; how far they bring food (m of street); how fast one goes on the whole (m/s)
-const RAN_RIDERS=['Hafiz','Mei Yee','Kavin','Aishah','Zul','Wei Han','Devi','Faiz','Suresh','Li Ting'], RAN_FOLK=['Kak Ros','Uncle Tan','Priya','Encik Halim','Mrs Lim','Arjun','Nurul','Ah Boy','Auntie Janaki','Farid','Xiu Wen','Pak Long'];
+const RAN_RIDERS=['Hafiz','Mei Yee','Kavin','Aishah','Zul','Wei Han','Devi','Faiz','Suresh','Li Ting'], RAN_FOLK=['Kak Nab','Uncle Tan','Priya','Encik Halim','Mrs Lim','Arjun','Nurul','Ah Boy','Auntie Janaki','Farid','Xiu Wen','Pak Long'];
 const ranLook=()=>makeLook({top:RAN_PAINT,bot:0x2b3136,shoe:0x15130f,acc:0xf6efe0,wear:['trouser','sleeve','whelm']}), ranCookLook=()=>makeLook({top:0xf2efe6,acc:RAN_PAINT,wear:pick([['trouser','hairS'],['trouser','hairL'],['trouser','cap'],['trouser','bun']],R)});
 // ---- what you are given: a box or a cup, held and eaten like the street food (23p_festival.js); the bag; the box on the scooter
 const RAN_O=fesG(RAN_PAINT,.3), RAN_K=fesP(0xd9b887);
