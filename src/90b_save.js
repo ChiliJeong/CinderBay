@@ -45,7 +45,7 @@ function svKeep(L){ if(!L.length){ svCut(svOldK); return true; } return svSet(sv
 const svAside=(k,s)=>svKeep([...svOld().filter(q=>q.k!==k),{k,at:Date.now(),s}]);
 
 // ---- whose turn it is
-const TABS={no:0,hi:0,t0:-99,n0:0,mine:false,seen:null,first:false,far:null,got:null,out:null,busy:false,ch:null,
+const TABS={no:0,hi:0,t0:-99,n0:0,askAt:0,mine:false,seen:null,first:false,far:null,got:null,out:null,busy:false,ch:null,
   // far: {id}, another tab that plays the solo game now · got: the save it sent when it stopped · out: this tab has to stop: {id, closed: the other one has gone too, fork: a save to choose}
   own(){ const m=/^(\d{1,12}) (\w{1,12}|-)$/.exec(svGet(svOwn)||''); return m?{no:+m[1],id:m[2]}:null; },
   on(){ return GAME.state!=='title'&&GAME.state!=='boot'&&!NET.mp; },
@@ -67,7 +67,7 @@ const TABS={no:0,hi:0,t0:-99,n0:0,mine:false,seen:null,first:false,far:null,got:
   clash(){ const t=svGet(svK); if(t===null||t===this.seen) return false; const f=svParse(t); if(!f||f.tab||svClk(f)<GAME.day*24+GAME.hour+.02){ return false; }
     if(!document.hidden){ svAside('tab',f); return false; } const m=SAVE.mem; if(m) svAside('tab',m); this.stop({fork:f}); return true; },
   // look round: after a message, on waking up, and now and then. (What a tab says while it is being closed doesn't always arrive, but its "-" does: off)
-  look(){ if(GAME.state==='boot') return; if(this.out){ const o=this.own(),c=!!o&&o.id==='-',u=this.out; if(!u.fork&&c!==!!u.off){ u.off=u.closed=c; if(c) this.far=null; this.redraw(); } if(this.on()) this.show(); return; } if(!this.on()||!this.mine) return; if(this.lost()) this.stop(); else if(svGet(svK)!==this.seen) SAVE.write(); if(this.out) this.show(); },
+  look(){ if(GAME.state==='boot') return; if(this.out){ const o=this.own(),c=!!o&&o.id==='-',u=this.out; if(!u.fork&&c!==!!u.off){ u.off=u.closed=c; if(c) this.far=null; this.redraw(); } if(this.on()) this.show(); if(!document.hidden&&nNow()-this.askAt>8) this.ask(); return; } if(!this.on()||!this.mine) return; if(this.lost()) this.stop(); else if(svGet(svK)!==this.seen) SAVE.write(); if(this.out) this.show(); },
   // the other tabs. Everything in m was sent by this game, but maybe by another version of it
   hear(m){ if(!svObj(m)||typeof m.id!=='string'||m.id===NTAB) return; const no=svNum(m.no)?m.no:0,me=this.on()&&this.mine; this.hi=max(this.hi,min(no,1e11));
     if(m.k==='who'){ if(me) this.here(); }
@@ -75,8 +75,8 @@ const TABS={no:0,hi:0,t0:-99,n0:0,mine:false,seen:null,first:false,far:null,got:
     else if(m.k==='take'){ this.heard=true; if(me){ if(no>this.no||no===this.no&&m.id>NTAB){ const w=SAVE.write(); if(!this.out) this.stop({id:m.id},w); this.show(); } else this.say({k:'mine',no:this.no}); } this.far={id:m.id}; if(this.out){ this.out.id=m.id; this.out.closed=false; } }
     else if(m.k==='mine'){ if(me&&no>=this.no) this.claim(); }
     else if(m.k==='bye'){ if(m.to!==NTAB) return; this.keep(m); if(this.far&&this.far.id===m.id) this.far=null; if(this.go) this.go();
-      // it was slow to answer, and what it had is newer than what we have started with a moment ago: start again with that
-      else if(me&&this.got&&nNow()-this.t0<8&&this.got.n>this.n0&&svN[svK]===this.n0) svPlay(this.got); }
+      // it was slow to answer, and what it had is newer than what we have started with a moment ago: start again with that. Too late for that: it is set aside
+      else if(me&&this.got&&this.got.n>this.n0){ if(nNow()-this.t0<12&&svN[svK]===this.n0) svPlay(this.got); else if(svWorth(this.got)&&nNow()-this.t0<600&&svAside('tab',this.got)){ this.got=null; UI.toast('The other tab had played on a little longer. That game is in Settings, under Earlier games.',9000); } } }
     else if(m.k==='gone'){ if(this.far&&this.far.id===m.id) this.far=null; if(this.out&&this.out.id===m.id) this.out.closed=true; if(this.go&&!this.far) this.go(); }
     this.redraw(); },
   // storage that doesn't work can't show the others our save, so it goes along
@@ -84,13 +84,13 @@ const TABS={no:0,hi:0,t0:-99,n0:0,mine:false,seen:null,first:false,far:null,got:
   keep(m){ const s=typeof m.s==='string'&&m.s.length<2e6?svParse(m.s):null; if(s&&!(this.got&&this.got.n>s.n)){ this.got=s; if(!this.on()&&!NET.mp&&svGet(svK)===null) SAVE.mem=s; } },
   // the newest save there is: in the storage, or sent by the tab that stopped (what it wrote can be a moment on its way)
   best(){ const s=SAVE.solo(),g=this.got; return g&&(!s||g.n>(s.n||0))?g:s; },
-  // ask the other tab to save and stop, wait for its answer, but not for long: it may have crashed, or be asleep
-  hand(f){ if(this.busy) return; if(!this.busyTab()){ f(); return; } this.busy=true; const id=setTimeout(()=>this.go&&this.go(),1000); this.go=()=>{ clearTimeout(id); this.go=null; this.busy=false; this.far=null; f(); }; const o=this.own(); this.say({k:'take',no:max(o?o.no:0,this.no,this.hi)+1}); UI.refresh(); },
+  // ask the other tab to save and stop, wait for its answer, but not for long: it may have crashed, or be asleep (one that has just been heard gets a little longer)
+  hand(f){ if(this.busy) return; if(!this.busyTab()){ f(); return; } this.busy=true; const id=setTimeout(()=>this.go&&this.go(),this.far?3000:1000); this.go=()=>{ clearTimeout(id); this.go=null; this.busy=false; this.far=null; f(); }; const o=this.own(); this.say({k:'take',no:max(o?o.no:0,this.no,this.hi)+1}); UI.refresh(); },
   // ---- the screen of a tab that has stopped
   show(){ if(!this.out||!this.on()||GAME.state==='away') return; this.was={st:GAME.state,stack:UI.stack,modal:UI.modal}; try{ if(document.pointerLockElement) document.exitPointerLock(); }catch(_){ } INP.fire=INP.aim=false; INP.k={}; GAME.state='away'; UI.modal=true; this.$.hidden=false; UI.stack=[{fn:svAway,root:this.$.querySelector('nav'),sel:0}]; UI.draw(true); this.ask(); },
   hide(){ this.out=null; this.was=null; if(this.$) this.$.hidden=true; },
   // is the other tab still there?
-  ask(){ if(!this.ch||this.out&&this.out.fork) return; const o=this.out; this.heard=false; if(o) o.closed=true; this.say({k:'who'}); clearTimeout(this.askT); this.askT=setTimeout(()=>{ if(!this.heard&&!this.busy) this.far=null; this.redraw(); },700); },
+  ask(){ if(!this.ch||this.out&&this.out.fork) return; const o=this.out; this.heard=false; this.askAt=nNow(); this.say({k:'who'}); clearTimeout(this.askT); this.askT=setTimeout(()=>{ if(!this.heard&&!this.busy){ this.far=null; if(o) o.closed=true; } this.redraw(); },700); },
   // draw again what this could change: the title, or the screen above
   redraw(){ if(this.busy) return; if(GAME.state==='title'&&UI.top&&UI.top.fn===titleMenu||this.out&&GAME.state==='away') UI.refresh(); },
   // "Play here instead": the newest save. If the other tab has saved nothing since, that is the game that is still here, just as it was left
